@@ -19,6 +19,7 @@
 
 import { SLOT_MS, parity as parityOf, slotStart, type FtMode as Mode, type Parity } from '../clock/slots';
 import { PAUSED, STATUS } from './status';
+import { baseCall } from '../decode/marking';
 import type { Decode } from '../decode/types';
 import { gridPath } from '../reference/grid';
 import { LQ8_REPORT, buildMessages, foxCall, formatReport, fromFox, isGrid, parseExchange, parseParts, sameCall, bare, type Exchange, type ExchangeKind, type TxNum } from './messages';
@@ -279,7 +280,8 @@ export interface SeqState {
   watchdogFromMs: number;
   lastTxText: string | null;
   audioOk: boolean;
-  worked: Worked[];
+  /** QSOs in the log and in this session. Never changed in place: reduce shares it between states. */
+  worked: readonly Worked[];
   /** QSOs completed with this state, newest last; the app keeps the records. */
   completed: number;
   /** Hound: the Fox last logged, for the status line until the next call. */
@@ -323,7 +325,7 @@ export type SeqEvent =
   | { type: 'editMessage'; tx: TxNum; text: string; nowMs: number }
   | { type: 'chooseNext'; tx: TxNum; nowMs: number }
   | { type: 'configure'; patch: Partial<SeqConfig>; nowMs: number }
-  | { type: 'setWorked'; worked: Worked[]; nowMs: number };
+  | { type: 'setWorked'; worked: readonly Worked[]; nowMs: number };
 
 export type SeqEffect =
   | { type: 'scheduleTx'; tx: TxNum; text: string; slotStartMs: number; startOffsetS: number; freqHz: number | null }
@@ -472,9 +474,28 @@ export function ourSlot(st: SeqState, nowMs: number): { slotStartMs: number; off
   return { slotStartMs: cur + 2 * len, offsetS: 0.5, tooLateFor: cur };
 }
 
+/** The worked list by base callsign, indexed once for each list: a list never changes in place. */
+const workedIndex = new WeakMap<readonly Worked[], Map<string, Worked[]>>();
+
+/** The QSOs with a station, by its base callsign as in sameCall: a lookup, however long the log is. */
+function workedWith(worked: readonly Worked[], call: string): readonly Worked[] {
+  let index = workedIndex.get(worked);
+  if (!index) {
+    workedIndex.set(worked, (index = new Map()));
+    for (const w of worked) {
+      const key = baseCall(bare(w.call));
+      const had = index.get(key);
+      if (had) had.push(w);
+      else index.set(key, [w]);
+    }
+  }
+  const key = baseCall(bare(call));
+  return (key && index.get(key)) || [];
+}
+
 /** Worked on this band and mode, on any day. */
-function workedHere(worked: Worked[], call: string, c: SeqConfig): boolean {
-  return worked.some((w) => sameCall(w.call, call) && w.band === c.band && w.mode === c.mode);
+function workedHere(worked: readonly Worked[], call: string, c: SeqConfig): boolean {
+  return workedWith(worked, call).some((w) => w.band === c.band && w.mode === c.mode);
 }
 
 /**
@@ -482,17 +503,17 @@ function workedHere(worked: Worked[], call: string, c: SeqConfig): boolean {
  * any activation when none runs. A new activation the same day, at a second park for example,
  * starts with no dupes.
  */
-export function dupeOf(worked: Worked[], call: string, c: SeqConfig, nowMs: number): boolean {
+export function dupeOf(worked: readonly Worked[], call: string, c: Pick<SeqConfig, 'band' | 'mode' | 'activationId'>, nowMs: number): boolean {
   const day = dayOf(nowMs);
-  return worked.some((w) => sameCall(w.call, call) && w.band === c.band && w.mode === c.mode && w.day === day && w.activationId === c.activationId);
+  return workedWith(worked, call).some((w) => w.band === c.band && w.mode === c.mode && w.day === day && w.activationId === c.activationId);
 }
 
 /** Plain CQs in Hunt's order. */
-export function orderHunt(cqs: HeardCq[], order: HuntOrder, worked: Worked[], config: SeqConfig): HeardCq[] {
+export function orderHunt(cqs: HeardCq[], order: HuntOrder, worked: readonly Worked[], config: SeqConfig): HeardCq[] {
   const strongest = (a: HeardCq, b: HeardCq) => b.snrDb - a.snrDb || a.seq - b.seq;
   const km = (q: HeardCq) => (q.grid ? (gridPath(config.myGrid, q.grid)?.km ?? -1) : -1);
   const fresh = (q: HeardCq) => Number(!workedHere(worked, q.call, config));
-  const newCall = (q: HeardCq) => Number(!worked.some((w) => sameCall(w.call, q.call)));
+  const newCall = (q: HeardCq) => Number(!workedWith(worked, q.call).length);
   const by: Record<HuntOrder, (a: HeardCq, b: HeardCq) => number> = {
     unworked: (a, b) => fresh(b) - fresh(a) || strongest(a, b),
     strongest,
@@ -789,7 +810,7 @@ class Machine {
         this.fx.push({ type: 'serialUsed', next: c.serial });
       }
     }
-    st.worked.push({ call: record.call, band: c.band, mode: c.mode, day: dayOf(nowMs), grid: p.grid, activationId: c.activationId });
+    st.worked = [...st.worked, { call: record.call, band: c.band, mode: c.mode, day: dayOf(nowMs), grid: p.grid, activationId: c.activationId }];
     st.completed++;
     if (st.hunt) st.huntQsos++;
     this.fx.push({ type: 'logQso', record });
@@ -977,7 +998,7 @@ class Machine {
   markQueue(nowMs: number) {
     for (const c of this.st.queue) {
       c.dupe = this.isDupe(c.call, nowMs);
-      c.isNew = !this.st.worked.some((w) => sameCall(w.call, c.call));
+      c.isNew = !workedWith(this.st.worked, c.call).length;
     }
   }
 
@@ -1015,7 +1036,7 @@ class Machine {
         heardMs: slotStartMs,
         seq: found?.seq ?? st.seq++,
         dupe: this.isDupe(ex.from, nowMs),
-        isNew: !st.worked.some((w) => sameCall(w.call, ex.from)),
+        isNew: !workedWith(st.worked, ex.from).length,
         distanceKm: grid ? (gridPath(this.cfg.myGrid, grid)?.km ?? null) : null,
         format: ex.format,
         rcvd: ex.rcvd,
@@ -1492,7 +1513,10 @@ class Machine {
 
 /** Applies one event. The input state is not changed. */
 export function reduce(state: SeqState, e: SeqEvent): SeqResult {
-  const st: SeqState = structuredClone(state);
+  // The worked list has an entry for each QSO in the log and never changes in place: every state
+  // shares it, so an event costs the same however long the log is.
+  const { worked, ...rest } = state;
+  const st: SeqState = { ...structuredClone(rest), worked };
   const m = new Machine(st);
   switch (e.type) {
     case 'slotDecoded':

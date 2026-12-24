@@ -12,6 +12,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The filter chips leave out a count of 0, and the row fades at the edge where it scrolls on.
 - With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
 - On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
+- A long log no longer slows RR73 down on a busy band.
 
 ## 0.29.0 · 2026-12-24
 

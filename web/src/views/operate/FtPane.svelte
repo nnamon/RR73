@@ -215,13 +215,18 @@
   const logIndex = $derived(mergeLogIndex(ownIndex, wavelogIndex()));
   /** Today's UTC date: dupes reset with it. Changes once a day, so the colours do not redraw every second. */
   const today = $derived(new Date(clock.ms).toISOString().slice(0, 10));
+  // What the dupe rule reads of the sequencer's state, which its 1 s tick replaces: the colours of
+  // an hour of decodes are worked out again only when one of these changes.
+  const worked = $derived(qso.st.worked);
+  const activationId = $derived(qso.st.config.activationId);
   const classify: Classify = $derived.by(() => {
     const index = logIndex;
     // A dupe by the sequencer's rule, from this phone's log: worked today on this band and mode in
     // the running activation. Stations worked on another day stay workable and are only marked.
-    const st = qso.st;
     const noon = Date.parse(`${today}T12:00:00Z`);
-    const where = { band: settings.band, mode: ftMode, dupe: (call: string) => dupeOf(st.worked, call, st.config, noon) };
+    const here = { band: settings.band, mode: ftMode, activationId };
+    const list = worked;
+    const where = { band: here.band, mode: here.mode, dupe: (call: string) => dupeOf(list, call, here, noon) };
     const me = settings.callsign;
     const entries = settings.highlights;
     return (d, sent) => highlightDecode({ text: d.text, sent }, me, index, where, entries);

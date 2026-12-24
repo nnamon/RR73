@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { IGNORE_MS, LATE_S, huntCandidates, loggable, notReady, ourSlot, reduce, type HuntOrder, type QueueOrder, type SeqState, type Worked } from './sequencer';
+import { IGNORE_MS, LATE_S, dupeOf, huntCandidates, loggable, notReady, ourSlot, reduce, type HuntOrder, type QueueOrder, type SeqState, type Worked } from './sequencer';
 import { Sim, T0, decode } from '../testing/qso-sim';
 import type { Decode } from '../decode/types';
+import { sameCall } from './messages';
 
 const texts = (s: Sim) => s.sent.map((t) => `${t.slot}:${t.text}`);
 
@@ -1566,5 +1567,53 @@ describe('Contest exchange', () => {
     b.send({ type: 'callCq', nowMs: b.at(0, 0.1) });
     b.run(0, 4, { 1: ['9V1NE K1ABC 2B EMA'], 3: ['9V1NE W9XYZ 579 MA'] });
     expect(texts(b)).toEqual(['0:CQ 9V1NE OJ11', '2:CQ 9V1NE OJ11', '4:CQ 9V1NE OJ11']);
+  });
+});
+
+describe('a long log', () => {
+  const today = { band: '20m', mode: 'FT8' as const, day: '20261013', grid: null, activationId: null };
+  const long = (n: number): Worked[] => Array.from({ length: n }, (_, i) => ({ ...today, call: `K${i % 10}${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + (Math.floor(i / 26) % 26))}${String.fromCharCode(65 + (Math.floor(i / 676) % 26))}` }));
+
+  it('is shared by every state, so the 1 s tick copies none of it', () => {
+    const s = new Sim();
+    const worked = long(500);
+    s.send({ type: 'setWorked', worked, nowMs: s.at(0) });
+    expect(s.st.worked).toBe(worked);
+    const before = s.st;
+    s.send({ type: 'tick', nowMs: s.at(0) + 1000 });
+    expect(s.st).not.toBe(before);
+    expect(s.st.worked).toBe(worked);
+  });
+
+  it('takes a completed QSO in a new list, and leaves the old state as it was', () => {
+    const s = new Sim();
+    const worked = long(3);
+    s.send({ type: 'setWorked', worked, nowMs: s.at(0) });
+    s.call(1, 'CQ JA1KXM PM95');
+    s.run(2, 6, { 3: ['9V1NE JA1KXM -09'], 5: ['9V1NE JA1KXM RR73'] });
+    expect(worked).toHaveLength(3);
+    expect(s.st.worked.map((w) => w.call)).toEqual([...worked.map((w) => w.call), 'JA1KXM']);
+    // The dupe rule reads the new list at once.
+    expect(dupeOf(s.st.worked, 'VK3/JA1KXM', s.st.config, s.at(6))).toBe(true);
+    expect(dupeOf(worked, 'JA1KXM', s.st.config, s.at(6))).toBe(false);
+  });
+
+  it('gives the dupe rule the same answers as a search of the whole list', () => {
+    const list: Worked[] = [
+      { ...today, call: 'VK3/K1ABC' },
+      { ...today, call: 'K1ABC', band: '40m' },
+      { ...today, call: 'JA1KXM/P', day: '20261012' },
+      { ...today, call: 'DL1ABC', activationId: 'a1' },
+      { ...today, call: 'OE3OGC', mode: 'FT4' },
+      ...long(50),
+    ];
+    const now = Date.UTC(2026, 9, 13, 14);
+    for (const call of ['K1ABC', '<K1ABC>', 'k1abc/p', 'JA1KXM', 'DL1ABC', 'OE3OGC', 'K0AAA', 'W9XYZ', '', '<...>'])
+      for (const band of ['20m', '40m'])
+        for (const mode of ['FT8', 'FT4'] as const)
+          for (const activationId of [null, 'a1']) {
+            const slow = list.some((w) => sameCall(w.call, call) && w.band === band && w.mode === mode && w.day === '20261013' && w.activationId === activationId);
+            expect(dupeOf(list, call, { band, mode, activationId }, now), `${call} ${band} ${mode} ${activationId}`).toBe(slow);
+          }
   });
 });
