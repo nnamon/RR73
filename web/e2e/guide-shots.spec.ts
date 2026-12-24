@@ -155,6 +155,8 @@ async function insets(page: Page) {
 /** The app with the station set, the seed stored and `settings` applied, at `path`. */
 async function openApp(page: Page, path: string, settings: Record<string, unknown> = {}, data: Seed = emptySeed()) {
   await insets(page);
+  // As opened from the Home Screen: a Safari tab adds hints about installing.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
   await page.goto('./');
   await seed(page, data);
   await page.waitForFunction(() => !!window.__rr73);
@@ -240,9 +242,10 @@ test('Operate: the waterfall and the decode list', async ({ page }) => {
     mid(page.getByTestId('tx-marker')),
     mid(page.getByTestId('rx-marker')),
     mid(list.locator('.slot-bar').first()),
-    mid(toYou, 0.55),
-    mid(rowOf(page, 'CQ AB4SS EM73'), 0.55),
+    after(toYou.locator('.c-msg')),
+    after(rowOf(page, 'CQ AB4SS EM73').locator('.c-msg')),
     { target: page.getByRole('radio', { name: /^All/ }), fx: 1, fy: 0, dx: -2, dy: -2 },
+    { target: page.getByRole('button', { name: 'Map', exact: true }), fx: 0, fy: 0, dx: 6, dy: 6 },
   ], 0.8);
 });
 
@@ -272,7 +275,7 @@ test('Logging: the log and a QSO', async ({ page }) => {
     below(page.getByRole('button', { name: 'Add QSO' })),
     below(page.getByRole('button', { name: 'Export ADIF' })),
     end(page.getByRole('button', { name: /^Send 1 QSO/ })),
-    { target: row, fx: 0.42, fy: 0.3 },
+    { target: row, fx: 0.86, fy: 0.72 },
   ]);
   await page.locator('.guide-callout').evaluateAll((els) => els.forEach((e) => e.remove()));
   await row.click();

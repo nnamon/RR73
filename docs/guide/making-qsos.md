@@ -1,6 +1,6 @@
 # Making QSOs
 
-RR73 runs the QSO for you: it sends each message in its slot, fills in the reports and logs the QSO when it completes. Before your first QSO, set your callsign and grid in Settings and start audio.
+RR73 runs the QSO for you: it sends each message in its slot, fills in the reports and logs the QSO when it completes. Before your first QSO, enter your callsign and grid, and start audio.
 
 ## The transmit controls
 

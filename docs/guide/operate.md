@@ -10,6 +10,7 @@ Operate is where you work stations: the waterfall at the top, the decode list un
 4. A message to you, marked with a red left edge.
 5. A CQ.
 6. Filters.
+7. Map of the stations heard.
 
 ## The waterfall
 
