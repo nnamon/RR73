@@ -28,21 +28,20 @@ test('the precache holds the app, the decoder and the country file, and stays sm
   expect(urls.filter((u) => u.endsWith('.map'))).toEqual([]);
   // The guide's screenshots (docs/guide/img), so its pages read offline.
   expect(urls.some((u) => /^assets\/operate-tx-[\w-]+\.webp$/.test(u))).toBe(true);
+  // The 3 bundled fonts, so the app keeps its look offline.
+  expect(urls.filter((u) => u.endsWith('.woff2'))).toHaveLength(3);
   // Reference data (tools/refdata): the country file and the manifest when the build has them,
   // and nothing that loads only with a feature switched on.
   const data = ['data/manifest.json', 'data/cty.json'].filter((u) => existsSync(`${DIST}${u}`));
   expect(urls.filter((u) => u.startsWith('data/')).sort()).toEqual(data.sort());
   const bytes = urls.reduce((n, u) => n + statSync(`${DIST}${u}`).size, 0);
   test.info().annotations.push({ type: 'precache', description: `${urls.length} files, ${(bytes / 1e6).toFixed(2)} MB` });
-  // 4.2 MB: the decoder with experiment 0012's retries and the 3 bundled fonts (121 kB) came to
-  // 3.02 MB, and the guide's 13 screenshots (docs/guide/img) add 0.48 MB. The LQ8 codec (67 kB),
-  // experiment 0015's compiled-in prefix table and the desktop release notice brought a fresh
-  // build to 3.80 MB with the country file. The Yaesus' rig control, with rr73-cat built for size
-  // (Cargo.toml), left it at 3.92 MB. The station map with its outlines (64 kB), Statistics, the
-  // two searches, first start and experiment 0016's decoder came to 4.11 MB.
+  // 4.3 MB: a fresh build comes to 4.22 MB with the country file (0.34 MB). The decoder takes
+  // 1.81 MB of that, the app's code and styles 1.40 MB, the guide's 13 pictures 0.53 MB and the
+  // fonts 0.12 MB.
   // A build made without tools/refdata lacks the country file, which CI's build has: count it here too.
   const missing = existsSync(`${DIST}data/cty.json`) ? 0 : 0.36e6;
-  expect(bytes + missing).toBeLessThan(4.2e6);
+  expect(bytes + missing).toBeLessThan(4.3e6);
 });
 
 test.describe('in the browser', () => {

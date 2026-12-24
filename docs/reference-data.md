@@ -49,7 +49,7 @@ Rejected: sending the app's `cty.json` to the decoder worker. The bench would ne
 
 ## Loading and offline use
 
-The country file is core: the service worker precaches it with the app, and no switch turns it off. The precache is 4.11 MB with it, against the 4.2 MB limit in `e2e/service-worker.spec.ts`. `reference.countries()` loads it once and `loadedCountries()` returns it synchronously afterwards, for lists of decodes.
+The country file is core: the service worker precaches it with the app, and no switch turns it off. The precache is 4.22 MB with it, against the 4.3 MB limit in `e2e/service-worker.spec.ts`. `reference.countries()` loads it once and `loadedCountries()` returns it synchronously afterwards, for lists of decodes.
 
 ### Country on CQ rows
 

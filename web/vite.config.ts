@@ -105,7 +105,7 @@ export default defineConfig({
         // Reference data (tools/refdata): the country file and the data manifest install with the
         // app. The park and summit lists belong to Activations; the app fetches and keeps them
         // itself only while it is on (src/lib/reference/store.ts).
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,wasm}', 'data/manifest.json', 'data/cty.json'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,wasm,woff2}', 'data/manifest.json', 'data/cty.json'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
         // Wait for SKIP_WAITING from the app. The first install controls the open page at once.

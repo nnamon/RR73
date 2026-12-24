@@ -12,7 +12,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
 - The ••• menu is in groups. Answer order, Hunt order and WSPR's Sort by and Stop beacon after open a list to choose from.
 - Save slot is in •••.
-- The filter chips leave out a count of 0, and the row fades at the edge where it scrolls on.
+- The filter chips leave out a count of 0 and the count of All. The row fades at the edge where it scrolls on.
 - Edit messages keeps the text you are typing (the old message came back every second).
 - With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
 - On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
@@ -40,6 +40,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The Log's list shows every callsign whole. The country beside it gives way when room is short.
 - Decode rows short of room, as in Rx frequency on a smaller iPad, show the whole message and cut the frequency (it was the other way round). WSPR rows do the same with the callsign and the grid.
 - On a computer, Logging's value in the Settings list fits its row.
+- The fonts that come with RR73 show offline too (the offline copy had left them out).
 - On a phone, the mode always shows beside the band at the top, or under it where room is short (with Spots on and a Practice, Web SDR or Clock badge, it was left out).
 - On an iPad held upright, On air and Halt no longer cover the tabs at the top.
 - On an iPad or a computer, the line beside Rx frequency runs the whole height of the list (coloured rows covered it).
