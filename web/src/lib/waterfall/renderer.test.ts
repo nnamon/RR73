@@ -108,6 +108,27 @@ describe('WaterfallRenderer', () => {
     expect((r.rowMs * 870) / 1000).toBeCloseTo(VISIBLE_S, 0);
   });
 
+  it('draws the same picture row by row and all at once, over a slot line and a break in the audio', () => {
+    const [a, b] = [new FakeContext(), new FakeContext()];
+    const one = new WaterfallRenderer(a as unknown as Context2D, PALETTE, 'FT8', 120, 100);
+    const all = new WaterfallRenderer(b as unknown as Context2D, PALETTE, 'FT8', 120, 100);
+    const x = signal(14, [900]);
+    let last = null;
+    for (let i = 0; i < x.length; i += 512) {
+      // The second half comes 2 s late, with a new count of samples.
+      const late = i >= x.length / 2;
+      const at = T0 + (i / 12000) * 1000 + (late ? 2000 : 0);
+      const index = late ? i + 100_000 : i;
+      last = one.push(x.subarray(i, i + 512), at, index) ?? last;
+      all.add(x.subarray(i, i + 512), at, index);
+    }
+    const drawn = all.flush();
+    expect(drawn).toEqual(last);
+    expect(drawn!.boundaries).toHaveLength(1);
+    expect(b.pixels).toEqual(a.pixels);
+    expect(all.flush()).toBeNull();
+  });
+
   it('shows tones as bright columns at their frequencies', () => {
     const ctx = new FakeContext();
     const r = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 600, 200);

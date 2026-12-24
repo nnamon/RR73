@@ -142,6 +142,8 @@ export class WaterfallRenderer {
   /** Exact zeros in a row at the end of the frame. */
   private zeroRun = 0;
   private history: Row[] = [];
+  /** Rows worked out and not drawn yet, oldest first. */
+  private due: Row[] = [];
   /** Rows drawn so far; a row's distance from the top is rowCount − 1 − its number. */
   private rowCount = 0;
   private marks: { utcMs: number; row: number }[] = [];
@@ -362,6 +364,7 @@ export class WaterfallRenderer {
   /** Clears the picture and the history. */
   clear() {
     this.history = [];
+    this.due = [];
     this.marks = [];
     this.rowCount = 0;
     this.lastRowUtc = null;
@@ -378,14 +381,29 @@ export class WaterfallRenderer {
     this.redraw();
   }
 
-  /**
-   * Adds 12 kHz samples: `index` is the running sample index of samples[0] and `utcMs` its UTC
-   * time. Row times follow the sample count from an anchor, so jitter in chunk times never moves
-   * rows; a break in the index or a jump of more than 150 ms starts a new anchor, drawing the
-   * missing time as blank rows. Returns frame info when rows were drawn.
-   */
+  /** Adds 12 kHz samples (add) and draws their rows. Returns frame info when rows were drawn. */
   push(samples: Float32Array, utcMs: number, index: number): FrameInfo | null {
-    const rows: Row[] = [];
+    this.add(samples, utcMs, index);
+    return this.flush();
+  }
+
+  /** Draws the rows added since the last draw in one step. Returns frame info when there were any. */
+  flush(): FrameInfo | null {
+    if (!this.due.length) return null;
+    const rows = this.due;
+    this.due = [];
+    this.draw(rows);
+    return this.info();
+  }
+
+  /**
+   * Works out the rows of 12 kHz samples, for flush() to draw: `index` is the running sample index
+   * of samples[0] and `utcMs` its UTC time. Row times follow the sample count from an anchor, so
+   * jitter in chunk times never moves rows; a break in the index or a jump of more than 150 ms
+   * starts a new anchor, with the missing time as blank rows.
+   */
+  add(samples: Float32Array, utcMs: number, index: number) {
+    const rows = this.due;
     let t0 = utcMs;
     if (this.anchor && index === this.nextIndex) {
       const predicted = this.anchor.utcMs + ((index - this.anchor.index) / DISPLAY_RATE) * 1000;
@@ -396,7 +414,7 @@ export class WaterfallRenderer {
       const jump = this.expectedUtc === null ? 0 : utcMs - this.expectedUtc;
       if (jump > GAP_MS) {
         const count = Math.min(this.height, Math.floor(jump / this.rowMs));
-        const from = this.lastRowUtc ?? utcMs - jump;
+        const from = rows.at(-1)?.utcMs ?? this.lastRowUtc ?? utcMs - jump;
         for (let i = 1; i <= count; i++) rows.push({ levels: new Uint8Array(this.bins), utcMs: from + i * this.rowMs, blank: true, rx: null });
       }
       if (this.expectedUtc !== null && Math.abs(jump) > GAP_MS) {
@@ -440,9 +458,6 @@ export class WaterfallRenderer {
       const rx = this.mapper.peek(this.average.read(this.shown));
       rows.push(this.inTxSlot(t) ? { ...this.txRow(t, rx), utcMs: t, rx } : { levels: rx, utcMs: t, blank: false, rx });
     }
-    if (!rows.length) return null;
-    this.draw(rows);
-    return this.info();
   }
 
   /** Adds the frame's spectrum, centred at `utcMs`, to the average, the noise levels and the quiet search. */

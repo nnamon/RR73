@@ -10,6 +10,14 @@ const scope = self as unknown as {
 };
 
 let renderer: WaterfallRenderer | null = null;
+/** True while a draw waits for the audio that has already arrived. */
+let drawSoon = false;
+
+/** Draws the rows added since the last draw. */
+function draw() {
+  const info = renderer?.flush();
+  if (info) scope.postMessage({ type: 'frame', info });
+}
 
 scope.onmessage = (e) => {
   const m = e.data;
@@ -29,10 +37,21 @@ scope.onmessage = (e) => {
   }
   if (!renderer) return;
   if (m.type === 'samples') {
-    const info = renderer.push(m.samples, m.utcMs, m.index);
-    if (info) scope.postMessage({ type: 'frame', info });
+    // Each draw moves the whole picture, which takes a browser that draws without the graphics
+    // processor 10 ms and more. One draw takes the rows of all the audio waiting, so a slow
+    // computer's waterfall moves in larger steps and stays on time.
+    renderer.add(m.samples, m.utcMs, m.index);
+    if (!drawSoon) {
+      drawSoon = true;
+      setTimeout(() => {
+        drawSoon = false;
+        draw();
+      }, 0);
+    }
     return;
   }
+  // The rows so far, before a change to how they are drawn.
+  draw();
   if (m.type === 'resize') renderer.resize(m.width, m.height);
   else if (m.type === 'mode') renderer.setMode(m.mode);
   else if (m.type === 'span') renderer.setSpan(m.seconds);
