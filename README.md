@@ -8,7 +8,7 @@ The app is at https://nnamon.github.io/RR73/. Once you've added it to the Home S
 <tr>
 <td><img src="docs/screenshots/ft8-receiving.png" width="260" alt="Operate receiving FT8 on 20m: the waterfall and the decodes of the last slot"></td>
 <td><img src="docs/screenshots/ft8-qso.png" width="260" alt="Operate in a QSO: the caller's message to 9V1NE, the report being sent and the QSO's steps"></td>
-<td><img src="docs/screenshots/ft8-dark.png" width="260" alt="Operate receiving FT8 in the dark theme"></td>
+<td><img src="docs/screenshots/map.png" width="260" alt="Operate's map in the dark theme: the stations heard on 20m around 9V1NE, with the night side shaded"></td>
 </tr>
 </table>
 
@@ -53,8 +53,13 @@ Every upload and every optional feature stays off until you turn it on in Settin
 <table>
 <tr>
 <td><img src="docs/screenshots/log.png" width="260" alt="The log by day, with each QSO's state at Wavelog and a refusal with Fix"></td>
+<td><img src="docs/screenshots/statistics.png" width="260" alt="Statistics: totals, a map of the grids worked, and the QSOs by band"></td>
+<td><img src="docs/screenshots/station.png" width="260" alt="A station's details: the path from 9V1NE on a map, with its distance, country and zones"></td>
+</tr>
+<tr>
 <td><img src="docs/screenshots/activation.png" width="260" alt="A POTA and SOTA activation: progress toward 10 QSOs and the summit qualified"></td>
-<td><img src="docs/screenshots/heard-you.png" width="260" alt="Heard you: the stations that reported hearing 9V1NE in the last 30 minutes"></td>
+<td><img src="docs/screenshots/heard-you.png" width="260" alt="Heard you: the stations that reported hearing 9V1NE in the last 30 minutes, on a map and in a list"></td>
+<td><img src="docs/screenshots/settings.png" width="260" alt="A search in Settings: the rows and guide sections found for watchdog"></td>
 </tr>
 </table>
 
@@ -68,7 +73,7 @@ Every upload and every optional feature stays off until you turn it on in Settin
 
 <table>
 <tr>
-<td><img src="docs/screenshots/hound.png" width="260" alt="FT8 Hound: the Fox's multi-call message with the report to 9V1NE, and the R-report on air"></td>
+<td><img src="docs/screenshots/hound.png" width="260" alt="FT8 Hound: the Fox's report to 9V1NE between its other calls, and the R-report on air"></td>
 <td><img src="docs/screenshots/wspr.png" width="260" alt="WSPR on 20m: spots of two slots, farthest first, and the beacon"></td>
 <td><img src="docs/screenshots/rtty.png" width="260" alt="RTTY: received text with callsigns marked, the QSO strip with name and QTH, and the macros"></td>
 </tr>
@@ -85,8 +90,9 @@ Every upload and every optional feature stays off until you turn it on in Settin
 - Light, Dark and Sun themes, and a night display in dim red on black.
 - On an iPad or a desktop, Band activity, Rx frequency and the transmit panel sit side by side.
 - With a keyboard, Esc halts and ? lists the other shortcuts.
+- A search in Settings finds a setting by its name or by another word for it, and sections of the guide.
 
-<img src="docs/screenshots/ipad.png" width="800" alt="Operate on an iPad: band activity, the Rx frequency list and the transmit panel beside the waterfall">
+<img src="docs/screenshots/ipad.png" width="800" alt="Operate on an iPad: the waterfall above the band activity, the Rx frequency list with the map under it, and the transmit panel">
 
 <img src="docs/screenshots/desktop.png" width="800" alt="Operate in a desktop browser in the dark theme">
 
@@ -119,7 +125,7 @@ On the iPhone:
 
 1. Open https://nnamon.github.io/RR73/ in Safari and choose Share › Add to Home Screen.
 2. Connect the cable. Set the radio to USB with VOX on.
-3. In Settings, enter your callsign and grid, or tap Use GPS to fill in the grid.
+3. On Operate, enter your callsign and grid, or tap Use GPS to fill in the grid.
 4. Set the input and output levels in Settings › Radio and audio.
 5. In Operate, choose the band and tap Start audio. The start chime keys the radio through VOX.
 
@@ -128,7 +134,7 @@ On a Windows computer or tablet, in Chrome or Edge, with an IC-705:
 1. Install Icom's USB Driver from the IC-705's page on icomjapan.com before you plug in the radio. It includes the radio's USB audio driver.
 2. Connect the radio's USB cable.
 3. Open https://nnamon.github.io/RR73/ and install it: select Install at the right of the address bar (App available in Edge). The browser's menu has it too: Cast, save, and share › Install page as app in Chrome, More tools › Apps › Install this site as an app in Edge.
-4. In Settings, enter your callsign and grid.
+4. On Operate, enter your callsign and grid.
 5. In Settings › Radio and audio, tap Start audio and allow the microphone. If Windows blocks it, turn on Let desktop apps access your microphone in Windows Settings › Privacy & security › Microphone.
 6. Choose the IC-705's USB audio as Input and as Output. Windows usually names both USB Audio CODEC. Keep another device as the default output in Windows Settings › System › Sound, so that Windows sounds stay off the air.
 7. Set the clock: in Windows Settings › Time & language › Date & time, turn on Set time automatically and select Sync now.

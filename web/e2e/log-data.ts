@@ -227,10 +227,20 @@ export function withFeatures(data: Seed, on: Partial<Features>): Seed {
 }
 
 /**
+ * The seed with the system font chosen, for the README's screenshots with Apple's fonts
+ * (RR73_FONT=system, docs/testing.md): on Linux the app's Automatic takes Inter.
+ */
+function inSystemFont(data: Seed): Seed {
+  const prev = (data.kv.find((k) => k.key === 'settings')?.value ?? {}) as Record<string, unknown>;
+  return { ...data, kv: [...data.kv.filter((k) => k.key !== 'settings'), { key: 'settings', value: { ...prev, font: 'system' } }] };
+}
+
+/**
  * Writes a seed into the app's IndexedDB, then reloads so the app reads it. The spot sources get
  * their stand-ins first, since a seed may turn them on.
  */
-export async function seed(page: Page, data: Seed) {
+export async function seed(page: Page, seeded: Seed) {
+  const data = process.env.RR73_FONT === 'system' ? inSystemFont(seeded) : seeded;
   await stubSpotSources(page);
   await page.locator('main h1').first().waitFor({ state: 'attached' });
   await page.evaluate(async (d) => {

@@ -1,8 +1,8 @@
 // The README's walkthrough screenshots (docs/screenshots), in the review run only (RR73_REVIEW=1:
 // projects walkthrough, an iPhone at 393 x 852, walkthrough-ipad and walkthrough-desktop, in WebKit). The practice band plays FT8 and RTTY
 // stations in the page, so the waterfall, the decodes and the received text are the app's own,
-// in real time. Rendered with SF Pro and SF Mono through scratchpad tooling outside the
-// repository; the fonts are never committed.
+// in real time. For the README they run with RR73_FONT=system and SF Pro and SF Mono mounted from a
+// Mac (docs/testing.md); the fonts are never committed.
 import { expect, test, type Page } from '@playwright/test';
 import { loadWasm } from './wasm';
 import { useTheme } from './theme';
@@ -23,6 +23,8 @@ test.beforeEach(async () => {
  */
 async function practiceOn(page: Page, theme: 'light' | 'dark') {
   await useTheme(page, theme);
+  // The dot of On air blinks: held still, it is in every picture.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const waterfallCalls = test.info().project.name !== 'walkthrough';
   await seed(page, { ...emptySeed(), kv: [{ key: 'settings', value: { callsign: '9V1NE', grid: 'OJ11', freqPicked: true, waterfallCalls } }] });
@@ -48,9 +50,25 @@ for (const theme of ['light', 'dark'] as const) {
     test.skip(info.project.name === 'walkthrough-ipad' && theme === 'dark');
     test.skip(info.project.name === 'walkthrough-desktop' && theme === 'light');
     await practiceOn(page, theme);
-    await expect.poll(() => rows(page).count(), { timeout: 80_000, intervals: [1000] }).toBeGreaterThanOrEqual(16);
+    // The waterfall fills in 45 s, or 60 s on a large screen; then the moment a slot's decodes arrive.
+    await page.waitForTimeout(info.project.name === 'walkthrough' ? 45_000 : 60_000);
+    const newest = page.getByTestId('decode-list').locator('li.slot-bar').first();
+    const slot = (await newest.getAttribute('data-ms'))!;
+    await expect(newest).not.toHaveAttribute('data-ms', slot, { timeout: 40_000 });
+    await expect.poll(() => rows(page).count(), { timeout: 40_000 }).toBeGreaterThanOrEqual(16);
     await shot(page, `ft8-receiving-${theme}`);
-    if (theme === 'dark' && info.project.name === 'walkthrough') return;
+    if (theme === 'dark' && info.project.name === 'walkthrough') {
+      await page.getByRole('button', { name: 'Map', exact: true }).click();
+      await shot(page, `ft8-map-${theme}`);
+      return;
+    }
+    if (info.project.name === 'walkthrough') {
+      // A station's details, with the path to it on a map: the newest CQ with a country beside it.
+      await rows(page).filter({ has: page.locator('.c-msg', { hasText: /^CQ [A-Z0-9]+ [A-R]{2}\d{2}$/ }) }).first().click({ button: 'right' });
+      await expect(page.getByRole('dialog').getByTestId('station-map')).toBeVisible();
+      await shot(page, `ft8-details-${theme}`);
+      await page.keyboard.press('Escape');
+    }
 
     // A caller answers the CQ; the screenshot catches the QSO under way.
     const bar = page.getByRole('region', { name: 'Transmit' });

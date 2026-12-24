@@ -102,7 +102,8 @@ export async function open(page: Page, path: string, theme: TestTheme, withSeed?
     const mock = await mockWavelog(page);
     for (const call of ['JA1KXM', 'VK3ARR', 'ZL1TQK', 'K1ABC']) mock.add(call, '20m', 'FT8');
   }
-  if (withSeed || features || practice || relay || psk || heard) {
+  // The README's screenshots choose the font in the seed (log-data.ts).
+  if (withSeed || features || practice || relay || psk || heard || process.env.RR73_FONT) {
     await page.goto('./');
     const log = withSeed ? mockupLog({ running: withSeed === 'running', stationRefusal: withSeed === 'station' }) : emptySeed();
     const data = withSeed === 'wavelog-read' ? { ...log, destinations: log.destinations.map((d) => (d.kind === 'wavelog' ? { ...d, readWorked: true } : d)) } : log;
