@@ -24,6 +24,7 @@
   import { operatingDialHz } from '../lib/radio/hound-dial';
   import { rttyDialHz } from '../lib/rtty/dial';
   import { isFt } from '../lib/clock/slots';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { features } from '../lib/state/features.svelte';
   import { typedSuggestions, type RefSuggestion } from '../lib/log/ref-suggest';
   import Icon from './Icon.svelte';
@@ -128,13 +129,9 @@
 
   /** The pane's title and the line under the callsign: "14 Oct 2026 · 13:12 UTC · Australia". */
   const changed = $derived(fields() !== loaded);
-  let countries = $state.raw(reference.loadedCountries());
-  $effect(() => {
-    if (inline && !reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
-  });
   const heroLine = $derived.by(() => {
     if (!original) return '';
-    const where = countries?.lookup(original.call);
+    const where = countryFile()?.lookup(original.call);
     const parts = [dateText(original.start), `${isoTime(original.start).slice(0, 5)} UTC`];
     if (where?.found) parts.push(displayName(where.dxccEntity));
     return parts.join(' · ');

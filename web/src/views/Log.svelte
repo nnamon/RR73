@@ -34,11 +34,11 @@
   import { placeOf } from '../lib/log/stats';
   import { activationFiles, groupByDay, todoQsos } from '../lib/log/view';
   import type { LedgerEntry, Qso } from '../lib/log/types';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { features } from '../lib/state/features.svelte';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { storageWaiting } from '../lib/state/storage.svelte';
-  import { reference } from '../lib/reference';
   import { utcNow } from '../lib/clock/utc';
 
   type View = 'all' | 'todo' | 'activations';
@@ -52,8 +52,7 @@
   let status = $state('');
 
   // Each QSO's country, from the country file by callsign, once it has loaded.
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
   const countryOf = $derived.by(() => {
     const file = countries;
     return (call: string): string | null => placeOf(file, call)?.name ?? null;

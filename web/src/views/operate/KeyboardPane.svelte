@@ -36,7 +36,7 @@
   import { buildLogIndex, mergeLogIndex } from '../../lib/log/worked';
   import { wavelogIndex } from '../../lib/log/wavelog-worked.svelte';
   import { log, openDraft } from '../../lib/log/log.svelte';
-  import { reference } from '../../lib/reference';
+  import { countryFile } from '../../lib/state/countries.svelte';
   import { settings } from '../../lib/state/settings.svelte';
   import { currentDialHz, keyboard, session, startKeyboard, unmute } from '../../lib/state/keyboard.svelte';
   import { layout } from '../../lib/app/layout.svelte';
@@ -57,8 +57,7 @@
   const macros = $derived(settings.keyboard.macros[settings.keyboard.set]);
   const serial = $derived(serialText(settings.keyboard.nextSerial, settings.keyboard.serialDigits));
 
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
   const resolves = $derived(countries ? (call: string) => countries!.lookup(call).found : null);
 
   // What Wavelog's log holds counts for the colours too, with Read Wavelog's log on.

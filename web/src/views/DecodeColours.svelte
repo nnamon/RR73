@@ -21,7 +21,7 @@
   import { toYou } from '../lib/decode/focus';
   import { markDecode } from '../lib/decode/marking';
   import { buildLogIndex } from '../lib/log/worked';
-  import { reference } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { settings, updateSettings } from '../lib/state/settings.svelte';
 
   /** Touch and hold before a row lifts, as iOS does, ms. */
@@ -38,8 +38,7 @@
     ['9M2TRX', 'OJ02', '20m', 'FT8'],
     ['4I1LCT', 'PK04', '20m', 'FT8'],
   ].map(([call, gridsquare, band, mode]) => ({ call, gridsquare, band, mode, submode: '' }));
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
   const sampleLog = $derived(buildLogIndex(SAMPLE_QSOS, countries));
   const SAMPLE_AT = { band: '20m', mode: 'FT8' };
 

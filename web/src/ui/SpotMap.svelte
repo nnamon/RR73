@@ -10,7 +10,8 @@
   import { kmText, type MapDot } from '../lib/map/draw';
   import { inCountry } from '../lib/map/stations';
   import { signed, utcHm } from '../lib/clock/format';
-  import { displayName, gridCentre, reference } from '../lib/reference';
+  import { displayName, gridCentre } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { wsprStation } from '../lib/state/wspr.svelte';
@@ -34,8 +35,7 @@
     ondetail: (s: Spot) => void;
   } = $props();
 
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
 
   const centre = $derived(gridCentre(wsprStation().grid) ?? (settings.callsign ? inCountry(countries, settings.callsign) : null));
   const stations = $derived(active ? heardStations(slots, countries) : []);

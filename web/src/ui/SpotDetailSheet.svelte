@@ -9,7 +9,8 @@
   import { MINUS, dt, signed, utcHm } from '../lib/clock/format';
   import { powerText } from '../lib/wspr/power';
   import type { Spot } from '../lib/wspr/spots';
-  import { displayName, reference } from '../lib/reference';
+  import { displayName } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { heard, wsprStation } from '../lib/state/wspr.svelte';
 
   let { open = $bindable(false), spot }: { open: boolean; spot: Spot | null } = $props();
@@ -21,7 +22,7 @@
   };
   const times = $derived(spot?.call ? heard(spot.call) : null);
   const country = $derived.by(() => {
-    const r = spot?.call && open ? reference.loadedCountries()?.lookup(spot.call) : null;
+    const r = spot?.call && open ? countryFile()?.lookup(spot.call) : null;
     return r?.found ? displayName(r.dxccEntity) : null;
   });
 </script>

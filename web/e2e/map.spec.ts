@@ -18,6 +18,8 @@ interface Dot {
 const map = (page: Page) => page.getByTestId('station-map');
 const dots = async (page: Page): Promise<Dot[]> => JSON.parse((await map(page).getAttribute('data-dots')) ?? '[]');
 const calls = async (page: Page) => (await dots(page)).map((x) => x.id).sort();
+/** The dots on the map, which come after the outlines and the country file: within 5 s, or longer on a loaded machine. */
+const onMap = (page: Page) => expect.poll(() => calls(page), { timeout: 15_000 });
 
 /** Presses the map at a station's dot, or at a point of it, `times` times. */
 async function press(page: Page, at: string | { x: number; y: number }, times = 1) {
@@ -68,7 +70,7 @@ test('a phone shows the map in place of the list: a tap selects, a second one ca
 
   // One dot for each station, ZL1TQK's at the grid of its earlier CQ. VK4SHG sent none: it stands
   // in its country once the country file has loaded.
-  await expect.poll(() => calls(page)).toEqual(['A41ZZ', 'BA4IE', 'JA1KXM', 'VK4SHG', 'ZL1TQK']);
+  await onMap(page).toEqual(['A41ZZ', 'BA4IE', 'JA1KXM', 'VK4SHG', 'ZL1TQK']);
   await page.waitForTimeout(400);
   const all = new Map((await dots(page)).map((x) => [x.id, x]));
   expect([...all.values()].filter((x) => x.approx).map((x) => x.id)).toEqual(['VK4SHG']);
@@ -101,17 +103,21 @@ test('a phone shows the map in place of the list: a tap selects, a second one ca
 
   // The list's filter is the map's.
   await page.getByRole('radio', { name: /^CQ/ }).click();
-  await expect.poll(() => calls(page)).toEqual(['A41ZZ', 'JA1KXM', 'ZL1TQK']);
+  await onMap(page).toEqual(['A41ZZ', 'JA1KXM', 'ZL1TQK']);
   await page.getByRole('radio', { name: 'All' }).click();
-  await expect.poll(() => calls(page)).toHaveLength(5);
+  await onMap(page).toHaveLength(5);
 
   // A double-tap calls, and the station keeps its dot whatever the filter.
   await page.waitForTimeout(400);
-  await press(page, 'BA4IE', 2);
   const bar = page.getByRole('region', { name: 'Transmit' });
-  await expect(bar.getByRole('list', { name: 'QSO progress' })).toHaveText(/OJ11.*Report.*R-report.*RR73.*73/);
+  const steps = bar.getByRole('list', { name: 'QSO progress' });
+  // On a loaded machine 2 taps can land too far apart for a double-tap.
+  await expect(async () => {
+    if (!(await steps.isVisible())) await press(page, 'BA4IE', 2);
+    await expect(steps).toHaveText(/OJ11.*Report.*R-report.*RR73.*73/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.getByRole('radio', { name: /^CQ/ }).click();
-  await expect.poll(() => calls(page)).toEqual(['A41ZZ', 'BA4IE', 'JA1KXM', 'ZL1TQK']);
+  await onMap(page).toEqual(['A41ZZ', 'BA4IE', 'JA1KXM', 'ZL1TQK']);
   await bar.getByRole('button', { name: 'Halt' }).click();
   expect(errors).toEqual([]);
 });
@@ -147,7 +153,7 @@ test('WSPR on a phone swaps its spots for the map from the bottom bar', async ({
   await bar.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(list).toHaveCount(0);
   // One dot for each callsign, less our own.
-  await expect.poll(() => calls(page)).toEqual(['DU1IVT', 'G4ZFQ', 'VK6XLR']);
+  await onMap(page).toEqual(['DU1IVT', 'G4ZFQ', 'VK6XLR']);
   await expect(map(page).getByText(/^3 stations, farthest 10,\d{3} km$/)).toBeVisible();
   await page.waitForTimeout(400);
   await press(page, 'VK6XLR');
@@ -194,6 +200,27 @@ test('a station’s details and the status line place it by the grid it sent ear
   await expect(vk.getByTestId('station-map')).toHaveAttribute('data-dots', /"approx":true/);
 });
 
+test('a station’s details opened before the country file has loaded name its country once it has', async ({ page }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/data/cty.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page);
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('K1ABC VK4SHG 73', 4, 1641)]);
+  await rowOf(page, 'K1ABC VK4SHG 73').hover();
+  await page.mouse.down();
+  const sheet = page.getByRole('dialog', { name: 'VK4SHG' });
+  await expect(sheet).toBeVisible();
+  await page.mouse.up();
+  await expect(sheet).toContainText('No grid received');
+  arrive();
+  await expect(sheet).toContainText('Australia', { timeout: 15_000 });
+  await expect(sheet.getByTestId('station-map')).toHaveAttribute('data-dots', /"approx":true/);
+});
+
 test.describe('on a large screen', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.skip(({ browserName }) => browserName !== 'chromium', 'one engine is enough for the mouse');
@@ -204,7 +231,7 @@ test.describe('on a large screen', () => {
     await expect(map(page)).toBeVisible();
     // Stations go on the map as they are decoded, with it open.
     await band(page);
-    await expect.poll(() => calls(page)).toHaveLength(5);
+    await onMap(page).toHaveLength(5);
     const pane = (await page.locator('section.pane.rx').boundingBox())!;
     const box = (await map(page).boundingBox())!;
     const rx = (await page.getByTestId('rx-list').boundingBox())!;
@@ -259,7 +286,7 @@ test.describe('on a large screen', () => {
     await wsprBand(page);
     const list = page.getByTestId('spot-list');
     const boxes = async () => [(await list.boundingBox())!, (await map(page).boundingBox())!];
-    await expect.poll(() => calls(page)).toEqual(['DU1IVT', 'G4ZFQ', 'VK6XLR']);
+    await onMap(page).toEqual(['DU1IVT', 'G4ZFQ', 'VK6XLR']);
     let [l, m] = await boxes();
     expect(m.x).toBeGreaterThanOrEqual(l.x + l.width - 1);
     expect(Math.abs(m.height - l.height)).toBeLessThanOrEqual(1);

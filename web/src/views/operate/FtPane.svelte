@@ -46,7 +46,7 @@
   import { settings, updateSettings } from '../../lib/state/settings.svelte';
   import { newHere, stationSet } from '../../lib/state/setup.svelte';
   import { audio, band, type DecodedSlot } from '../../lib/state/station.svelte';
-  import { reference } from '../../lib/reference';
+  import { countryFile } from '../../lib/state/countries.svelte';
   import { device } from '../../lib/app/platform';
 
   let { active = true, waterfall }: PaneProps = $props();
@@ -89,8 +89,7 @@
 
   // CQ rows name the caller's country, and decode colours place stations, once the country file
   // has loaded, when the page is idle.
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
 
   const live = $derived(audio.status === 'running');
   const fresh = $derived(newHere());

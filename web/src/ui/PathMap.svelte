@@ -7,14 +7,14 @@
   import StationMap from './StationMap.svelte';
   import { baseCall } from '../lib/decode/marking';
   import { inCountry } from '../lib/map/stations';
-  import { gridCentre, reference } from '../lib/reference';
+  import { gridCentre } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
 
   let { call, grid, from = settings.grid }: { call: string; grid: string | null; from?: string } = $props();
 
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
 
   const centre = $derived(gridCentre(from) ?? (settings.callsign ? inCountry(countries, settings.callsign) : null));
   const exact = $derived(grid ? gridCentre(grid) : null);

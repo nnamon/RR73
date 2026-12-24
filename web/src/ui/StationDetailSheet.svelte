@@ -8,7 +8,8 @@
   import Sheet from './Sheet.svelte';
   import { dt, signed, utcHm, utcTime } from '../lib/clock/format';
   import { bare, parseExchange } from '../lib/qso/messages';
-  import { displayName, gridPath, reference } from '../lib/reference';
+  import { displayName, gridPath } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { knownGrid } from '../lib/state/grids';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
@@ -37,7 +38,7 @@
   const path = $derived(grid && settings.grid ? gridPath(settings.grid, grid) : null);
   const country = $derived.by(() => {
     if (!call || !open) return null;
-    const r = reference.loadedCountries()?.lookup(call);
+    const r = countryFile()?.lookup(call);
     return r?.found ? r : null;
   });
   const CONTINENTS = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' } as const;

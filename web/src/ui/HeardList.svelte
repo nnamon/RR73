@@ -9,7 +9,8 @@
   import { kmText, type MapDot } from '../lib/map/draw';
   import { inCountry, inGrid } from '../lib/map/stations';
   import { utcHm } from '../lib/clock/format';
-  import { gridCentre, gridPath, normaliseGrid, reference } from '../lib/reference';
+  import { gridCentre, gridPath, normaliseGrid } from '../lib/reference';
+  import { countryFile } from '../lib/state/countries.svelte';
   import { heard } from '../lib/state/heard.svelte';
   import { clock } from '../lib/state/now.svelte';
   import { practice } from '../lib/state/practice.svelte';
@@ -23,8 +24,7 @@
 
   const locator = (h: { locator: string }) => normaliseGrid(h.locator) || h.locator.slice(0, 4);
 
-  let countries = $state.raw(reference.loadedCountries());
-  if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
+  const countries = $derived(countryFile());
   const centre = $derived(gridCentre(settings.grid) ?? (settings.callsign ? inCountry(countries, settings.callsign) : null));
   let selected = $state<string | null>(null);
   const HALF_HOUR = 30 * 60_000;
