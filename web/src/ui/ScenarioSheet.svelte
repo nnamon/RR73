@@ -20,7 +20,7 @@
 </script>
 
 <Sheet bind:open title="Practice scenario">
-  <div class="group" role="radiogroup" aria-label="Practice scenario">
+  <div class="group list" role="radiogroup" aria-label="Practice scenario">
     {#each scenariosIn(settings.mode) as s (s.id)}
       {@const on = scenarioIn(practice.scenario, settings.mode) === s.id}
       <button type="button" class="row pick" role="radio" aria-checked={on} onclick={() => choose(s.id)}>
@@ -32,6 +32,10 @@
 </Sheet>
 
 <style>
+  .list {
+    margin-top: var(--rr-space-4);
+  }
+
   .pick {
     width: 100%;
     text-align: left;

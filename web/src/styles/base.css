@@ -80,6 +80,12 @@ textarea {
   letter-spacing: inherit;
 }
 
+/* A choice too long for its row ends in an ellipsis in Chrome and Edge. Safari clips it either way. */
+select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 button {
   cursor: pointer;
   border: 0;
