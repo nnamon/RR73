@@ -14,7 +14,8 @@ Then go through the Before you transmit checklist in Settings › Radio and audi
 
 | Setting | Effect |
 | --- | --- |
-| Input | The audio input. System default takes whatever the device chooses |
+| Input | The audio input. System default takes whatever the device chooses, and on an iPhone or iPad RR73 moves to a microphone that appears while audio runs |
+| Input in use | The input the browser opened, shown while audio runs. If it names the phone's own microphone, RR73 isn't hearing the radio |
 | Level | Keep band noise inside −30 to −14 dBFS, with the radio's AGC on |
 | Waterfall contrast | Low, Normal or High |
 

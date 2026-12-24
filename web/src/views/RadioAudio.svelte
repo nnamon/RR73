@@ -244,6 +244,11 @@
           {/each}
         </select>
       </label>
+      {#if live && r}
+        <div class="row">
+          <span class="row-main"><span class="row-title">Input in use</span><span class="row-sub" data-testid="input-in-use">{r.inputLabel}</span></span>
+        </div>
+      {/if}
       <div class="row meter-row">
         <div class="row-main">
           <span class="row-title">Level</span>

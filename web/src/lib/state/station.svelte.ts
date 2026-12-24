@@ -13,7 +13,7 @@ import { CaptureEngine, type Chunk, type EngineState, type InputSource, type Sta
 import { START_TONE, playClip, silentClipUri, startToneSamples, wavDataUri } from '../audio/unlock';
 import { FLOOR_DB } from '../audio/level';
 import { TransmitOutput, TUNE, type TuneEnd } from '../audio/output';
-import { inputChoices, matchInput, matchOutput, outputChange, outputChoices, outputChoiceSupported, type OutputState } from '../audio/sink';
+import { inputChoices, matchInput, matchOutput, newInput, outputChange, outputChoices, outputChoiceSupported, type OutputState } from '../audio/sink';
 import type { CaptureReport } from '../audio/report';
 import type { AudioClockMapper } from '../clock/mapping';
 import { CALIBRATION, RxCalibration, clockWarns } from '../clock/calibration';
@@ -37,7 +37,7 @@ import { noteLoadFailure } from '../app/update.svelte';
 import { dialNow, provideTxOutput, radioNotice, rig, tuneGate, txKeyer, txShiftHz } from './radio.svelte';
 import { DIAL_TIMEOUT_MS, PTT_SETTLE_MS, PTT_TIMEOUT_MS, keyFailedText, pause, tailMs, type Keying } from '../tx/keyer';
 import { STATUS } from '../qso/status';
-import { capturesHidden } from '../app/platform';
+import { capturesHidden, platform } from '../app/platform';
 import { DecodeTimes } from '../decode/times';
 import { contextFor, laterStages } from '../decode/options';
 import { utcNow } from '../clock/utc';
@@ -285,6 +285,7 @@ function getEngine(): CaptureEngine {
     if (changed && s.status === 'running') {
       void refindOutput().then(retryOutput);
       void refindInput();
+      void noteInputs();
     }
   });
   engine.onReport((r) => (audio.report = r));
@@ -647,6 +648,7 @@ function checkKeyingAt(toneStartMs: number) {
  * inside it. A chosen input the browser lists under a new ID is found by its name and started.
  */
 export function startAudio() {
+  inputsTried.clear();
   const toneAt = playStartClip();
   decoder.load();
   const started = getEngine().start(settings.inputDeviceId).then(orRefound);
@@ -674,18 +676,22 @@ export function setInputSource(src: InputSource | null) {
  */
 export function resumeAudio() {
   playClip(silentClipUri());
+  inputsTried.clear();
   return getEngine().resume().then(orRefound);
 }
 
 /** A start that found no input under the saved ID tries again with the ID the input's name has now. */
 async function orRefound(st: EngineState): Promise<EngineState> {
   if (st.status !== 'failed' || st.error !== 'no-device') return st;
+  // On System default, resume looked for an input followInput had moved to, and it has gone.
+  if (settings.inputDeviceId === null) return getEngine().start(null);
   const id = await refindInput();
   return id === null ? st : getEngine().start(id);
 }
 
 /** Switches the input device. Call from a change event. Another input has its own latency, so the receive calibration starts over. */
 export function useInput(deviceId: string | null) {
+  inputsTried.clear();
   calibration.reset();
   getEngine().mapper.inputOffsetS = inputOffsetS();
   return getEngine().useInput(deviceId);
@@ -709,6 +715,63 @@ export async function refindInput(): Promise<string | null> {
   if (id === saved || settings.inputDeviceId !== saved || !inputChoices(devices).some((d) => d.deviceId === id)) return null;
   await updateSettings({ inputDeviceId: id });
   return id;
+}
+
+/** The input IDs listed when capture started or at the last device change; null before. */
+let inputsSeen: Set<string> | null = null;
+/**
+ * Inputs followInput opened since the last tap. Opening or closing a microphone fires devicechange
+ * on iOS (WebKit bug 295888), and a Bluetooth headset may drop its microphone while none is open,
+ * so each input gets one try per tap.
+ */
+const inputsTried = new Set<string>();
+let following = false;
+
+async function noteInputs(): Promise<MediaDeviceInfo[]> {
+  const devices = await inputDevices().catch(() => []);
+  inputsSeen = new Set(inputChoices(devices).map((d) => d.deviceId));
+  return devices;
+}
+
+/**
+ * Moves capture to an input that appeared while the app is open (newInput). iOS lists a Bluetooth
+ * headset's microphone only once the headset is in call mode. Only iOS follows new inputs on
+ * System default: elsewhere the default is the system's own setting, and a webcam plugged in must
+ * not take over from the radio.
+ */
+export async function followInput(): Promise<void> {
+  const e = engine;
+  if (!e || inputSource || following) return;
+  if (document.visibilityState === 'hidden' && !capturesHidden(navigator)) return;
+  following = true;
+  try {
+    await refindInput();
+    const before = inputsSeen;
+    const devices = await noteInputs();
+    const { status, reason, error } = e.state;
+    const chosen = settings.inputDeviceId;
+    const id = newInput(devices, before, {
+      chosen,
+      current: audio.report?.deviceId ?? null,
+      running: status === 'running',
+      lost: (status === 'failed' && error === 'no-device') || (status === 'stopped' && reason === 'input-ended'),
+      followNew: platform === 'ios',
+    });
+    // A web SDR or the practice band may have replaced the microphone meanwhile.
+    if (id === null || inputsTried.has(id) || inputSource) return;
+    inputsTried.add(id);
+    if (chosen !== null) {
+      await e.start(id);
+      return;
+    }
+    // Another input has its own latency, as in useInput.
+    calibration.reset();
+    e.mapper.inputOffsetS = inputOffsetS();
+    const st = await e.useInput(id);
+    if (st.status === 'failed' && !inputSource && settings.inputDeviceId === null) await e.start(null);
+  } finally {
+    following = false;
+  }
 }
 
 /** The audio outputs the browser lists; none where it cannot choose one (Safari). */
@@ -924,6 +987,7 @@ provideTxOutput(() => {
 
 if (typeof navigator !== 'undefined' && navigator.mediaDevices) {
   const md = navigator.mediaDevices;
+  md.addEventListener('devicechange', () => void followInput());
   md.addEventListener('devicechange', async () => {
     if (!engine || !outputChoiceSupported()) return;
     await refindOutput();

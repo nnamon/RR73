@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applySink, inputChoices, matchInput, matchOutput, outputChange, outputChoices, outputChoiceSupported } from './sink';
+import { applySink, inputChoices, matchInput, matchOutput, newInput, outputChange, outputChoices, outputChoiceSupported } from './sink';
 
 const device = (kind: MediaDeviceKind, deviceId: string, label = ''): MediaDeviceInfo => ({ kind, deviceId, label, groupId: '', toJSON: () => ({}) });
 
@@ -74,5 +74,30 @@ describe('output choice', () => {
     expect(matchInput(list, 'old-in', 'Line In')).toBe('old-in');
     const two = [...list, device('audioinput', 'other-in', 'Microphone (USB Audio CODEC)')];
     expect(matchInput(two, 'old-in', 'Microphone (USB Audio CODEC)')).toBe('old-in');
+  });
+});
+
+describe('newInput', () => {
+  const phone = device('audioinput', 'phone', 'iPhone Microphone');
+  const headset = device('audioinput', 'bt', 'FiiO BTR5');
+  const now = { chosen: null, current: 'phone', running: true, lost: false, followNew: true };
+
+  it('takes an input that appears while capture runs on System default', () => {
+    expect(newInput([phone, headset], new Set(['phone']), now)).toBe('bt');
+  });
+
+  it('leaves capture alone when nothing is new, capture is off, or the platform does not follow', () => {
+    expect(newInput([phone, headset], new Set(['phone', 'bt']), now)).toBeNull();
+    expect(newInput([phone, headset], new Set(['phone']), { ...now, current: 'bt' })).toBeNull();
+    expect(newInput([phone, headset], null, now)).toBeNull();
+    expect(newInput([phone, headset], new Set(['phone']), { ...now, running: false })).toBeNull();
+    expect(newInput([phone, headset], new Set(['phone']), { ...now, followNew: false })).toBeNull();
+  });
+
+  it('opens the chosen input only when capture lost it and it is listed', () => {
+    const chosen = { ...now, chosen: 'bt', current: null, running: false, lost: true };
+    expect(newInput([phone, headset], new Set(['phone']), chosen)).toBe('bt');
+    expect(newInput([phone], new Set(['phone']), chosen)).toBeNull();
+    expect(newInput([phone, headset], new Set(['phone']), { ...chosen, chosen: 'phone', running: true, lost: false })).toBeNull();
   });
 });

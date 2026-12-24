@@ -71,6 +71,33 @@ export function inputChoices(devices: readonly MediaDeviceInfo[]): MediaDeviceIn
   return devices.filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications');
 }
 
+/** What newInput needs to know about capture. */
+export interface InputNow {
+  /** The input chosen in Settings, or null for the system default. */
+  chosen: string | null;
+  /** The input capture runs on, or null when it has none or the browser does not say. */
+  current: string | null;
+  /** Capture is running. */
+  running: boolean;
+  /** Capture has no input: the chosen one was missing, or it went away. */
+  lost: boolean;
+  /** On System default, capture moves to an input that appears. */
+  followNew: boolean;
+}
+
+/**
+ * The input to open after a device change, or null to leave capture alone. `before` holds the IDs
+ * listed at the last look, null when there was none. The chosen input is opened when capture lost
+ * it and it is listed again. On System default with `followNew`, an input that was not listed
+ * before is opened, as when a Bluetooth headset adds its microphone a few seconds late.
+ */
+export function newInput(devices: readonly MediaDeviceInfo[], before: ReadonlySet<string> | null, now: InputNow): string | null {
+  const ids = inputChoices(devices).map((d) => d.deviceId);
+  if (now.chosen !== null) return now.lost && ids.includes(now.chosen) ? now.chosen : null;
+  if (!now.running || !now.followNew || before === null || before.size === 0) return null;
+  return ids.find((id) => !before.has(id) && id !== now.current) ?? null;
+}
+
 /**
  * The ID of the device saved as `savedId` and `savedLabel` among `choices`: the saved ID while the
  * browser lists it; otherwise the ID of the one device with the saved name, as when the browser

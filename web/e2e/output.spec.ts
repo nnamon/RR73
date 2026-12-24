@@ -199,4 +199,5 @@ test('the chosen input is found again by its name when the browser gives it a ne
   await expect(input.locator('option:checked')).toHaveText('Fake Audio Input 2');
   await page.getByRole('button', { name: 'Start audio' }).click();
   await expect(page.getByRole('meter', { name: 'Input level' })).toHaveAttribute('aria-valuetext', /^−\d+ dBFS$/, { timeout: 15_000 });
+  await expect(page.getByTestId('input-in-use')).toHaveText('Fake Audio Input 2');
 });
