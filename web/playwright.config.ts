@@ -101,9 +101,9 @@ const quietProjects = [
   // The decode test passes whatever the offset between the loop and the UTC slots. It skips,
   // locally, when the host starves the fake microphone; e2e/decode.spec.ts and docs/testing.md.
   { name: 'decode', testMatch: /decode\.spec/, use: { ...desktop, ...ft8Mic } },
-  { name: 'chromium', testMatch: /(a11y|shell|tune|log|freq|dock|features|upgrade|service-worker|colours|list|country|spots|pskreporter|heard-you|wsprnet|upload-defaults|output|rig|rig-kx2|rig-yaesu|wavelog-worked|guide|busy-band)\.spec/, use: desktop },
-  // Updating beside an older copy also runs in WebKit, the engine on the iPhone.
-  { name: 'webkit', testMatch: /upgrade\.spec/, use: iphone(393, 852, 3) },
+  { name: 'chromium', testMatch: /(a11y|shell|tune|log|freq|dock|features|upgrade|service-worker|colours|list|country|spots|pskreporter|heard-you|wsprnet|upload-defaults|output|rig|rig-kx2|rig-yaesu|wavelog-worked|guide|map|busy-band)\.spec/, use: desktop },
+  // Updating beside an older copy and the station map also run in WebKit, the engine on the iPhone.
+  { name: 'webkit', testMatch: /(upgrade|map)\.spec/, use: iphone(393, 852, 3) },
   // Layout in the light theme: geometry is the same in dark, where only colours change
   // (tokens.css). Checks that do not depend on the screen size run at 375 x 667 only, tagged
   // @ci-375; those that do also run at 393 x 852, tagged @ci-393. layout.spec also matches

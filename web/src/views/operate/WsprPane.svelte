@@ -1,16 +1,19 @@
 <script lang="ts">
   /**
    * WSPR in Operate's frame (views/Operate.svelte): the spots of each 2-minute slot, newest first,
-   * and the bottom bar with Beacon, the Tx percentage, ••• and Halt (WsprBar).
+   * and the bottom bar with Beacon, the Tx percentage, Map, ••• and Halt (WsprBar).
    *
    * The middle and the controls are the pane's two parts (data-part), placed by the frame. In
-   * regular width the middle gets a header with the sort, and the spots line up in columns under
-   * their names.
+   * regular width the middle gets a header with the sort and the map's switch, the spots line up
+   * in columns under their names, and the map stands beside them, or under them in a narrow
+   * window. On a phone the bar's Map button puts the map in the list's place.
    */
   import { layout } from '../../lib/app/layout.svelte';
   import { SORT_LABELS, SPOT_SORTS } from '../../lib/wspr/spots';
   import { tick } from 'svelte';
+  import MapButton from '../../ui/MapButton.svelte';
   import SaveSlotSheet from '../../ui/SaveSlotSheet.svelte';
+  import SpotMap from '../../ui/SpotMap.svelte';
   import SpotDetailSheet from '../../ui/SpotDetailSheet.svelte';
   import WsprSpotList from '../../ui/WsprSpotList.svelte';
   import WsprBar from '../../ui/WsprBar.svelte';
@@ -27,6 +30,8 @@
   let saveOpen = $state(false);
   let detailOpen = $state(false);
   let detail = $state<Spot | null>(null);
+  /** A phone: the map in the list's place. */
+  let mapOpen = $state(false);
   let listEl: HTMLDivElement | undefined = $state();
 
   const live = $derived(audio.status === 'running');
@@ -95,45 +100,99 @@
           </button>
         {/each}
       </div>
+      {#if layout.tall}<MapButton on={settings.mapPane} onclick={() => void updateSettings({ mapPane: !settings.mapPane })} />{/if}
     </div>
   {/if}
-  <div class="list-wrap">
-    <div class="list" bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
-      {#if items.length}
-        <WsprSpotList {items} nowMs={clock.ms} selectedId={wspr.selected} {myCallColour} {sentColour} {onselect} {ondetail} table={regular} />
-      {/if}
-      {#if !decoded && band.decoder.state !== 'failed'}
-        <div class="empty">
-          {#if band.decoder.state === 'loading'}
-            <h2>Loading the decoder</h2>
-            <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
-          {:else if live}
-            <h2>No spots yet</h2>
-            <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
-          {:else}
-            <h2>No spots yet</h2>
-            <p>Spots appear here after each 2 min slot ends, while audio runs.</p>
+  <div class="body">
+    {#if regular || !mapOpen}
+      <div class="list-wrap">
+        <div class="list" bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
+          {#if items.length}
+            <WsprSpotList {items} nowMs={clock.ms} selectedId={wspr.selected} {myCallColour} {sentColour} {onselect} {ondetail} table={regular} />
+          {/if}
+          {#if !decoded && band.decoder.state !== 'failed'}
+            <div class="empty">
+              {#if band.decoder.state === 'loading'}
+                <h2>Loading the decoder</h2>
+                <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
+              {:else if live}
+                <h2>No spots yet</h2>
+                <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
+              {:else}
+                <h2>No spots yet</h2>
+                <p>Spots appear here after each 2 min slot ends, while audio runs.</p>
+              {/if}
+            </div>
           {/if}
         </div>
-      {/if}
-    </div>
+      </div>
+    {/if}
+    {#if regular ? layout.tall && settings.mapPane : mapOpen}
+      <div class="map-box">
+        <SpotMap slots={wspr.slots} selectedId={wspr.selected} {active} onselect={(s) => (wspr.selected = s?.id ?? null)} {ondetail} />
+      </div>
+    {/if}
   </div>
 </div>
 <div class="controls" data-part="controls">
-  <WsprBar onsave={() => (saveOpen = true)} variant={regular ? (layout.upright ? 'bottom' : 'panel') : layout.size === 'compact-height' ? 'side' : 'phone'} />
+  <WsprBar
+    onsave={() => (saveOpen = true)}
+    variant={regular ? (layout.upright ? 'bottom' : 'panel') : layout.size === 'compact-height' ? 'side' : 'phone'}
+    map={regular ? undefined : { on: mapOpen, onclick: () => (mapOpen = !mapOpen) }}
+  />
 </div>
 
 <SaveSlotSheet bind:open={saveOpen} />
 <SpotDetailSheet bind:open={detailOpen} spot={detail} />
 
 <style>
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: calc(3 * var(--rr-row-decode) + var(--rr-slot-bar));
+  }
+
   .list-wrap {
     position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-height: calc(3 * var(--rr-row-decode) + var(--rr-slot-bar));
+    min-height: 0;
     background: var(--rr-plain);
+  }
+
+  .map-box {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Regular width: the map under the table, or beside it where both have room. */
+  :global([data-size='regular']) .middle {
+    container-type: inline-size;
+  }
+
+  :global([data-size='regular']) .map-box {
+    flex: none;
+    height: 46%;
+    box-shadow: inset 0 var(--rr-hairline) 0 var(--rr-sep-strong);
+  }
+
+  @container (width >= 780px) {
+    .body {
+      flex-direction: row;
+    }
+
+    .list-wrap {
+      flex: 1.5;
+    }
+
+    :global([data-size='regular']) .map-box {
+      flex: 1;
+      height: auto;
+      box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
+    }
   }
 
   .list {
@@ -226,5 +285,4 @@
     outline: 2px solid var(--rr-accent);
     outline-offset: 1px;
   }
-
 </style>

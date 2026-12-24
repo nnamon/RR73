@@ -2,14 +2,15 @@
   /**
    * WSPR's bottom bar. The status line gives the message and the Tx frequency ("9V1NE OJ11 37 ·
    * 1500 Hz") or the latest notice, and on the right "Beacon off", "Beacon until 16:05" or the time
-   * left on air. Under it: Beacon, the Tx percentage, ••• and Halt.
+   * left on air. Under it: Beacon, the Tx percentage, Map, ••• and Halt.
    *
    * Beacon reads "Beacon" with a grey dot when off, "Tx at :06" in the accent tint while a
    * transmission waits for its slot (as Tx on does in FT8), and "On air" in solid red with a
    * blinking dot. The percentage opens a menu of percentages; a choice applies at once. ••• holds
    * Transmit next slot, Tune for 10 s, Power, Stop beacon after, Sort by, Night display, Save slot
    * and Clear spots. Power, Stop beacon after and Sort by open their choices in the menu's place, and
-   * a choice applies at once. Halt ends a transmission and turns the beacon off in one tap.
+   * a choice applies at once. Map swaps the spot list for the map and back, where the pane has no
+   * header to hold its switch (`map`). Halt ends a transmission and turns the beacon off in one tap.
    *
    * Larger windows place the same parts as TxBar does: `panel` on the right in regular width,
    * `bottom` along the bottom of a window taller than wide, `side` under the waterfall on a phone
@@ -29,7 +30,16 @@
   import { beaconTexts, clearSpots, nextText, setBeacon, setBeaconStop, setPowerDbm, setSpotSort, setTxPct, transmitNextSlot, wspr } from '../lib/state/wspr.svelte';
   import { utcNow } from '../lib/clock/utc';
 
-  let { onsave, variant = 'phone' }: { onsave: () => void; variant?: 'phone' | 'panel' | 'bottom' | 'side' } = $props();
+  let {
+    onsave,
+    variant = 'phone',
+    map,
+  }: {
+    onsave: () => void;
+    variant?: 'phone' | 'panel' | 'bottom' | 'side';
+    /** The Map button: whether the map has the list's place, and its tap. */
+    map?: { on: boolean; onclick: () => void };
+  } = $props();
 
   const w = $derived(settings.wspr);
   const onAir = $derived(wspr.onAir);
@@ -93,6 +103,7 @@
   const buttons: BarButton[] = $derived([
     { id: 'beacon', ...beaconButton, pressed: wspr.beacon.on, onclick: () => setBeacon(!wspr.beacon.on) },
     { id: 'pct', label: `${w.txPct}%`, trail: 'updown', menu: { open: open === 'pct' }, onclick: () => (open = open === 'pct' ? null : 'pct') },
+    ...(map ? [{ id: 'map', label: map.on ? 'List' : 'Map', icon: map.on ? ('list' as const) : ('map' as const), onclick: map.onclick }] : []),
     { id: 'more', label: 'More', icon: 'more', menu: { open: open !== null && open !== 'pct' }, onclick: () => (open !== null && open !== 'pct' ? close(true) : (open = 'more')) },
     { id: 'halt', label: 'Halt', tone: 'halt', grow: true, kbd: variant === 'panel' && layout.pointer === 'mouse' ? 'esc' : undefined, onclick: () => halt() },
   ]);

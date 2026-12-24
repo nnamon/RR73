@@ -202,6 +202,14 @@ function hidden(row: DecodeRowData, toYou: boolean, hideWorked: boolean): boolea
   return hideWorked && !!row.worked && !toYou;
 }
 
+/** True for a decode the list shows with `filter` and Hide worked: the station map follows them too. */
+export function showsRow(f: RowFacts, filter: Filter, rxHz: number, hideWorked: boolean): boolean {
+  return passes(f.row, filter, rxHz) && !hidden(f.row, f.toYou, hideWorked);
+}
+
+/** The list id of decode `i` of a slot, in the decoder's order; a selected station's id in the map too. */
+export const rowId = (slotStartMs: number, i: number): string => `${slotStartMs}-${i}`;
+
 /**
  * List items for `slots` and our own transmissions, newest first. A transmission sorts by its
  * start (slot + 0.5 s) under a bar that says next, sending or sent, a decoded slot by its end. With a filter, slots
@@ -253,7 +261,7 @@ export function buildList(
       rest.sort((a, b) => kind(a) - kind(b) || byFreq(a, b));
     }
     for (const r of [...toUs, ...rest]) {
-      const item: RowItem = { kind: 'row', id: `${s.startUtcMs}-${r.i}`, row: r.row, slotStartMs: s.startUtcMs, old: old(s.startUtcMs) };
+      const item: RowItem = { kind: 'row', id: rowId(s.startUtcMs, r.i), row: r.row, slotStartMs: s.startUtcMs, old: old(s.startUtcMs) };
       items.push(r.toYou ? { ...item, toYou: true } : item);
     }
     const quiet = !s.decodes.length && !s.skipped && !ours.has(s.startUtcMs);

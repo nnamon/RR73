@@ -198,6 +198,8 @@ export interface Settings {
   waterfallCalls: boolean;
   /** Sort decodes: each slot lists messages to us, then CQs, then the other kinds, each by frequency. */
   sortDecodes: boolean;
+  /** Regular width: the station map under Rx frequency (Operate). */
+  mapPane: boolean;
   /** Moves each transmission by the clock error measured from decodes (calibration.ts clockS). */
   txClockFix: boolean;
   /** Desktop app: measure the clock against a time server and correct slot and Tx timing by it. */
@@ -271,6 +273,7 @@ export const DEFAULTS: Settings = {
   waterfallPalette: 'rr73',
   waterfallCalls: false,
   sortDecodes: false,
+  mapPane: true,
   txClockFix: false,
   ntpOn: true,
   ntpServer: '',
@@ -472,6 +475,7 @@ export function validate(raw: unknown): Settings {
   if (isPaletteId(r.waterfallPalette)) s.waterfallPalette = r.waterfallPalette;
   if (typeof r.waterfallCalls === 'boolean') s.waterfallCalls = r.waterfallCalls;
   if (typeof r.sortDecodes === 'boolean') s.sortDecodes = r.sortDecodes;
+  if (typeof r.mapPane === 'boolean') s.mapPane = r.mapPane;
   if (typeof r.txClockFix === 'boolean') s.txClockFix = r.txClockFix;
   if (typeof r.ntpOn === 'boolean') s.ntpOn = r.ntpOn;
   if (typeof r.ntpServer === 'string') s.ntpServer = r.ntpServer.trim().slice(0, 253);

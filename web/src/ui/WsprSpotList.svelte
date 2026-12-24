@@ -351,6 +351,18 @@
     padding: 0 var(--rr-space-4);
   }
 
+  /* Beside the map: watts only, as on a phone, and closer columns. */
+  @container (width < 640px) {
+    .table .pw-dbm {
+      display: none;
+    }
+
+    .table .sr,
+    .cols {
+      gap: var(--rr-space-2);
+    }
+  }
+
   .table .call {
     grid-column: 1;
   }

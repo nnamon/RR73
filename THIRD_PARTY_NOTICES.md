@@ -416,3 +416,13 @@ The desktop app opens serial ports for rig control with the [serialport](https:/
 This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
 the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 ```
+
+## Natural Earth
+
+The station map's coastlines and borders (`web/src/lib/map/land-data.ts`) are simplified from [Natural Earth](https://www.naturalearthdata.com)'s 1:50m land and boundary lines, version 5.2.0-pre. Natural Earth is in the public domain:
+
+```text
+Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
+
+All versions of Natural Earth raster + vector map data found on this website are in the public domain. You may use the maps in any manner, including modifying the content and design, electronic dissemination, and offset printing. The primary authors, Tom Patterson and Nathaniel Vaughn Kelso, and all other contributors renounce all financial claim to the maps and invites you to use them for personal, educational, and commercial purposes.
+```

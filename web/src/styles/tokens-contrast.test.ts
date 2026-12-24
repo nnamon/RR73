@@ -190,6 +190,13 @@ add('rr-wf-ruler-text', [['rr-wf-ruler-veil', 'rr-wf-bg']], 'waterfall ruler');
 add('rr-slot-quiet-strong', [['rr-slot-quiet']], 'the bar for a run of empty slots');
 add('rr-slot-quiet-text', [['rr-slot-quiet']], 'the bar for a run of empty slots');
 
+add('rr-label', [['rr-map-halo']], 'callsigns on the map');
+add('rr-label2', [['rr-map-halo']], 'the caption and the range on the map');
+const MAP = [['rr-map-land'], ['rr-map-sea'], ['rr-map-halo']];
+add('rr-map-dot', MAP, 'stations on the map', 3);
+add('rr-accent', MAP, 'the path on the map', 3);
+add('rr-tx-text', MAP, 'the path on the map while on air', 3);
+
 /**
  * Sun only: the waterfall's labels in direct sunlight, on their tags over the brightest signal
  * any palette draws (white), where light and dark let the picture show through.

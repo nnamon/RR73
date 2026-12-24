@@ -25,8 +25,8 @@ describe('parseNotices', () => {
 describe('THIRD_PARTY_NOTICES.md', () => {
   const notices = parseNotices(NOTICES);
 
-  it('holds ft8_lib, lq_lib, Lucide, the fonts and the desktop app’s libraries', () => {
-    expect(notices.map((n) => n.name)).toEqual(['ft8_lib', 'lq_lib', 'Lucide', 'Inter', 'JetBrains Mono', 'Roboto Mono', 'Tauri', 'serialport']);
+  it('holds ft8_lib, lq_lib, Lucide, the fonts, the desktop app’s libraries and the map’s source', () => {
+    expect(notices.map((n) => n.name)).toEqual(['ft8_lib', 'lq_lib', 'Lucide', 'Inter', 'JetBrains Mono', 'Roboto Mono', 'Tauri', 'serialport', 'Natural Earth']);
   });
 
   it('gives lq_lib’s MIT licence word for word, as kept beside the crate', () => {

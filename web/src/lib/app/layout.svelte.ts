@@ -27,6 +27,9 @@ export function sizeClassOf(width: number, height: number): SizeClass {
   return 'regular';
 }
 
+/** Windows shorter than this have no room for the station map under a list, pt. */
+export const MAP_MIN_HEIGHT = 640;
+
 /** Regular width in a window taller than wide: Operate keeps a bottom bar. */
 export function uprightOf(width: number, height: number): boolean {
   return sizeClassOf(width, height) === 'regular' && height > width;
@@ -48,9 +51,11 @@ function initialPointer(): PointerKind {
 const w = typeof window === 'undefined' ? 393 : window.innerWidth;
 const h = typeof window === 'undefined' ? 852 : window.innerHeight;
 
-export const layout = $state<{ size: SizeClass; upright: boolean; pointer: PointerKind }>({
+export const layout = $state<{ size: SizeClass; upright: boolean; tall: boolean; pointer: PointerKind }>({
   size: sizeClassOf(w, h),
   upright: uprightOf(w, h),
+  /** MAP_MIN_HEIGHT or taller. */
+  tall: h >= MAP_MIN_HEIGHT,
   pointer: initialPointer(),
 });
 
@@ -66,6 +71,7 @@ function apply() {
   const upright = uprightOf(width, height);
   if (size !== layout.size) layout.size = size;
   if (upright !== layout.upright) layout.upright = upright;
+  if (height >= MAP_MIN_HEIGHT !== layout.tall) layout.tall = height >= MAP_MIN_HEIGHT;
   const root = document.documentElement;
   root.dataset.size = size;
   if (upright) root.dataset.upright = '';

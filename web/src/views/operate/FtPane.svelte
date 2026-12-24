@@ -7,11 +7,15 @@
    * size class. In regular width the middle is two panes, as in WSJT-X: Band activity, every
    * decode with the All, CQ and To me filters and a grey bar for each slot we sent in, and Rx
    * frequency, the decodes within 50 Hz of Rx, messages to you and our own Next, Sending and Sent
-   * rows. Return calls the selected station and the arrows move the selection (lib/app/shortcuts.ts).
+   * rows, with the station map under them. On a phone the map takes the list's place, from the
+   * button at the end of the filters. Return calls the selected station and the arrows move the
+   * selection (lib/app/shortcuts.ts).
    */
   import { tick } from 'svelte';
   import DecodeList from '../../ui/DecodeList.svelte';
+  import DecodeMap from '../../ui/DecodeMap.svelte';
   import Icon from '../../ui/Icon.svelte';
+  import MapButton from '../../ui/MapButton.svelte';
   import SaveSlotSheet from '../../ui/SaveSlotSheet.svelte';
   import TxBar from '../../ui/TxBar.svelte';
   import MessagesSheet from '../../ui/MessagesSheet.svelte';
@@ -28,6 +32,8 @@
   import { RX_PANE_HZ, buildList, filterCounts, rowFacts, type Classify, type Filter, type Outgoing } from '../../lib/decode/list';
   import { waterfallCalls } from '../../lib/waterfall/calls';
   import { queueMarks, type QueueMark } from '../../lib/decode/queue';
+  import { learnGrids } from '../../lib/map/stations';
+  import { gridsHeard } from '../../lib/state/grids';
   import { CHASE_MS, chaseMark, spots } from '../../lib/state/spots.svelte';
   import { applyFocus, focusCall } from '../../lib/decode/focus';
   import { highlightDecode, isNewCategory } from '../../lib/decode/highlight';
@@ -64,13 +70,21 @@
   function oncall(i: RowItem) {
     callStation(i.row.decode, i.slotStartMs);
   }
-  function ondetail(i: RowItem) {
-    detail = asSelected(i);
+  function showDetail(s: Selected) {
+    detail = s;
     detailOpen = true;
+  }
+  const ondetail = (i: RowItem) => showDetail(asSelected(i));
+  /** A tap on a station of the map: as on its row. */
+  function selectStation(s: Selected) {
+    select(s);
+    setFrequencies({ rxHz: s.decode.freq_hz });
   }
   let filter = $state<Filter>('all');
   // Hide worked: decodes from stations in the log on this band and mode leave Band activity.
   let hideWorked = $state(false);
+  /** A phone: the map in the list's place. */
+  let mapOpen = $state(false);
 
   // CQ rows name the caller's country, and decode colours place stations, once the country file
   // has loaded, when the page is idle.
@@ -156,7 +170,7 @@
   }
 
   $effect(() => {
-    void band.slots;
+    learnGrids(band.slots, gridsHeard);
     void sync();
   });
 
@@ -356,6 +370,10 @@
   </div>
 {/snippet}
 
+{#snippet map()}
+  <DecodeMap slots={shown} {facts} filter={shownFilter} {hideWorked} {countries} {active} onselect={selectStation} oncall={(s) => callStation(s.decode, s.slotStartMs)} ondetail={showDetail} />
+{/snippet}
+
 {#snippet decodes(label: string)}
   <div class="list-wrap">
     {#if unseen > 0}
@@ -401,6 +419,7 @@
         <div class="phd">
           <h2 id="rx-frequency">Rx frequency</h2>
           <span class="v">{settings.rxHz} Hz</span>
+          {#if layout.tall}<MapButton on={settings.mapPane} onclick={() => void updateSettings({ mapPane: !settings.mapPane })} />{/if}
         </div>
         <div class="list" role="region" aria-label="Rx frequency, newest slot first" data-testid="rx-list" data-keys="list">
           {#if rxItems.length}
@@ -412,6 +431,7 @@
             </div>
           {/if}
         </div>
+        {#if layout.tall && settings.mapPane}<div class="map-box">{@render map()}</div>{/if}
       </section>
     </div>
   </div>
@@ -423,8 +443,9 @@
     {@render failed()}
     <div class="filters">
       {@render chipRow()}
+      <MapButton on={mapOpen} swap onclick={() => (mapOpen = !mapOpen)} />
     </div>
-    {@render decodes('Decodes, newest slot first')}
+    {#if mapOpen}<div class="map-box">{@render map()}</div>{:else}{@render decodes('Decodes, newest slot first')}{/if}
   </div>
   <div class="controls" data-part="controls">
     <TxBar variant={layout.size === 'compact-height' ? 'side' : 'phone'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} onsave={() => (saveOpen = true)} />
@@ -528,6 +549,19 @@
   .chip:focus-visible .pill {
     outline: 2px solid var(--rr-accent);
     outline-offset: 1px;
+  }
+
+  .map-box {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Under Rx frequency: a little under half the height. */
+  .pane.rx .map-box {
+    flex: none;
+    height: 46%;
+    box-shadow: inset 0 var(--rr-hairline) 0 var(--rr-sep-strong);
   }
 
   .list-wrap {

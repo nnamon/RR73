@@ -26,6 +26,10 @@ describe('settings', () => {
     // Callsigns on the waterfall, and the night display, are the operator's to turn on.
     expect(DEFAULTS.waterfallCalls).toBe(false);
     expect(DEFAULTS.nightAfterMin).toBe(0);
+    // The map under the Rx frequency list, on large screens.
+    expect(DEFAULTS.mapPane).toBe(true);
+    expect(validate({ mapPane: false }).mapPane).toBe(false);
+    expect(validate({ mapPane: 'no' }).mapPane).toBe(true);
   });
 
   it('normalises callsigns', () => {

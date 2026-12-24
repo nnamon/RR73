@@ -50,6 +50,12 @@ export const ICONS = {
   },
   spots: { stroke: ['M3.2 12H20.8'], rings: [[12, 12, 9, 9], [12, 12, 3.9, 9]], width: 1.75 },
   settings: { stroke: [gearPath()], rings: [[12, 12, 3.1, 3.1]], width: 1.75 },
+  // The station map: a folded map.
+  map: { stroke: ['M9 4.6L3.6 6.6V19.4L9 17.4L15 19.4L20.4 17.4V4.6L15 6.6L9 4.6Z', 'M9 4.6V17.4M15 6.6V19.4'], width: 1.75 },
+  // The decode list, beside the map: three rows with their bars.
+  list: { stroke: ['M8.6 6.5H20M8.6 12H20M8.6 17.5H20'], dots: [[4.6, 6.5, 1.25], [4.6, 12, 1.25], [4.6, 17.5, 1.25]], width: 1.9 },
+  // Centre on the station: cross hairs.
+  centre: { stroke: ['M12 2.6V6M12 18V21.4M2.6 12H6M18 12H21.4'], rings: [[12, 12, 6, 6]], dots: [[12, 12, 1.9]], width: 1.75 },
   chevdown: { stroke: ['M6.5 9.5L12 15L17.5 9.5'], width: 2.4 },
   chevright: { stroke: ['M9 5L16 12L9 19'], width: 2.3 },
   chevup: { stroke: ['M6.5 14.5L12 9L17.5 14.5'], width: 2.4 },

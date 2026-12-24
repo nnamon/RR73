@@ -175,6 +175,9 @@
   --rr-sections: 340px;
   --rr-form: 680px;
   --rr-form-sheet: 540px;
+  /* The station map in a page that scrolls, and the path to one station in a sheet. */
+  --rr-map-inline: 240px;
+  --rr-map-path: 168px;
   --rr-hero: 28px;
   --rr-kbd: 26px;
   --rr-table-head: 30px;
@@ -371,6 +374,19 @@
   --rr-wf-grey-c8: #FFFFFF;
 
   /*
+   * The station map: quiet land and sea, so the dots in decode colours stand out. Four layers of
+   * --rr-map-night fall one after another from sunset to the end of dusk. Text and dots have
+   * --rr-map-halo around them.
+   */
+  --rr-map-sea: light-dark(#D3E1ED, #0A131D);
+  --rr-map-land: light-dark(#F8F7F3, #27313D);
+  --rr-map-border: light-dark(#BFC6CE, #4A5665);
+  --rr-map-night: light-dark(rgb(24 40 72 / 5%), rgb(0 0 0 / 14%));
+  --rr-map-ring: light-dark(rgb(40 56 84 / 24%), rgb(225 235 255 / 20%));
+  --rr-map-halo: light-dark(#FFF, #05090E);
+  --rr-map-dot: light-dark(#5B6675, #AEB9C6);
+
+  /*
    * Decode list: messages to you, the focus during a QSO and runs of empty slots. A message to
    * you has a solid red edge and heavy text. During a QSO, rows unrelated to the station being
    * worked lose their tint and show grey text in --rr-focus-text, 4.5:1 or more; their colour
@@ -521,6 +537,14 @@
   --rr-wf-ruler-text: #FFF;
   --rr-wf-tick: rgb(255 255 255 / 80%);
   --rr-wf-tick-major: #FFF;
+
+  --rr-map-sea: #C3D1DF;
+  --rr-map-land: #FFF;
+  --rr-map-border: #8E9AA8;
+  --rr-map-night: rgb(24 40 72 / 5%);
+  --rr-map-ring: rgb(30 40 60 / 45%);
+  --rr-map-halo: #FFF;
+  --rr-map-dot: #3A4452;
 }
 
 /* Sun's decode tints, worked out for each colour (highlight-colour.ts) and set beside --rr-hl. */
