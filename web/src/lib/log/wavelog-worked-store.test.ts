@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHUNK_KEYS, WORKED_DB, workedStore } from './wavelog-worked-store';
 import type { WorkedMeta } from './wavelog-worked';
 
@@ -22,7 +22,10 @@ async function records(): Promise<string[]> {
   });
 }
 
-afterEach(() => workedStore.clear());
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await workedStore.clear();
+});
 
 describe('the store of what was read from Wavelog', () => {
   it('reads nothing, and creates no database, before the first read', async () => {
@@ -49,13 +52,14 @@ describe('the store of what was read from Wavelog', () => {
   });
 
   it('replaces the last read whole, and keeps it when a new one is cut short', async () => {
+    // The clock stands still, as between two reads in one millisecond: a generation is still new.
+    vi.spyOn(Date, 'now').mockReturnValue(1_766_000_000_000);
     const first = (await workedStore.replace(META, calls(3000), [], now))!;
     // Cut short after its first record: the read stays the first one.
     let puts = 0;
     expect(await workedStore.replace({ ...META, fullAt: 5000 }, calls(3000, 9000), [], now, () => ++puts < 2)).toBeNull();
     expect(await workedStore.load(now)).toEqual({ meta: first, calls: calls(3000), grids: [] });
     // A whole new read replaces it, and the records of every other generation go.
-    await new Promise((r) => setTimeout(r, 2));
     const second = (await workedStore.replace({ ...META, fullAt: 6000 }, calls(5, 100), [], now))!;
     expect(await workedStore.load(now)).toEqual({ meta: second, calls: calls(5, 100), grids: [] });
     expect((await records()).filter((k) => k.startsWith('c:'))).toEqual([`c:${second.gen}:000000`]);

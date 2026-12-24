@@ -105,7 +105,8 @@ export const workedStore: WorkedStore = {
   async replace(meta, calls, grids, give = yieldToMain, alive = () => true) {
     const chunks = await chunksOf(calls, grids, give);
     const d = await connect();
-    const gen = Date.now();
+    // Above the generation in place, whatever the clock says: its records are never written over.
+    const gen = Math.max(Date.now(), ((await d.get('data', 'meta'))?.meta?.gen ?? 0) + 1);
     for (let i = 0; i < chunks.length; i++) {
       if (!alive()) return null;
       await d.put('data', { key: chunkKey(gen, i), chunk: chunks[i] });
