@@ -43,7 +43,7 @@ Up to 0.12 every screen was the phone layout stretched to the window: at 1440 x 
 - The Tx panel shows how Tx1 to Tx5 will read before a station is chosen ("… 9V1NE OJ11").
 - A map of the stations heard sits under Rx frequency, and beside or under WSPR's spots, in windows 640 pt high or more (docs/design/station-map.md). A button in the pane's header turns it off.
 - The Log's detail pane shows Statistics while no QSO is open (docs/design/log.md), where it was empty.
-- Compact height starts at 640 pt wide instead of 700 pt, so that an iPhone SE on its side (667 x 375) has it. As a compact window it kept the phone layout, where the audio banner pushed Halt 65 pt below the screen's edge.
+- Compact height starts at 640 pt wide (it was 700 pt), so that an iPhone SE on its side (667 x 375) has it. As a compact window it kept the phone layout, where the audio banner pushed Halt 65 pt below the screen's edge.
 - Text and controls keep inside the side insets of a phone on its side. The rows' tints and the slot bars run to the edge.
 - Notices over Operate keep to the list's side in compact height and in regular width on its side, because a centred notice covered up to 128 pt of Halt on an iPad and most of it on a phone.
 
