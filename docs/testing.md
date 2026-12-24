@@ -34,7 +34,7 @@ CI runs the suite on two machines: `RR73_E2E_PART=transmit` runs the transmit an
 
 `e2e/operate.spec.ts` keeps the checks from `states.spec.ts` that CI needs, with decodes injected and no transmission: one bottom bar height in every state, the decode rows on screen, messages to you leading their slot, the dimming of unrelated rows while calling or in a QSO (and none while calling CQ, after End QSO or with Tx off), and a run of empty slots as one bar. The review projects also run it, which saves the empty-slot run in both themes at both sizes.
 
-`e2e/map.spec.ts` (projects `chromium` and `webkit`) checks the station map with decodes injected. The map is a canvas, so in the test build its wrapper lists each dot's callsign and place in `data-dots`, and the tests press those places. `lib/map/*.test.ts` checks the projection against known distances and bearings, the outlines, the night side, the labels and which stations get a dot.
+`e2e/map.spec.ts` (projects `chromium` and `webkit`) checks the station map with decodes injected. The map is a canvas, so in the test build its wrapper lists each dot's callsign and place in `data-dots`, and the tests press those places. `lib/map/*.test.ts` checks the projection against known distances and bearings, the outlines, the night side, the labels and which stations get a dot. `ui/StationMap.svelte.test.ts` runs the animation frames by hand: every step of a zoom is drawn, and nothing is drawn while nothing changes.
 
 `e2e/set-up.spec.ts` (projects `chromium` and `webkit`) opens the app with nothing stored: the callsign and grid typed on Operate, the sheet that CQ opens while they are missing, and the row a Safari tab gets about its log.
 

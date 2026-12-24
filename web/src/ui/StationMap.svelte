@@ -126,7 +126,7 @@
       dark.removeEventListener('change', readColours);
       canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('touchend', noClick);
-      cancelAnimationFrame(moving);
+      stop();
       cancelAnimationFrame(queued);
     };
   });
@@ -167,10 +167,15 @@
     const at = fit === 'path' ? places[dots.findIndex((d) => d.id === selected)] : undefined;
     return at ? fitPath(at, frame) : fitView(places, frame, leastKm);
   });
+  /** The next step of the way to a new view; 0 with the map at rest. */
   let moving = 0;
   let shown = false;
-  function goTo(to: View) {
+  function stop() {
     cancelAnimationFrame(moving);
+    moving = 0;
+  }
+  function goTo(to: View) {
+    stop();
     const from = view;
     if (!shown || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       view = to;
@@ -183,9 +188,8 @@
       const p = Math.min(1, (t - t0) / 260);
       const e = 1 - (1 - p) ** 3;
       // The scale moves evenly in its logarithm, so the zoom has one speed.
-      view = { k: from.k * (to.k / from.k) ** e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
-      if (p < 1) moving = requestAnimationFrame(tick);
-      else view = to;
+      view = p < 1 ? { k: from.k * (to.k / from.k) ** e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e } : to;
+      moving = p < 1 ? requestAnimationFrame(tick) : 0;
     };
     moving = requestAnimationFrame(tick);
   }
@@ -211,14 +215,21 @@
     return !!at && view.y + at[1] * view.k > height - CARD_PX - 28;
   });
 
+  // One drawing at a time waits for the next frame, and it draws the newest state. While the view
+  // moves, each frame has a step and then a drawing: a drawing cancelled for a newer one, or asked
+  // for by the step it is to show, would miss its frame.
   let queued = 0;
+  let draw: (() => void) | null = null;
+  function redraw() {
+    queued = moving ? requestAnimationFrame(redraw) : 0;
+    draw?.();
+  }
   $effect(() => {
     const c = colours;
     if (!active || !c || !width || !height) return;
     const scene = { dots: shaded, places, selected, partner, onAir, hover };
     const args = [frame, dpr, view, paths, night, scene, c, font] as const;
-    cancelAnimationFrame(queued);
-    queued = requestAnimationFrame(() => {
+    draw = () => {
       const [f, scale] = args;
       const [w, h] = [Math.round(f.width * scale), Math.round(f.height * scale)];
       if (canvas.width !== w) canvas.width = w;
@@ -230,7 +241,8 @@
         const v = args[2];
         wrap.dataset.dots = JSON.stringify(dots.map((d, i) => ({ id: d.id, label: d.label, approx: !!d.approx, colour: d.colour, x: Math.round(v.x + places[i][0] * v.k), y: Math.round(v.y + places[i][1] * v.k) })));
       }
-    });
+    };
+    queued ||= requestAnimationFrame(redraw);
   });
 
   // Pointers down on the map: one drags, two pinch.
@@ -286,7 +298,7 @@
     if (press && !press.moved && Math.hypot(p.x - press.x, p.y - press.y) < 6) return;
     if (press) press.moved = true;
     if (still) return;
-    cancelAnimationFrame(moving);
+    stop();
     const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
     if (other) {
       const d0 = Math.hypot(was.x - other.x, was.y - other.y);
@@ -327,7 +339,7 @@
   function wheel(e: WheelEvent) {
     if (still) return;
     e.preventDefault();
-    cancelAnimationFrame(moving);
+    stop();
     const p = local(e);
     // A trackpad pinch arrives as a wheel with ctrlKey and small steps.
     const step = e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0022);
