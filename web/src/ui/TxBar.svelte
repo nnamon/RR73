@@ -2,8 +2,9 @@
   /**
    * The bottom bar, one height in every state. A status line says what is on air or goes next and
    * when, with the watchdog on the right; while calling CQ, answering or in a QSO a step row shows
-   * the progress (CQ has its own steps), and its space stays reserved otherwise. Under them, one
-   * row of buttons from data (BarButtons): Tx, CQ, Hunt, the ••• menu and Halt. The Tx button
+   * the progress (CQ has its own steps), and its space stays reserved otherwise. Idle, the line
+   * gives the Tx and Rx frequencies and the slot RR73 transmits in. Under them, one row of buttons
+   * from data (BarButtons): Tx, CQ, Hunt, the ••• menu (BarMenu) and Halt. The Tx button
    * carries the state: Tx off in grey, Tx on in a light accent tint, and On air in solid red with a
    * blinking dot; solid fills mean an active CQ (blue), Hunt (green) or a transmission (red). Every
    * button acts on the first tap. Halt is always there, always enabled, a red outline.
@@ -15,14 +16,13 @@
    * the bottom with Halt 240 x 64 pt on the right. `side`, a phone on its side: the column under
    * the waterfall, with Halt across it.
    */
-  import { tick } from 'svelte';
   import BarButtons, { type BarButton } from './BarButtons.svelte';
-  import Icon from './Icon.svelte';
+  import BarMenu, { type BarMenuItem, type MenuAt } from './BarMenu.svelte';
   import { signed } from '../lib/clock/format';
   import { bare, parseExchange } from '../lib/qso/messages';
   import { gridPath } from '../lib/reference/grid';
   import { notReady, type HuntOrder, type QueueOrder } from '../lib/qso/sequencer';
-  import { barText, houndText, huntText, runTally, watchdogText } from '../lib/qso/view';
+  import { barText, houndText, huntText, patterns, runTally, watchdogText } from '../lib/qso/view';
   import { txNums } from '../lib/qso/messages';
   import { messages } from '../lib/qso/sequencer';
   import { layout } from '../lib/app/layout.svelte';
@@ -43,12 +43,15 @@
     onmessages,
     onfindclear,
     onclear,
+    onsave,
     variant = 'phone',
-  }: { onmessages: () => void; onfindclear: () => void; onclear: () => void; variant?: Variant } = $props();
+  }: { onmessages: () => void; onfindclear: () => void; onclear: () => void; onsave: () => void; variant?: Variant } = $props();
 
   /** The panel lists Tx1 to Tx6; elsewhere they are in the messages sheet, from •••. */
   const listed = $derived(variant === 'panel');
   const all = $derived(listed ? messages(qso.st) : null);
+  /** What the messages will look like, before a station is chosen. */
+  const shapes = $derived(listed && !qso.st.partner ? patterns(qso.st) : null);
 
   const st = $derived(qso.st);
   const onAir = $derived(qso.onAir);
@@ -88,8 +91,10 @@
     return `${bare(selCall)} · ${where}`;
   });
 
-  /** The status line: the text and the right-hand note, in one style whatever they say. Null leaves the line empty. */
-  const line = $derived.by((): { text: string; aside: string } | null => {
+  const slotName = (p: 'even' | 'odd') => (p === 'even' ? '1st (Even)' : '2nd (Odd)');
+
+  /** The status line: the text and the right-hand note. Idle, it is grey and gives the frequencies. */
+  const line = $derived.by((): { text: string; aside: string; idle?: boolean } => {
     if (tx.tuning) return { text: `Tune · ${settings.txHz} Hz`, aside };
     if (onAir) return { text: `Tx${onAir.tx} · ${onAir.text}`, aside };
     if (notice) return { text: notice.text, aside: st.phase === 'idle' && !st.hunt ? '' : aside };
@@ -99,7 +104,7 @@
     if (text) return { text, aside };
     if (selLine) return { text: selLine, aside: layout.pointer === 'mouse' ? 'Double-click to call' : 'Double-tap to call' };
     if (hounding) return { text: hounding, aside };
-    return null;
+    return { text: `Tx ${settings.txHz} Hz · Rx ${settings.rxHz} Hz`, aside: slotName(settings.cqParity), idle: true };
   });
 
   // The floating notices (App.svelte) sit above this bar; 0 while Operate is hidden, and beside
@@ -110,14 +115,16 @@
     return () => document.documentElement.style.removeProperty('--rr-bar-h');
   });
 
-  let menuOpen = $state(false);
+  /** ••• and the lists of choices that open from it. */
+  let menu = $state<'more' | 'answer' | 'hunt' | null>(null);
+  /** The item a list of choices opened from, focused on the way back. */
+  let menuFrom = $state<string | null>(null);
   let scenarioOpen = $state(false);
   let callOpen = $state(false);
   let barEl: HTMLElement;
-  let menuEl: HTMLDivElement | undefined = $state();
   let dockEl: HTMLDivElement | undefined = $state();
   /** Larger windows: where the menu sits, fixed to the window so the panel's edges cannot clip it. */
-  let menuAt = $state<{ bottom: number; right: number } | null>(null);
+  let menuAt = $state<MenuAt | null>(null);
 
   const ORDERS: { id: QueueOrder; label: string }[] = [
     { id: 'first', label: 'First' },
@@ -126,7 +133,6 @@
     { id: 'farthest', label: 'Farthest' },
     { id: 'new', label: 'New' },
   ];
-  const order = $derived(ORDERS.find((o) => o.id === settings.queueOrder) ?? ORDERS[0]);
 
   const HUNT_ORDERS: { id: HuntOrder; label: string }[] = [
     { id: 'unworked', label: 'Not worked' },
@@ -135,58 +141,78 @@
     { id: 'farthest', label: 'Farthest' },
     { id: 'new', label: 'New call' },
   ];
-  const huntOrder = $derived(HUNT_ORDERS.find((o) => o.id === settings.huntOrder) ?? HUNT_ORDERS[0]);
 
-  async function openMenu() {
+  function openMenu() {
     const r = variant !== 'phone' ? dockEl?.getBoundingClientRect() : undefined;
     menuAt = r ? { bottom: window.innerHeight - r.top, right: window.innerWidth - r.right } : null;
-    menuOpen = true;
-    await tick();
-    menuEl?.querySelector<HTMLElement>('[role^=menuitem]')?.focus();
+    menuFrom = null;
+    menu = 'more';
   }
 
-  function closeMenu(focus = true) {
-    if (!menuOpen) return;
-    menuOpen = false;
+  function closeMenu(focus: boolean) {
+    if (!menu) return;
+    menu = null;
     if (focus) barEl?.querySelector<HTMLButtonElement>('[data-id=more]')?.focus();
   }
 
-  /** A menu action: closes the menu, then acts. */
-  const act = (fn: () => void) => () => {
-    closeMenu(false);
-    fn();
-  };
+  /** Back to ••• from a list of choices, on the item that opened it. */
+  function backToMore() {
+    menuFrom = menu;
+    menu = 'more';
+  }
+
+  const onOff = (on: boolean) => (on ? 'On' : 'Off');
+
+  /** ••• in groups: the QSO under way, actions, how CQ and Hunt work, practice, and the display. */
+  const moreItems = $derived.by((): BarMenuItem[] => {
+    const groups: BarMenuItem[][] = [
+      [
+        ...(running || st.hunt ? [{ id: 'stop', label: 'Stop after this QSO', toggle: true, checked: st.stopAfter, onclick: () => setStopAfter(!st.stopAfter) }] : []),
+        ...(st.phase !== 'idle' || st.partner ? [{ id: 'end', label: 'End QSO', onclick: endQso }] : []),
+      ],
+      [
+        { id: 'call', label: 'Call a station', onclick: () => (callOpen = true) },
+        ...(listed ? [] : [{ id: 'messages', label: 'Edit messages', onclick: onmessages }]),
+        { id: 'clear-tx', label: 'Find clear Tx', onclick: onfindclear },
+        { id: 'tune', label: 'Tune for 10 s', onclick: () => startTune() },
+      ],
+      [
+        { id: 'repeat', label: 'Repeat CQ', toggle: true, checked: settings.run, value: onOff(settings.run), onclick: () => setRun(!settings.run) },
+        { id: 'answer', label: 'Answer order', value: ORDERS.find((o) => o.id === settings.queueOrder)?.label ?? ORDERS[0].label, opens: true, onclick: () => (menu = 'answer') },
+        { id: 'hunt', label: 'Hunt order', value: HUNT_ORDERS.find((o) => o.id === settings.huntOrder)?.label ?? HUNT_ORDERS[0].label, opens: true, onclick: () => (menu = 'hunt') },
+        { id: 'dupes', label: 'Work dupes', toggle: true, checked: settings.workDupes, value: onOff(settings.workDupes), onclick: () => void updateSettings({ workDupes: !settings.workDupes }) },
+        { id: 'parity', label: 'Transmit in', value: slotName(settings.cqParity), stay: true, onclick: () => void updateSettings({ cqParity: settings.cqParity === 'even' ? 'odd' : 'even' }) },
+        ...(settings.mode === 'FT8' ? [{ id: 'hound', label: 'Hound', toggle: true, checked: houndOn(), value: onOff(houndOn()), onclick: () => setHound(!houndOn()) }] : []),
+      ],
+      practice.on ? [{ id: 'scenario', label: 'Practice scenario', value: scenariosIn(settings.mode).find((s) => s.id === scenarioIn(practice.scenario, settings.mode))?.name, onclick: () => (scenarioOpen = true) }] : [],
+      [
+        { id: 'night', label: 'Night display', onclick: () => showNight() },
+        { id: 'save', label: 'Save slot', onclick: onsave },
+        { id: 'clear', label: 'Clear decodes', onclick: onclear },
+      ],
+    ];
+    const shown = groups.filter((g) => g.length);
+    return shown.flatMap((g, i) => g.map((item, j) => (j === g.length - 1 && i < shown.length - 1 ? { ...item, gap: true } : item)));
+  });
+
+  const answerItems: BarMenuItem[] = $derived(ORDERS.map((o) => ({ id: o.id, label: o.label, checked: o.id === settings.queueOrder, stay: true, onclick: () => (void updateSettings({ queueOrder: o.id }), backToMore()) })));
+  const huntItems: BarMenuItem[] = $derived(HUNT_ORDERS.map((o) => ({ id: o.id, label: o.label, checked: o.id === settings.huntOrder, stay: true, onclick: () => (void updateSettings({ huntOrder: o.id }), backToMore()) })));
 
   const txb = $derived(txButton(st.txEnabled, !!onAir || tx.tuning));
   const buttons: BarButton[] = $derived([
     { id: 'tx', label: txb.label, tone: txb.look === 'off' ? 'plain' : txb.look === 'on' ? 'soft' : 'air', pressed: st.txEnabled, dot: txb.look === 'air' ? 'blink' : 'still', onclick: () => setTxEnabled(!st.txEnabled) },
     { id: 'cq', label: 'CQ', tone: cqOn ? 'selected' : 'plain', pressed: cqOn, onclick: callCq },
     { id: 'hunt', label: 'Hunt', tone: st.hunt ? 'run' : 'plain', pressed: st.hunt, onclick: () => setHunt(!st.hunt) },
-    { id: 'more', label: 'More', icon: 'more', menu: { open: menuOpen }, onclick: () => (menuOpen ? closeMenu() : void openMenu()) },
+    { id: 'more', label: 'More', icon: 'more', menu: { open: menu !== null }, onclick: () => (menu ? closeMenu(true) : openMenu()) },
     { id: 'halt', label: 'Halt', tone: 'halt', grow: true, kbd: variant === 'panel' && layout.pointer === 'mouse' ? 'esc' : undefined, onclick: () => halt() },
   ]);
-
-  function menuKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeMenu();
-      return;
-    }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const items = [...(menuEl?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
-  }
 </script>
 
 <section class="bar {variant}" aria-label="Transmit" bind:this={barEl} bind:offsetHeight={barH}>
   {#if variant === 'panel'}<h2 class="head">Transmit</h2>{/if}
-  <div class="status" role="status">
-    {#if line}
-      <span class="msg">{line.text}</span>
-      {#if line.aside}<span class="aside">{line.aside}</span>{/if}
-    {/if}
+  <div class="status" class:idle={line.idle} role="status">
+    <span class="msg">{line.text}</span>
+    {#if line.aside}<span class="aside">{line.aside}</span>{/if}
   </div>
   {#if stepList.length}
     <ol class="steps" aria-label="QSO progress">
@@ -214,7 +240,7 @@
           onclick={() => chooseNext(n)}
         >
           <small aria-hidden="true">Tx{n}</small>
-          {#if all[n]}<span class="t" aria-hidden="true">{all[n]}</span>{:else}<span class="ph" aria-hidden="true">No station chosen</span>{/if}
+          {#if all[n]}<span class="t" aria-hidden="true">{all[n]}</span>{:else}<span class="ph" aria-hidden="true">{shapes?.[n] ?? ''}</span>{/if}
         </button>
       {/each}
     </div>
@@ -222,60 +248,12 @@
   {/if}
   <div class="dock" bind:this={dockEl}>
   <BarButtons {buttons} {variant} />
-  {#if menuOpen}
-    <div class="scrim" aria-hidden="true" onclick={() => closeMenu(false)}></div>
-    <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <div
-      class="menu"
-      class:fixed={menuAt !== null}
-      style:bottom={menuAt ? `calc(${menuAt.bottom}px + var(--rr-space-1))` : null}
-      style:right={menuAt ? `${menuAt.right}px` : null}
-      role="menu"
-      aria-label="More"
-      tabindex="-1"
-      bind:this={menuEl}
-      onkeydown={menuKey}
-    >
-      {#if running || st.hunt}
-        <button class="mi" role="menuitemcheckbox" aria-checked={st.stopAfter} onclick={() => setStopAfter(!st.stopAfter)}>
-          Stop after this QSO{#if st.stopAfter}<Icon name="check" size={18} class="chk" />{/if}
-        </button>
-      {/if}
-      {#if st.phase !== 'idle' || st.partner}
-        <button class="mi" role="menuitem" onclick={act(endQso)}>End QSO</button>
-      {/if}
-      <button class="mi" role="menuitem" onclick={act(() => (callOpen = true))}>Call a station</button>
-      {#if !listed}<button class="mi" role="menuitem" onclick={act(onmessages)}>Edit messages</button>{/if}
-      <button class="mi" role="menuitem" onclick={act(onfindclear)}>Find clear Tx</button>
-      <button class="mi" role="menuitem" onclick={act(startTune)}>Tune for 10 s</button>
-      <button class="mi" role="menuitem" onclick={act(showNight)}>Night display</button>
-      <button class="mi gap" role="menuitem" onclick={act(onclear)}>Clear decodes</button>
-      <button class="mi" role="menuitemcheckbox" aria-checked={settings.run} onclick={() => setRun(!settings.run)}>
-        Repeat CQ <span class="v">{settings.run ? 'On' : 'Off'}</span>
-      </button>
-      {#if settings.mode === 'FT8'}
-        <button class="mi" role="menuitemcheckbox" aria-checked={houndOn()} onclick={() => setHound(!houndOn())}>
-          Hound <span class="v">{houndOn() ? 'On' : 'Off'}</span>
-        </button>
-      {/if}
-      <button class="mi" role="menuitem" onclick={() => void updateSettings({ queueOrder: ORDERS[(ORDERS.indexOf(order) + 1) % ORDERS.length].id })}>
-        Answer order <span class="v">{order.label}</span>
-      </button>
-      <button class="mi" role="menuitemcheckbox" aria-checked={settings.workDupes} onclick={() => void updateSettings({ workDupes: !settings.workDupes })}>
-        Work dupes <span class="v">{settings.workDupes ? 'On' : 'Off'}</span>
-      </button>
-      <button class="mi" role="menuitem" onclick={() => void updateSettings({ cqParity: settings.cqParity === 'even' ? 'odd' : 'even' })}>
-        Transmit in <span class="v">{settings.cqParity === 'even' ? '1st (Even)' : '2nd (Odd)'}</span>
-      </button>
-      <button class="mi" class:gap={practice.on} role="menuitem" onclick={() => void updateSettings({ huntOrder: HUNT_ORDERS[(HUNT_ORDERS.indexOf(huntOrder) + 1) % HUNT_ORDERS.length].id })}>
-        Hunt order <span class="v">{huntOrder.label}</span>
-      </button>
-      {#if practice.on}
-        <button class="mi" role="menuitem" onclick={act(() => (scenarioOpen = true))}>
-          Practice scenario <span class="v">{scenariosIn(settings.mode).find((s) => s.id === scenarioIn(practice.scenario, settings.mode))?.name}</span>
-        </button>
-      {/if}
-    </div>
+  {#if menu === 'more'}
+    <BarMenu label="More" items={moreItems} at={menuAt} focus={menuFrom} onclose={closeMenu} />
+  {:else if menu === 'answer'}
+    <BarMenu label="Answer order" items={answerItems} at={menuAt} onback={backToMore} onclose={closeMenu} />
+  {:else if menu === 'hunt'}
+    <BarMenu label="Hunt order" items={huntItems} at={menuAt} onback={backToMore} onclose={closeMenu} />
   {/if}
   </div>
 </section>
@@ -283,7 +261,7 @@
 <ScenarioSheet bind:open={scenarioOpen} />
 <CallSheet bind:open={callOpen} />
 
-<svelte:window onkeydown={(e) => menuOpen && e.key === 'Escape' && closeMenu()} />
+<svelte:window onkeydown={(e) => menu && e.key === 'Escape' && closeMenu(true)} />
 
 <style>
   .bar {
@@ -315,6 +293,13 @@
     flex: none;
     margin-left: auto;
     font-size: var(--rr-text-caption);
+    color: var(--rr-label2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Idle: the frequencies in grey, so an event stands out when it comes. */
+  .idle .msg {
+    font-weight: var(--rr-weight-regular);
     color: var(--rr-label2);
     font-variant-numeric: tabular-nums;
   }
@@ -366,65 +351,6 @@
     background: var(--rr-tx);
   }
 
-  .scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 4;
-    background: var(--rr-dim);
-    opacity: 0.4;
-  }
-
-  .menu {
-    position: absolute;
-    right: calc(var(--rr-space-3) + var(--rr-safe-right));
-    bottom: calc(100% + var(--rr-space-1));
-    z-index: 5;
-    width: min(268px, calc(100vw - 2 * var(--rr-space-3)));
-
-    /* A tall menu on a small screen scrolls. */
-    max-height: calc(100dvh - var(--rr-safe-top) - 180px);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    border-radius: var(--rr-radius-sheet);
-    background: var(--rr-sheet-card);
-    box-shadow: 0 12px 40px var(--rr-shadow-thumb);
-  }
-
-  .mi {
-    display: flex;
-    gap: var(--rr-space-2);
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    min-height: var(--rr-tap);
-    padding: 0 var(--rr-space-4);
-    box-shadow: inset 0 calc(-1 * var(--rr-hairline)) 0 var(--rr-sep);
-    font-size: var(--rr-text-body);
-    text-align: left;
-  }
-
-  .mi:last-child {
-    box-shadow: none;
-  }
-
-  .mi.gap {
-    border-bottom: var(--rr-space-2) solid var(--rr-fill);
-  }
-
-  .mi:focus-visible {
-    outline: 2px solid var(--rr-accent);
-    outline-offset: -2px;
-  }
-
-  .v {
-    font-size: var(--rr-text-sub);
-    color: var(--rr-label2);
-  }
-
-  .mi :global(.chk) {
-    color: var(--rr-accent);
-  }
-
   /* The phone: the buttons and the menu belong to the bar itself. */
   .dock {
     display: contents;
@@ -436,17 +362,6 @@
   .side .dock {
     position: relative;
     display: block;
-  }
-
-  .panel .menu,
-  .bottom .menu,
-  .side .menu {
-    right: 0;
-  }
-
-  /* Fixed to the window above the buttons, so it opens over the waterfall unclipped. */
-  .menu.fixed {
-    position: fixed;
   }
 
   .panel .status,
@@ -511,10 +426,16 @@
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }
 
+  /* In a short window the messages give way; the status and the steps keep their height. */
   .panel .status {
+    flex: none;
     flex-direction: column;
     gap: var(--rr-space-1);
     align-items: flex-start;
+  }
+
+  .panel .steps {
+    flex: none;
   }
 
   .panel .msg {
@@ -595,7 +516,6 @@
   }
 
   .m .ph {
-    font-family: var(--rr-sans);
     font-weight: var(--rr-weight-regular);
     color: var(--rr-label3);
   }

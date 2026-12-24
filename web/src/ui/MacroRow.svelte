@@ -6,11 +6,12 @@
    */
   import type { Macro } from '../lib/keyboard/macros';
   import { MACRO_KEYS } from '../lib/app/shortcuts';
+  import { edgeFade } from '../lib/app/edge-fade';
 
   let { macros, ontap, keys = false }: { macros: readonly Macro[]; ontap: (m: Macro) => void; keys?: boolean } = $props();
 </script>
 
-<div class="mr" role="toolbar" aria-label="Macros" data-scroll-x>
+<div class="mr" role="toolbar" aria-label="Macros" data-scroll-x use:edgeFade>
   {#each macros as m, i (m.id)}
     <button class="mc" onclick={() => ontap(m)} onpointerdown={(e) => e.preventDefault()} aria-keyshortcuts={keys && i < MACRO_KEYS ? `F${i + 1}` : undefined}>
       <span class="face"><span class="l">{m.label}</span>{#if keys && i < MACRO_KEYS}<kbd aria-hidden="true">F{i + 1}</kbd>{/if}</span>

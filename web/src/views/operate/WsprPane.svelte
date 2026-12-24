@@ -4,10 +4,9 @@
    * and the bottom bar with Beacon, the Tx percentage, ••• and Halt (WsprBar).
    *
    * The middle and the controls are the pane's two parts (data-part), placed by the frame. In
-   * regular width the middle gets a header with the sort and Save slot, and the spots line up in
-   * columns under their names.
+   * regular width the middle gets a header with the sort, and the spots line up in columns under
+   * their names.
    */
-  import Icon from '../../ui/Icon.svelte';
   import { layout } from '../../lib/app/layout.svelte';
   import { SORT_LABELS, SPOT_SORTS } from '../../lib/wspr/spots';
   import { tick } from 'svelte';
@@ -96,7 +95,6 @@
           </button>
         {/each}
       </div>
-      <button class="save" aria-label="Save slot" onclick={() => (saveOpen = true)}><Icon name="save" size={22} /></button>
     </div>
   {/if}
   <div class="list-wrap">
@@ -169,7 +167,7 @@
     margin-top: var(--rr-space-6);
   }
 
-  /* Regular width: a 44 pt header with the sort and Save slot. */
+  /* Regular width: a 44 pt header with the sort. */
   .phd {
     display: flex;
     flex: none;
@@ -229,13 +227,4 @@
     outline-offset: 1px;
   }
 
-  .save {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--rr-tap);
-    height: var(--rr-tap);
-    color: var(--rr-accent);
-  }
 </style>

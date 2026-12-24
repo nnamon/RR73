@@ -37,7 +37,13 @@ test('audio starts from a tap, the meter moves, the waterfall shows the tones, a
   await expect(meter).toHaveAttribute('aria-valuetext', 'No audio');
   await expect(page.getByText('Audio is off')).toBeVisible();
   // No slot is kept before audio starts.
-  await expect(page.getByRole('button', { name: 'Save slot' })).toBeDisabled();
+  const saveSlot = async () => {
+    await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Save slot' }).click();
+  };
+  await saveSlot();
+  await expect(page.getByRole('dialog', { name: 'Save a slot' })).toContainText('No slots yet.');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Start audio' }).click();
   await expect(page.getByRole('timer', { name: /Receiving$/ })).toBeVisible({ timeout: 15_000 });
@@ -76,11 +82,10 @@ test('audio starts from a tap, the meter moves, the waterfall shows the tones, a
   // a boundary leaves that slot too short to measure ("started late, 3 % recorded"), so wait,
   // while the sheet lists slots as they are kept, for one with at least 10 % recorded, and save
   // the slot with the most audio.
-  const save = page.getByRole('button', { name: 'Save slot' });
-  await expect(save).toBeEnabled({ timeout: 25_000 });
-  await save.click();
+  await saveSlot();
   const sheet = page.getByRole('dialog', { name: 'Save a slot' });
   await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /^Save the slot at/ }).first()).toBeVisible({ timeout: 25_000 });
   const slotButtons = sheet.getByRole('button', { name: /^Save the slot at/ });
   const recorded = (label: string) => (/complete$/.test(label) ? 100 : Number(/(\d+) % recorded$/.exec(label)?.[1] ?? 0));
   let labels: string[] = [];

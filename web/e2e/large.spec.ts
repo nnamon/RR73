@@ -196,7 +196,13 @@ const SCREEN = 'main .pane:not([hidden]), .app > .top';
 test('regular width: tabs, the two panes, the transmit panel and Halt, then upright with a bottom bar', { tag: '@ci-regular' }, async ({ page }) => {
   const { width: W, height: H } = page.viewportSize()!;
   test.skip(W < 1000 || H < 500 || H > W, 'Regular width on its side');
-  await start(page, 'light');
+  await start(page, 'light', { audio: false });
+  // The audio banner takes height from the transmit panel; its status line stays whole.
+  await expect(page.getByText('Audio is off')).toBeVisible();
+  const cut = await page.locator('section.bar.panel').evaluate((el) => [...el.querySelectorAll('.status, .steps')].filter((e) => e.scrollHeight > e.clientHeight + 0.5).map((e) => `${e.className}: ${e.clientHeight} of ${e.scrollHeight} px`));
+  expect(cut).toEqual([]);
+  await page.getByRole('button', { name: 'Start audio' }).click();
+  await expect(page.getByRole('button', { name: 'Start audio' })).toBeHidden({ timeout: 20_000 });
   await band(page);
   await expect(page.locator('html')).toHaveAttribute('data-size', 'regular');
 

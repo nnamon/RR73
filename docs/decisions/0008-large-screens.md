@@ -37,6 +37,11 @@ Up to 0.12 every screen was the phone layout stretched to the window: at 1440 x 
 - WSPR has three sorts (Distance, SNR, Callsign); the mockup drew a fourth, Newest.
 - The status line keeps the watchdog on a phone on its side; the mockup left it out.
 
+## Changes since
+
+- Save slot moved from the headers of Band activity and WSPR's spots to •••, at every size.
+- The Tx panel shows how Tx1 to Tx5 will read before a station is chosen ("… 9V1NE OJ11").
+
 ## Open risks
 
 - Not tested on a device: iPad, iPad with a keyboard and a trackpad, a phone on its side with its safe-area insets (Playwright reports none, so the 59 pt side insets of the mockup do not show in the screenshots).

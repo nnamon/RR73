@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barText, huntText, runTally, steps, watchdogText } from './view';
+import { barText, huntText, patterns, runTally, steps, watchdogText } from './view';
 import { Sim, decode } from '../testing/qso-sim';
 
 const M = '−';
@@ -30,6 +30,15 @@ describe('bottom bar view', () => {
     r.call(1, 'CQ JA1KXM PM95');
     r.run(2, 10);
     expect(barText(r.st)).toBe('Tx1 · JA1KXM 9V1NE OJ11 · no reply');
+  });
+
+  it('shows how Tx1 to Tx5 will read before a station is chosen', () => {
+    expect(patterns(new Sim().st)).toEqual({ 1: '… 9V1NE OJ11', 2: '… 9V1NE report', 3: '… 9V1NE R-report', 4: '… 9V1NE RR73', 5: '… 9V1NE 73' });
+    expect(patterns(new Sim({ exchange: '1D DX' }).st)).toMatchObject({ 2: '… 9V1NE exchange', 3: '… 9V1NE R exchange' });
+    // LQ8 has 4 messages: the call carries the report.
+    expect(patterns(new Sim({ mode: 'LQ8' }).st)).toEqual({ 1: '… 9V1NE OJ11 report', 3: '… 9V1NE R-report', 5: '… 9V1NE 73' });
+    expect(patterns(new Sim({ myGrid: '' }).st)[1]).toBe('… 9V1NE');
+    expect(patterns(new Sim({ myCall: '' }).st)).toEqual({});
   });
 
   it('waits for callers after a CQ', () => {

@@ -58,7 +58,8 @@ export const complete = (r: AudioLoss) => r.beforeStartS < LOST_LIMIT_S && r.los
 
 /** Saves each slot ("13:14:15") through Save slot and reads its sidecar and audio. */
 export async function slotRecords(page: Page, slots: string[]): Promise<SlotRecord[]> {
-  await page.getByRole('button', { name: 'Save slot' }).click();
+  await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Save slot' }).click();
   const sheet = page.getByRole('dialog', { name: 'Save a slot' });
   await expect(sheet).toBeVisible();
   const out: SlotRecord[] = [];

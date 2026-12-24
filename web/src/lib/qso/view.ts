@@ -5,8 +5,8 @@
 
 import { MINUS, signed as signedNum, utcTime } from '../clock/format';
 import { parity as parityOf } from '../clock/slots';
-import { formatReport, bare } from './messages';
-import { messages, partnerFormat, type SeqState } from './sequencer';
+import { formatReport, bare, type TxNum } from './messages';
+import { formatsOn, messages, partnerFormat, type SeqState } from './sequencer';
 import { PAUSED, STATUS } from './status';
 
 export type StepState = 'done' | 'now' | 'next' | 'todo';
@@ -117,6 +117,22 @@ export function barText(st: SeqState): string | null {
   if (p) return `${bare(p.call)} · waiting for a reply`;
   if (st.phase === 'cq') return 'CQ · waiting for callers';
   return null;
+}
+
+/**
+ * Tx1 to Tx5 as they will read once a station is chosen, "…" for its callsign: "… 9V1NE OJ11",
+ * "… 9V1NE report". For the transmit panel while no station is chosen. Empty without a callsign,
+ * and for the messages the mode leaves out.
+ */
+export function patterns(st: SeqState): Partial<Record<TxNum, string>> {
+  const { myCall, myGrid, ack, mode } = st.config;
+  const me = myCall.trim().toUpperCase();
+  if (!me) return {};
+  const grid = myGrid.trim().slice(0, 4).toUpperCase();
+  const say = (...words: string[]) => ['…', me, ...words].filter(Boolean).join(' ');
+  if (mode === 'LQ8') return { 1: say(grid, 'report'), 3: say('R-report'), 5: say('73') };
+  const [sent, answer] = formatsOn(st.config) ? ['exchange', 'R exchange'] : ['report', 'R-report'];
+  return { 1: say(grid), 2: say(sent), 3: say(answer), 4: say(ack), 5: say('73') };
 }
 
 /**

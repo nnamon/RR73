@@ -27,7 +27,7 @@ export const LEAD_MS = 10_000;
 /** Tx percentages offered: 5 to 100 in steps of 5. */
 export const TX_PCTS: readonly number[] = Array.from({ length: 20 }, (_, i) => (i + 1) * 5);
 export const DEFAULT_TX_PCT = 20;
-/** Stop beacon after, min: the default, and the values the ••• menu steps through (0 is Off). */
+/** Stop beacon after, min: the default, and the values the ••• menu lists (0 is Off). */
 export const DEFAULT_STOP_AFTER_MIN = 60;
 export const STOP_AFTER_STEPS_MIN: readonly number[] = [0, 30, 60, 120, 240, 480, 720];
 
@@ -132,9 +132,4 @@ export function durationText(min: number): string {
   const m = min % 60;
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
-}
-
-/** The next value the ••• menu steps to from `min`: the next step above it, then Off. */
-export function nextStopAfter(min: number): number {
-  return STOP_AFTER_STEPS_MIN.find((s) => s > min) ?? 0;
 }

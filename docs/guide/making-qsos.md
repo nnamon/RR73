@@ -92,6 +92,7 @@ Tail-end, in Settings › FT8 and FT4, is on by default and gives up after 8 slo
 | Edit messages | Edits to Tx6, such as `CQ POTA 9V1NE OJ11`, stay. Edits to Tx1 to Tx5 last until the next station |
 | Work dupes | Answers dupes after every other caller |
 | Hunt order | Not worked, the default, puts stations not worked on this band and mode first |
+| Save slot | Saves the audio of a recent slot as a WAV file |
 
 ## Hunt
 

@@ -7,6 +7,11 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The waterfall averages each row over half a second. Noise draws as an even, dark background, and weak signals stand out from it about 3 times more.
 - Strong signals on a crowded band keep their differences on the waterfall, and the pause between slots no longer draws a bright bar.
 - While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
+- The ••• menu is in groups. Answer order, Hunt order and WSPR's Sort by and Stop beacon after open a list to choose from.
+- Save slot is in •••.
+- The filter chips leave out a count of 0, and the row fades at the edge where it scrolls on.
+- With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
+- On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
 
 ## 0.29.0 · 2026-12-24
 

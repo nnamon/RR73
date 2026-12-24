@@ -18,6 +18,7 @@
   import StationDetailSheet from '../../ui/StationDetailSheet.svelte';
   import type { PaneProps } from './panes';
   import { callStation, clearDecodeList, qso, select, setFrequencies, showNotice, tapRow, type Selected } from '../../lib/state/qso.svelte';
+  import { edgeFade } from '../../lib/app/edge-fade';
   import { layout } from '../../lib/app/layout.svelte';
   import { href } from '../../lib/app/router.svelte';
   import { setListKeys, stepSelection } from '../../lib/app/shortcuts';
@@ -37,7 +38,7 @@
   import { STATUS } from '../../lib/qso/status';
   import { clock } from '../../lib/state/now.svelte';
   import { settings, updateSettings } from '../../lib/state/settings.svelte';
-  import { audio, band, recent, type DecodedSlot } from '../../lib/state/station.svelte';
+  import { audio, band, type DecodedSlot } from '../../lib/state/station.svelte';
   import { reference } from '../../lib/reference';
   import { device } from '../../lib/app/platform';
 
@@ -333,11 +334,11 @@
 {/snippet}
 
 {#snippet chipRow()}
-  <div class="chip-row" data-scroll-x>
+  <div class="chip-row" data-scroll-x use:edgeFade>
     <div class="chips" role="radiogroup" aria-label="Show decodes">
       {#each shownChips as c (c.id)}
         <button class="chip" class:on={shownFilter === c.id} role="radio" aria-checked={shownFilter === c.id} onclick={() => (filter = c.id)}>
-          <span class="pill">{c.label} <span class="n">{counts[c.id]}</span></span>
+          <span class="pill">{c.label}{#if c.id !== 'all' && counts[c.id]}&nbsp;<span class="n">{counts[c.id]}</span>{/if}</span>
         </button>
       {/each}
     </div>
@@ -348,7 +349,6 @@
       <span class="pill">{#if settings.sortDecodes}<Icon name="check" size={13} />{/if}Sort</span>
     </button>
   </div>
-  <button class="save" disabled={!recent.slots.length} aria-label="Save slot" onclick={() => (saveOpen = true)}><Icon name="save" size={22} /></button>
 {/snippet}
 
 {#snippet decodes(label: string)}
@@ -411,7 +411,7 @@
     </div>
   </div>
   <div class="controls" data-part="controls">
-    <TxBar variant={layout.upright ? 'bottom' : 'panel'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} />
+    <TxBar variant={layout.upright ? 'bottom' : 'panel'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} onsave={() => (saveOpen = true)} />
   </div>
 {:else}
   <div class="middle" data-part="middle">
@@ -422,7 +422,7 @@
     {@render decodes('Decodes, newest slot first')}
   </div>
   <div class="controls" data-part="controls">
-    <TxBar variant={layout.size === 'compact-height' ? 'side' : 'phone'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} />
+    <TxBar variant={layout.size === 'compact-height' ? 'side' : 'phone'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} onsave={() => (saveOpen = true)} />
   </div>
 {/if}
 
@@ -491,6 +491,8 @@
     display: flex;
     align-items: center;
     height: var(--rr-chip);
+    justify-content: center;
+    width: 100%;
     padding: 0 calc(var(--rr-space-2) + var(--rr-space-half));
     border-radius: var(--rr-radius-pill);
     background: var(--rr-fill-bg);
@@ -500,7 +502,7 @@
   }
 
   .chip .n {
-    margin-left: var(--rr-space-1);
+    font-size: var(--rr-text-foot);
     font-weight: var(--rr-weight-medium);
     color: var(--rr-label2);
   }
@@ -521,21 +523,6 @@
   .chip:focus-visible .pill {
     outline: 2px solid var(--rr-accent);
     outline-offset: 1px;
-  }
-
-  .save {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--rr-tap);
-    height: var(--rr-tap);
-    margin: calc((var(--rr-filters) - var(--rr-tap)) / 2) 0;
-    color: var(--rr-accent);
-  }
-
-  .save:disabled {
-    opacity: 0.35;
   }
 
   .list-wrap {
@@ -625,6 +612,7 @@
 
   .pane.band {
     flex: 1.25;
+    container-type: inline-size;
   }
 
   .pane.rx {
@@ -656,13 +644,24 @@
     font-weight: var(--rr-weight-semibold);
   }
 
+  /* An iPad on its side: the filters need the room, and the title stays for screen readers. */
+  @container (width < 540px) {
+    .pane.band .phd {
+      padding-left: var(--rr-space-2);
+    }
+
+    .pane.band h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
   .phd .v {
     font-size: var(--rr-text-sub);
     color: var(--rr-label2);
-  }
-
-  .phd .save {
-    margin-left: auto;
   }
 
   .pane.rx .list {

@@ -64,6 +64,13 @@ test('the filter chips scroll sideways only, with 44 px targets', async ({ page 
     expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.width).toBeGreaterThanOrEqual(44);
   }
+  // An edge with more of the row beyond it fades; at the end of the row that is the left one only.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(row).toHaveClass(/\bfade-r\b/);
+  await expect(row).not.toHaveClass(/\bfade-l\b/);
+  await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(row).toHaveClass(/\bfade-l\b/);
+  await expect(row).not.toHaveClass(/\bfade-r\b/);
 });
 
 test('the early pass lists a slot before it ends; the full slot keeps those rows and adds its own after them', async ({ page }) => {
@@ -105,7 +112,7 @@ test('New shows what the decode colours call new, and Hide worked hides stations
   const list = page.getByTestId('decode-list');
   const texts = () => list.locator('button.dr .c-msg').allTextContents();
   const chips = page.getByRole('radiogroup', { name: 'Show decodes' });
-  await expect(chips.getByRole('radio')).toHaveText([/^All 5$/, /^CQ 2$/, /^New 2$/, /^To me 1$/, /^Rx freq \d+$/]);
+  await expect(chips.getByRole('radio')).toHaveText(['All', /^CQ\s2$/, /^New\s2$/, /^To me\s1$/, /^Rx freq(\s\d+)?$/]);
 
   // New: the CQ from a new call and the RR73 from a new call, whatever colour won.
   await chips.getByRole('radio', { name: /^New/ }).click();
@@ -118,7 +125,7 @@ test('New shows what the decode colours call new, and Hide worked hides stations
   await hide.click();
   await expect(hide).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(texts).toEqual(['9V1NE 9M2TRX R-10', 'CQ K1ABC FN42', 'JH1RRT YB0AZK RR73']);
-  await expect(chips.getByRole('radio')).toHaveText([/^All 3$/, /^CQ 1$/, /^New 2$/, /^To me 1$/, /^Rx freq \d+$/]);
+  await expect(chips.getByRole('radio')).toHaveText(['All', /^CQ\s1$/, /^New\s2$/, /^To me\s1$/, /^Rx freq(\s\d+)?$/]);
   await hide.click();
   await expect.poll(texts).toHaveLength(5);
 
@@ -147,7 +154,7 @@ test('Band activity keeps the hour: the list draws 8 slots, and 8 more as it scr
   const list = page.getByTestId('decode-list');
   const bars = list.locator('li.slot-bar');
   await expect(bars).toHaveCount(8);
-  await expect(page.getByRole('radiogroup', { name: 'Show decodes' }).getByRole('radio', { name: /^All/ })).toHaveText(/^All 120$/);
+  await expect(page.getByRole('radiogroup', { name: 'Show decodes' }).getByRole('radio', { name: /^CQ/ })).toHaveText(/^CQ\s120$/);
 
   // Near the end, 8 more; then the rest.
   await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));

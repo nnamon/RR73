@@ -119,6 +119,23 @@ a {
   letter-spacing: 0;
 }
 
+/* A row that scrolls sideways, with more of it beyond an edge (lib/app/edge-fade.ts). */
+.fade-l,
+.fade-r {
+  --rr-fade-l: 0px;
+  --rr-fade-r: 0px;
+
+  mask-image: linear-gradient(90deg, transparent, var(--rr-on-fill) var(--rr-fade-l), var(--rr-on-fill) calc(100% - var(--rr-fade-r)), transparent);
+}
+
+.fade-l {
+  --rr-fade-l: var(--rr-space-8);
+}
+
+.fade-r {
+  --rr-fade-r: var(--rr-space-8);
+}
+
 /*
  * Screens that scroll: a 44 pt navigation bar (LargeTitleHeader on tab roots, BackLink on
  * sub-screens) right under the status bar, then inset grouped sections, as in iOS Settings.

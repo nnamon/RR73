@@ -241,7 +241,6 @@ test('Operate: the waterfall and the decode list', async ({ page }) => {
     mid(toYou, 0.55),
     mid(rowOf(page, 'CQ AB4SS EM73'), 0.55),
     { target: page.getByRole('radio', { name: /^All/ }), fx: 1, fy: 0, dx: -2, dy: -2 },
-    { target: page.getByRole('button', { name: 'Save slot' }), fx: 0, fy: 0, dx: 2, dy: -2 },
   ], 0.8);
 });
 

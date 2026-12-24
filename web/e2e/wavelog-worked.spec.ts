@@ -112,7 +112,7 @@ test('reads Wavelog’s log when switched on: a station worked only there greys,
   await expect(row(page, 'CQ K1ABC FN42')).toHaveAttribute('data-hl', 'newGrid');
   await expect(row(page, 'CQ K1ABC FN42')).not.toHaveClass(/\bbefore\b/);
   const chips = page.getByRole('radiogroup', { name: 'Show decodes' });
-  await expect(chips.getByRole('radio', { name: /^New/ })).toHaveText(/^New 1$/);
+  await expect(chips.getByRole('radio', { name: /^New/ })).toHaveText(/^New\s1$/);
   const texts = () => page.getByTestId('decode-list').locator('button.dr .c-msg').allTextContents();
   // Hide worked hides dupes only, so the station worked only in Wavelog stays.
   await page.getByRole('button', { name: 'Hide worked' }).click();
@@ -130,7 +130,7 @@ test('reads Wavelog’s log when switched on: a station worked only there greys,
   mock.add('K1ABC', '20m', 'FT8', '', 'FN42');
   await page.evaluate(() => window.__rr73!.wavelogCheck());
   await expect(row(page, 'CQ K1ABC FN42')).toHaveClass(/\bbefore\b/);
-  await expect(chips.getByRole('radio', { name: /^New/ })).toHaveText(/^New 0$/);
+  await expect(chips.getByRole('radio', { name: /^New/ })).toHaveText(/^New$/);
   expect(reads(mock).at(-2)?.body?.fetchfromid).toBe(mock.contacts[1].id);
 
   // Nothing went into the log, the Log or the backup.

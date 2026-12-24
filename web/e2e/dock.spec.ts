@@ -103,7 +103,8 @@ test('a double-tap on a decode calls the station with Tx on at once, and ends CQ
   await page.waitForTimeout(500);
   await row(page, 'CQ VJ6X OF78').click();
   await expect(row(page, 'CQ VJ6X OF78')).toHaveAttribute('aria-pressed', 'false');
-  await expect(bar.getByRole('status')).toHaveText('');
+  // Idle: the frequencies and the slot RR73 transmits in. Rx stays at the station.
+  await expect(bar.getByRole('status')).toHaveText(/^Tx 1500 Hz · Rx 50[56] Hz\s*1st \(Even\)$/);
 
   await row(page, 'CQ VJ6X OF78').dblclick();
   await expect(bar.getByRole('button', { name: 'Tx on' })).toHaveAttribute('aria-pressed', 'true');
@@ -165,7 +166,7 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   const menu = page.getByRole('menu', { name: 'More' });
   const items = menu.getByRole('menuitem').or(menu.getByRole('menuitemcheckbox'));
-  await expect(items).toHaveText(['Call a station', 'Edit messages', 'Find clear Tx', 'Tune for 10 s', 'Night display', 'Clear decodes', 'Repeat CQ Off', 'Hound Off', 'Answer order First', 'Work dupes Off', 'Transmit in 1st (Even)', 'Hunt order Not worked']);
+  await expect(items).toHaveText(['Call a station', 'Edit messages', 'Find clear Tx', 'Tune for 10 s', 'Repeat CQ Off', 'Answer order First', 'Hunt order Not worked', 'Work dupes Off', 'Transmit in 1st (Even)', 'Hound Off', 'Night display', 'Save slot', 'Clear decodes']);
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
@@ -173,13 +174,30 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   // Values change in place; the menu stays open.
   await menu.getByRole('menuitem', { name: /^Transmit in/ }).click();
   await expect(menu.getByRole('menuitem', { name: /^Transmit in/ })).toHaveText('Transmit in 2nd (Odd)');
+  // Answer order opens its choices in the menu's place; a choice leads back to the item with its new value.
+  const top = async () => Math.round((await page.locator('header.top').boundingBox())!.y);
+  const y = await top();
   await menu.getByRole('menuitem', { name: /^Answer order/ }).click();
-  await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toHaveText('Answer order Strongest');
-  await menu.getByRole('menuitem', { name: /^Answer order/ }).click();
+  const answer = page.getByRole('menu', { name: 'Answer order' });
+  await expect(answer.getByRole('menuitemradio')).toHaveText(['First', 'Strongest', 'Weakest', 'Farthest', 'New']);
+  await expect(answer.getByRole('menuitemradio', { name: 'First' })).toHaveAttribute('aria-checked', 'true');
+  await expect(answer.getByRole('menuitemradio', { name: 'First' })).toBeFocused();
+  // The menu opens without sliding the screen under it.
+  expect(await top()).toBe(y);
+  await answer.getByRole('menuitemradio', { name: 'Weakest' }).click();
+  await expect(answer).toBeHidden();
   await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toHaveText('Answer order Weakest');
+  await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toBeFocused();
   await menu.getByRole('menuitemcheckbox', { name: /^Work dupes/ }).click();
   await expect(menu.getByRole('menuitemcheckbox', { name: /^Work dupes/ })).toHaveAttribute('aria-checked', 'true');
   await menu.getByRole('menuitem', { name: /^Hunt order/ }).click();
+  const hunt = page.getByRole('menu', { name: 'Hunt order' });
+  await expect(hunt.getByRole('menuitemradio')).toHaveText(['Not worked', 'Strongest', 'Newest', 'Farthest', 'New call']);
+  // Back leaves the choice as it was.
+  await hunt.getByRole('menuitem', { name: 'Back to More' }).click();
+  await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText('Hunt order Not worked');
+  await menu.getByRole('menuitem', { name: /^Hunt order/ }).click();
+  await hunt.getByRole('menuitemradio', { name: 'Strongest' }).click();
   await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText('Hunt order Strongest');
   // Run is a setting: it starts nothing.
   await menu.getByRole('menuitemcheckbox', { name: /^Repeat CQ/ }).click();
@@ -202,7 +220,7 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   await menu.getByRole('menuitem', { name: 'Clear decodes' }).click();
   await expect(menu).toBeHidden();
   await expect(page.getByTestId('decode-list').locator('button.dr')).toHaveCount(0);
-  await expect(page.getByRole('radio', { name: /^All/ })).toHaveText('All 0');
+  await expect(page.getByRole('radio', { name: 'CQ', exact: true })).toHaveText('CQ');
   await expect(bar.getByRole('status')).toHaveText('Decodes cleared');
 
   // Edit messages opens the Messages sheet.
@@ -235,11 +253,11 @@ test('Tune in the ••• menu starts at once, shows in the bar, and Halt stop
   await bar.getByRole('button', { name: 'More' }).click();
   await page.getByRole('menuitem', { name: 'Tune for 10 s' }).click();
   await expect(bar.getByRole('status')).toContainText('Tune');
-  await expect(bar.getByRole('status')).toContainText('1500 Hz');
+  await expect(bar.getByRole('status')).toContainText('Tune · 1500 Hz');
   await expect(bar.getByRole('button', { name: 'On air' })).toBeVisible();
   await expect(page.getByRole('timer', { name: /Tuning$/ })).toBeVisible();
   await bar.getByRole('button', { name: 'Halt' }).click();
-  await expect(bar.getByRole('status')).toHaveText('');
+  await expect(bar.getByRole('status')).toHaveText(/^Tx 1500 Hz · Rx 1500 Hz/);
   await expect(bar.getByRole('button', { name: 'Tx off' })).toBeVisible();
 });
 
