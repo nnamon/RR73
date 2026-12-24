@@ -215,6 +215,21 @@ describe('SerialLink', () => {
     expect(YAESU_BAUDS).toEqual([4800, 9600, 19200, 38400]);
   });
 
+  it('lowers a line it raised before it closes the port, once what was written has gone out', async () => {
+    const port = new FakePort();
+    const link = new SerialLink(port, CIV_PORT, { lines: LINES_RTS_HIGH });
+    await link.open();
+    void link.write(Uint8Array.from([1]));
+    await link.close();
+    expect(port.events).toEqual(['open', 'signals DTR low, RTS high', 'write with DTR low, RTS high', 'signals DTR low, RTS low']);
+    expect([link.state, port.closes]).toEqual(['closed', 1]);
+    // A driver that refuses does not keep the port open.
+    await link.open();
+    port.signalsError = new DOMException('Not now.', 'NetworkError');
+    await link.close();
+    expect([link.state, port.closes]).toEqual(['closed', 2]);
+  });
+
   it('closes the port again when the lines cannot be lowered', async () => {
     const port = new FakePort();
     port.signalsError = new DOMException('Failed to set control signals.', 'NetworkError');

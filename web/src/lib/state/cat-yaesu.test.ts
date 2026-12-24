@@ -13,7 +13,7 @@ import type { YaesuId } from '../cat/radios';
 import type { SerialApiLike, SerialOptionsLike, SerialPortLike, SerialSignalsLike } from '../cat/serial';
 import { STATUS } from '../qso/status';
 import { TxScheduler, type TxAudio, type TxReport } from '../tx/scheduler';
-import { chooseRadio, connectRadio, disconnectRadio, initCat, radioBaud, reconnectRadio, resetCat, setBaud, setCatDeps, setRadioDial, testKeying, OPEN_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
+import { chooseRadio, connectRadio, disconnectRadio, initCat, radioBaud, reconnectRadio, resetCat, setBaud, setCatDeps, setRadioDial, setRigEnabled, testKeying, watchSettings, OPEN_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
 import { configNow } from './qso.svelte';
 import { onRadioNotice, rig, rigBadge, rigGate, rigInDataMode, rigModeText, txKeyer, txShiftHz } from './radio.svelte';
 import { CAT_DEFAULTS, settings, updateSettings } from './settings.svelte';
@@ -27,6 +27,7 @@ interface YaesuSim {
   set_lines(dtr: boolean, rts: boolean): void;
   set_id(id: number): void;
   set_width(code: number, on: boolean): void;
+  set_menu(number: string, value: string): void;
   readonly transmit: boolean;
   readonly frequency: number;
   readonly mode: string;
@@ -57,6 +58,9 @@ class YaesuSerialPort extends EventTarget implements SerialPortLike {
   silent = false;
   /** Each answer to these commands is replaced. */
   replace = new Map<string, string>();
+  /** How long the port takes to open and to close, ms. */
+  openMs = 0;
+  closeMs = 0;
   opened: SerialOptionsLike | null = null;
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   private readableValue: ReadableStream<Uint8Array> | null = null;
@@ -77,6 +81,7 @@ class YaesuSerialPort extends EventTarget implements SerialPortLike {
   async open(o: SerialOptionsLike) {
     this.opened = o;
     this.log.push(`open ${o.baudRate}`);
+    if (this.openMs) await new Promise((resolve) => setTimeout(resolve, this.openMs));
     // Chromium on Windows asserts DTR and RTS before open() resolves.
     this.sim.set_lines(true, true);
     this.readableValue = new ReadableStream<Uint8Array>({ start: (c) => void (this.controller = c) });
@@ -97,6 +102,7 @@ class YaesuSerialPort extends EventTarget implements SerialPortLike {
   }
   async close() {
     this.log.push('close');
+    if (this.closeMs) await new Promise((resolve) => setTimeout(resolve, this.closeMs));
     this.controller = null;
     this.readableValue = null;
     this.writableValue = null;
@@ -172,7 +178,7 @@ async function connect(ms = 500) {
 describe('connecting a Yaesu', () => {
   it('raises RTS and lowers DTR, asks ID; before anything else, then reads the radio; no PTT and no set goes out', async () => {
     for (const [radio, first] of [
-      ['ft991a', ['TX;', 'FA;', 'MD0;', 'IF;', 'FT;', 'NA0;', 'SH0;', 'VX;', 'EX072;']],
+      ['ft991a', ['TX;', 'FA;', 'MD0;', 'IF;', 'FT;', 'NA0;', 'SH0;', 'VX;', 'EX032;']],
       ['ft891', ['TX;', 'FA;', 'MD0;', 'IF;', 'ST;', 'NA0;', 'SH0;', 'VX;', 'EX0507;']],
     ] as const) {
       resetCat();
@@ -195,7 +201,8 @@ describe('connecting a Yaesu', () => {
   it('closes a port that does not answer after 3 tries, with only ID; sent, and says No reply', async () => {
     chosen.silent = true;
     await connect(ASK_MS);
-    expect(chosen.log).toEqual(['open 4800', 'lines dtr RTS', 'ID;', 'ID;', 'ID;', 'close']);
+    // RTS goes low before the port closes: on the cable's other port it may key the radio.
+    expect(chosen.log).toEqual(['open 4800', 'lines dtr RTS', 'ID;', 'ID;', 'ID;', 'lines dtr rts', 'close']);
     expect([rig.status, rig.error, rig.noiseOnly]).toEqual(['failed', 'no-reply', false]);
     expect(rigGate()).toBeNull();
     // Not opened again by itself, as RTS may key the radio on its other port.
@@ -243,6 +250,28 @@ describe('connecting a Yaesu', () => {
     expect(lastAttempt()).toMatchObject({ radio: 'ft991a', failed: 'other-radio' });
   });
 
+  it('closes the port when the other of the 2 models answers, with nothing but ID; sent, and connects once that one is chosen', async () => {
+    for (const [radio, other] of [
+      ['ft991a', 'ft891'],
+      ['ft891', 'ft991a'],
+    ] as const) {
+      resetCat();
+      await use(other);
+      await updateSettings({ cat: { ...settings.cat, radio } });
+      await connect();
+      expect(chosen.commands).toEqual(['ID;']);
+      expect(chosen.log.at(-1)).toBe('close');
+      expect([rig.status, rig.error]).toEqual(['failed', 'other-model']);
+      expect(lastAttempt()).toMatchObject({ radio, failed: 'other-model' });
+      await chooseRadio(other);
+      expect([rig.status, rig.error]).toEqual(['off', null]);
+      const again = connectRadio();
+      await run(OPEN_SETTLE_MS + 500);
+      await again;
+      expect(rig.status).toBe('connected');
+    }
+  });
+
   it('says the port closed when the cable goes while it asks', async () => {
     chosen.silent = true;
     await initCat();
@@ -254,18 +283,81 @@ describe('connecting a Yaesu', () => {
     expect([rig.status, rig.error]).toEqual(['lost', 'lost']);
   });
 
-  it('Disconnect radio while it asks leaves rig control off', async () => {
+  it('Disconnect radio, the switch and a new baud rate while it asks close the port, and the next start reports nothing', async () => {
+    for (const end of [disconnectRadio, () => setRigEnabled(false), () => setBaud(38400)]) {
+      resetCat();
+      await use('ft991a');
+      chosen.silent = true;
+      await initCat();
+      const opening = connectRadio();
+      await run(OPEN_SETTLE_MS + 100);
+      expect(rig.status).toBe('connecting');
+      const closing = end();
+      await run(ASK_MS);
+      await Promise.all([opening, closing]);
+      expect([rig.status, rig.error]).toEqual(['off', null]);
+      expect(chosen.log.at(-1)).toBe('close');
+      expect(chosen.commands.every((c) => c === 'ID;')).toBe(true);
+      expect(lastAttempt()).toMatchObject({ radio: 'ft991a', failed: 'disconnected' });
+      resetCat();
+      await initCat();
+      expect(rig.lastStop).toBeNull();
+    }
+  });
+
+  it('Disconnect radio, the switch and another radio while the port opens close it once it is open, with nothing sent', async () => {
+    for (const [name, end, forgotten] of [
+      ['Disconnect radio', disconnectRadio, true],
+      ['the switch', () => setRigEnabled(false), false],
+      ['another radio', () => chooseRadio('ic705'), true],
+    ] as const) {
+      // While the port opens, and in the wait after it.
+      for (const ms of [500, 1000 + OPEN_SETTLE_MS / 2]) {
+        resetCat();
+        await use('ft991a');
+        chosen.openMs = 1000;
+        await initCat();
+        const opening = connectRadio();
+        await run(ms);
+        expect(rig.status).toBe('connecting');
+        await end();
+        expect([name, ms, rig.status, rig.error]).toEqual([name, ms, 'off', null]);
+        await run(ASK_MS);
+        await opening;
+        expect([name, ms, rig.status, rig.error]).toEqual([name, ms, 'off', null]);
+        expect(chosen.commands).toEqual([]);
+        expect(chosen.log.at(-1)).toBe('close');
+        expect([name, ms, chosen.forgotten]).toEqual([name, ms, forgotten]);
+      }
+    }
+  });
+
+  it('Disconnect radio while a port that did not answer closes leaves rig control off', async () => {
     chosen.silent = true;
+    chosen.closeMs = 500;
     await initCat();
     const opening = connectRadio();
-    await run(OPEN_SETTLE_MS + 100);
-    expect(rig.status).toBe('connecting');
-    const closing = disconnectRadio();
-    await run(ASK_MS);
-    await Promise.all([opening, closing]);
-    expect([rig.status, rig.error]).toEqual(['off', null]);
-    expect(chosen.log.at(-1)).toBe('close');
-    expect(chosen.commands.every((c) => c === 'ID;')).toBe(true);
+    await run(OPEN_SETTLE_MS + ASK_MS + 100);
+    expect([rig.status, chosen.log.at(-1)]).toEqual(['connecting', 'close']);
+    await disconnectRadio();
+    await run(1000);
+    await opening;
+    expect([rig.status, rig.error, chosen.forgotten]).toEqual(['off', null, true]);
+  });
+
+  it('Connect radio after that waits until the port has closed, then opens it', async () => {
+    chosen.openMs = 1000;
+    await initCat();
+    const first = connectRadio();
+    await run(500);
+    await disconnectRadio();
+    chosen.openMs = 0;
+    const second = connectRadio();
+    await run(500 + OPEN_SETTLE_MS + 500);
+    await Promise.all([first, second]);
+    expect(chosen.log.filter((l) => !l.endsWith(';'))).toEqual(['open 4800', 'lines dtr RTS', 'lines dtr rts', 'close', 'open 4800', 'lines dtr RTS']);
+    expect(rig.status).toBe('connected');
+    expect(chosen.forgotten).toBe(false);
   });
 
   it('stays connected when the driver refuses the lines, as opening raised RTS', async () => {
@@ -320,6 +412,8 @@ describe('a Yaesu’s dial', () => {
     ] as const) {
       resetCat();
       await use(radio);
+      // The FT-891's DATA mode follows DATA BFO, LSB as delivered.
+      if (radio === 'ft891') chosen.sim.set_menu('0812', '0');
       await connect();
       const set = setRadioDial(7_074_000);
       await run(600);
@@ -359,6 +453,85 @@ describe('a Yaesu’s dial', () => {
   });
 });
 
+describe('an FT-891’s sideband', () => {
+  beforeEach(async () => {
+    await use('ft891');
+  });
+
+  it('comes from DATA BFO, whichever of the 2 codes for DATA the radio answers with', async () => {
+    // As delivered, LSB. The operator then sets it to USB at the radio.
+    chosen.sim.press_mode('"data-usb"');
+    chosen.sim.set_width(17, true);
+    await connect();
+    expect([rig.mode, rigModeText(), rigInDataMode()]).toEqual(['data-usb', 'DATA-LSB', false]);
+    expect(rigBadge()).toEqual({ text: 'DATA-LSB', tone: 'warn', label: 'FT-891 connected, in DATA-LSB. Open Rig control' });
+    chosen.sim.set_menu('0812', '0');
+    await run(5200);
+    expect([rigModeText(), rigInDataMode()]).toEqual(['DATA-USB', true]);
+    expect(rigBadge()).toEqual({ text: 'Connected', tone: 'ok', label: 'FT-891 connected. Open Rig control' });
+    chosen.sim.press_mode('"data-lsb"');
+    await run(5200);
+    expect([rig.mode, rigModeText(), rigInDataMode()]).toEqual(['data-lsb', 'DATA-USB', true]);
+    // No item sets it in USB.
+    chosen.sim.press_mode('"usb"');
+    chosen.sim.set_menu('0812', '1');
+    await run(5200);
+    expect([rigModeText(), rigInDataMode()]).toEqual(['USB', false]);
+  });
+
+  it('is unknown until DATA BFO is read, and the badge says Connecting', async () => {
+    chosen.sim.press_mode('"data-usb"');
+    chosen.replace.set('EX0812;', '');
+    await connect();
+    expect([rigModeText(), rigInDataMode()]).toEqual(['DATA', null]);
+    expect(rigBadge()?.text).toBe('Connecting');
+    // Refused: the code the radio answers with stands.
+    chosen.replace.set('EX0812;', '?;');
+    await run(6000);
+    expect([rig.menu.data_bfo, rigModeText()]).toEqual([-1, 'DATA-USB']);
+  });
+
+  it('on the lower one, a transmission says so in the status line, and Test keying says what to set', async () => {
+    chosen.sim.press_mode('"data-usb"');
+    await connect();
+    const notices: string[] = [];
+    const off = onRadioNotice((t) => notices.push(t));
+    void updateSettings({ cat: { ...settings.cat, keyPtt: true } });
+    const k = txKeyer()!.key(1000);
+    await run(50);
+    k.release();
+    await run(1000);
+    off();
+    expect(notices).toEqual([STATUS.radioMode('DATA-LSB', 'DATA-USB')]);
+    const t = testKeying();
+    await run(TEST_KEY_MS + 300);
+    await t;
+    expect(rig.test?.state === 'done' && rig.test.text).toMatch(/^Keyed and released at \d\d:\d\d:\d\d UTC, in DATA-LSB\. Set its menu 08-12 DATA BFO to USB\.$/);
+  });
+});
+
+describe('with Rig control open', () => {
+  it('a menu item changed at the radio shows within 5 s, on this link and the next, until the screen closes', async () => {
+    await connect();
+    expect(rig.menu.data_port).toBe(0);
+    const close = watchSettings();
+    chosen.sim.set_menu('072', '1');
+    await run(5500);
+    expect(rig.menu.data_port).toBe(1);
+    // A new baud rate opens the port again.
+    const changed = setBaud(38400);
+    await run(OPEN_SETTLE_MS + 500);
+    await changed;
+    chosen.sim.set_menu('036', '05');
+    await run(5500);
+    expect(rig.menu.time_out_timer).toBe(5);
+    close();
+    const n = chosen.commands.filter((c) => c.startsWith('EX')).length;
+    await run(11_000);
+    expect(chosen.commands.filter((c) => c.startsWith('EX'))).toHaveLength(n);
+  });
+});
+
 describe('Operate’s radio badge with a Yaesu', () => {
   it('is amber with the mode outside DATA-USB, amber with the width of a narrow filter, and green once both suit', async () => {
     await connect();
@@ -370,6 +543,17 @@ describe('Operate’s radio badge with a Yaesu', () => {
     chosen.sim.set_width(17, true);
     await run(5200);
     expect(rigBadge()).toEqual({ text: 'Connected', tone: 'ok', label: 'FT-991A connected. Open Rig control' });
+  });
+
+  it('is amber while the dial goes unread, as from another model whose FA and IF are a digit shorter', async () => {
+    chosen.sim.set_id(241);
+    chosen.sim.press_mode('"data-usb"');
+    chosen.sim.set_width(17, true);
+    chosen.replace.set('FA;', 'FA14074000;');
+    chosen.replace.set('IF;', 'IF00114074000+000000C00000;');
+    await connect(5200);
+    expect([rig.status, rig.hz, rigInDataMode()]).toEqual(['connected', null, true]);
+    expect(rigBadge()).toEqual({ text: 'Connecting', tone: 'warn', label: 'FT-991A connected, reading its dial and mode. Open Rig control' });
   });
 });
 

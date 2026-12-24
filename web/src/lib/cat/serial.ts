@@ -358,6 +358,15 @@ export class SerialLink {
       } catch {
         // Already released.
       }
+      // A line RR73 raised may key the radio, and whether closing the port lowers it is up to the
+      // driver.
+      if (flush && (this.lines.dataTerminalReady || this.lines.requestToSend)) {
+        try {
+          await this.port.setSignals(LINES_LOW);
+        } catch {
+          // The port closes all the same.
+        }
+      }
       try {
         await this.port.close();
       } catch {

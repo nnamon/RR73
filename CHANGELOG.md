@@ -7,8 +7,14 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - Settings › Rig control connects a Yaesu FT-991A or FT-891 over its USB cable (not tested with either radio).
 - RR73 reads and sets the Yaesu's dial, DATA-USB and receive filter, and keys it once Key the radio with CAT is on.
 - Radio settings names the Yaesu menu items to change for FT8, each with its number.
+- Rig control names the 2 Yaesu menu items that can key the radio when you choose the cable's wrong port.
 - Connect radio opens a cable with 2 serial ports, such as the IC-705's, in Chrome and Edge on macOS and Linux (choosing one port took away the browser's permission for both).
 - Test keying says when a KX2 stays in receive (it could say that the radio had not replied).
+- Radio settings shows a change you make on the radio after about 5 s while Rig control is open (USB SEND went on blocking Tx until you reconnected).
+- Disconnect radio works while the port is still opening (RR73 went on to connect).
+- Rig control no longer reports a connection as stopped when you ended it yourself.
+- After a lost connection, RR73 asks the radio until it answers and sends PTT off if it still transmits (it stopped after 3 unanswered tries).
+- PTT off counts as confirmed only by an answer to a question sent after it (one from before PTT on could pass for it).
 
 ## 0.28.7 · 2026-12-24
 

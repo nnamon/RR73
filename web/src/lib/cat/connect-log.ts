@@ -177,12 +177,12 @@ function stoppedAt(a: ConnectAttempt): string {
 }
 
 /**
- * One line for Rig control when the last attempt on `radio` never connected; null otherwise. An
- * attempt RR73 saw fail names the failure; one that ends without it is where the browser may
- * have closed.
+ * One line for Rig control when the last attempt on `radio` never connected; null otherwise, and
+ * when the operator ended it. An attempt RR73 saw fail names the failure; one that ends without it
+ * is where the browser may have closed.
  */
 export function stoppedText(a: ConnectAttempt | null, radio: CatRadioId): string | null {
-  if (!a || a.radio !== radio || reachedConnected(a)) return null;
+  if (!a || a.radio !== radio || reachedConnected(a) || a.failed === 'disconnected') return null;
   return a.failed ? `The last connection failed ${stoppedAt(a)}: ${inline(failureText(a.failed, a.radio))}.` : `The last connection stopped ${stoppedAt(a)}.`;
 }
 
@@ -205,6 +205,10 @@ function failureText(why: string, radio: CatRadioId): string {
       return 'No answer came';
     case 'other-radio':
       return 'The answer was not a Yaesu’s';
+    case 'other-model':
+      return `The radio is not an ${RADIOS[radio].name}`;
+    case 'disconnected':
+      return 'RR73 closed the port before an answer came';
     default:
       return why;
   }

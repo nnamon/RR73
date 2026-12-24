@@ -26,6 +26,8 @@ export interface SettingRead {
   guard?: { request: CatRequest; ok(e: CatEvent): boolean };
   /** The value the setting takes when the radio refuses the read (NOT_READ), so the screen can say so; without it a refused setting stays unread. */
   refused?: number;
+  /** Read again every 5 s with the mode, whose meaning depends on it: an FT-891's DATA BFO. */
+  again?: boolean;
   /** After the read, whatever its answer: `check` must say `ok`, or `fix` goes out. The KX2's menu read must leave the menu. */
   after?: { check: CatRequest; ok(e: CatEvent): boolean; fix: CatRequest };
 }
@@ -182,13 +184,18 @@ const YAESU_CHAR_MS = 11_000 / 4800;
 export const YAESU_RETRY_MS = 100;
 
 /**
- * CAT TOT's values, ms (991A OM p. 131, 891 AM p. 78). After `?;` an FT-891 may take no command for
+ * CAT TOT's values, ms (991A OM p. 131, 891 AM p. 78). After `?;` the radio may take no command for
  * that long. Unverified on a device.
  */
 export const CAT_TOT_MS = [10, 100, 1000, 3000];
 
 /** The numbers `ID;` answers (CAT books p. 10). */
 export const YAESU_ID: Record<YaesuId, number> = { ft991a: 670, ft891: 650 };
+
+/** The Yaesu RR73 offers that answers `ID;` with this number; null for any other. */
+export function yaesuOfId(id: number | undefined): YaesuId | null {
+  return (['ft991a', 'ft891'] as const).find((k) => YAESU_ID[k] === id) ?? null;
+}
 
 /** SH's code for 3000 Hz in RTTY and DATA, the widest (991A CAT p. 16, 891 CAT p. 17). */
 export const YAESU_WIDE = 17;
@@ -225,7 +232,14 @@ function yaesu(id: YaesuId, name: string, audioDevice: string, items: readonly M
     // IF carries the clarifier and whether the radio is on a memory channel (p. 10).
     modeReads: [{ type: 'read_mode' }, { type: 'read_info' }, { type: 'read_split' }, { type: 'read_narrow' }, { type: 'read_width' }, { type: 'read_vox' }],
     // The answer to `identify` gives the model. Another one numbers its menu items its own way.
-    settings: items.map((item) => ({ id: item, request: { type: 'read_setting', item }, value: setting, when: (s) => s.settings.product === YAESU_ID[id], refused: NOT_READ })),
+    settings: items.map((item) => ({
+      id: item,
+      request: { type: 'read_setting', item },
+      value: setting,
+      when: (s) => s.settings.product === YAESU_ID[id],
+      refused: NOT_READ,
+      again: item === 'data_bfo',
+    })),
     slow: { set_frequency: YAESU_BAND_CHANGE_MS },
     checkAfterMs: (bytes) => Math.ceil(YAESU_CHECK_GAP_MS + bytes * YAESU_CHAR_MS),
     retryMs: YAESU_RETRY_MS,
@@ -236,7 +250,7 @@ function yaesu(id: YaesuId, name: string, audioDevice: string, items: readonly M
 }
 
 /** The FT-991A, whose USB cable carries CAT and audio. */
-export const FT991A = yaesu('ft991a', 'FT-991A', 'the FT-991A’s USB audio', ['data_port', ...DATA_ITEMS, 'time_out_timer', 'vox_select']);
+export const FT991A = yaesu('ft991a', 'FT-991A', 'the FT-991A’s USB audio', ['cat_tot', 'data_port', ...DATA_ITEMS, 'time_out_timer', 'vox_select']);
 
 /**
  * The FT-891, whose USB cable carries CAT only (USB driver manual p. 1): audio goes through an

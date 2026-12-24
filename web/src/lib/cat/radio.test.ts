@@ -365,6 +365,31 @@ describe('CatRadio', () => {
     expect(lost.radio.state.unkeyFailed).toBe(true);
   });
 
+  it('takes no read sent before PTT off as confirming it: its answer may still be on the way when the radio misses PTT off', async () => {
+    const { timers, sim, port, radio } = setup();
+    port.delayMs = 40;
+    // Answered in receive, 40 ms later. PTT on and Halt's PTT off go out meanwhile.
+    void radio.request({ type: 'read_transmit' });
+    await timers.advance(5);
+    radio.key(15_000);
+    await timers.advance(1);
+    const write = port.write.bind(port);
+    port.write = async (bytes) => {
+      if (hex(bytes) === 'FE FE A4 E0 1C 00 00 FD') return void port.written.push({ at: timers.t, frame: hex(bytes) });
+      return write(bytes);
+    };
+    radio.unkeyAll();
+    let confirmed: boolean | null = null;
+    void radio.unkeyed().then((v) => (confirmed = v));
+    await timers.advance(60);
+    expect(sim.transmit).toBe(true);
+    expect([radio.holdsPtt, confirmed]).toEqual([true, null]);
+    port.write = write;
+    await timers.advance(3000);
+    expect(sim.transmit).toBe(false);
+    expect(radio.holdsPtt).toBe(false);
+  });
+
   it('a keying is no longer held after Halt’s PTT off or the link ending', async () => {
     const { timers, port, radio } = setup();
     const a = radio.key(15_000);
@@ -716,6 +741,49 @@ describe('CatRadio', () => {
     expect(quiet.port.ptt).toEqual([]);
   });
 
+  it('goes on reading a radio it may have left keyed until one read answers, then sends PTT off', async () => {
+    const { timers, sim, port, radio } = setup();
+    sim.receive(wasm.cat_encode('{"type":"set_transmit","on":true}', 0xa4));
+    port.silent = true;
+    radio.start({ recover: true });
+    // Off for a minute: every read on connecting goes unanswered, and so do the polls after them.
+    await timers.advance(60 * POLL_MS);
+    expect(port.ptt).toEqual([]);
+    port.silent = false;
+    await timers.advance(2 * POLL_MS);
+    expect(port.ptt).toEqual(['00']);
+    expect(sim.transmit).toBe(false);
+    // Answered once: the radio's own PTT is left alone after that.
+    sim.receive(wasm.cat_encode('{"type":"set_transmit","on":true}', 0xa4));
+    await timers.advance(6 * POLL_MS);
+    expect(radio.state.transmitting).toBe(true);
+    expect(port.ptt).toEqual(['00']);
+  });
+
+  it('a link that ends before a recovery’s first answer still needs the recovery', () => {
+    const { port, radio } = setup();
+    radio.start({ recover: true });
+    port.end('lost');
+    expect(radio.endedKeyed).toBe(true);
+  });
+
+  it('reads USB SEND again while Rig control is open, as after the operator turns it off at the radio', async () => {
+    const { timers, sim, radio } = setup();
+    sim.set_setting('"usb_send"', 1);
+    radio.start();
+    await timers.advance(400);
+    expect(radio.state.settings.usb_send).toBe(1);
+    sim.set_setting('"usb_send"', 0);
+    await timers.advance(5 * POLL_MS + 100);
+    expect(radio.state.settings.usb_send).toBe(1);
+    radio.watchSettings(true);
+    await timers.advance(100);
+    expect(radio.state.settings.usb_send).toBe(0);
+    sim.set_setting('"usb_send"', 2);
+    await timers.advance(5 * POLL_MS + 100);
+    expect(radio.state.settings.usb_send).toBe(2);
+  });
+
   it('drops the echo of its own frames with CI-V USB Echo Back on', async () => {
     const { timers, sim, radio } = setup();
     sim.set_setting('"civ_usb_echo_back"', 1);
@@ -991,5 +1059,50 @@ describe('CatRadio with a dial shift', () => {
     await turned.timers.advance(400);
     expect(moved.port.sent('05')).toEqual([]);
     expect(moved.radio.state.hz).toBe(7_074_000);
+  });
+
+  it('sends PTT off and has it confirmed before the first Tx dial on a radio the last link may have left keyed', async () => {
+    const { timers, sim, port, radio } = setup();
+    sim.turn_dial(14_074_000);
+    sim.receive(wasm.cat_encode('{"type":"set_transmit","on":true}', 0xa4));
+    // The first read of transmit or receive goes unanswered, and the dial is read.
+    port.dropReplies = 1;
+    radio.start({ recover: true });
+    await timers.advance(REPLY_MS + DRAIN_MS + 50);
+    expect(radio.state.hz).toBe(14_074_000);
+    expect(port.ptt).toEqual([]);
+    const k = radio.key(15_000, 1000);
+    await timers.advance(300);
+    expect(await k.result).toBe('ok');
+    const sent = port.written.filter((w) => /^FE FE A4 E0 (1C 00 0[01]|05 )/.test(w.frame)).map((w) => w.frame);
+    expect(sent.slice(0, 3)).toEqual(['FE FE A4 E0 1C 00 00 FD', TX_DIAL, 'FE FE A4 E0 1C 00 01 FD']);
+    expect(sim.sets_while_transmitting).toBe(0);
+    k.release();
+    await timers.advance(500);
+    expect([sim.transmit, sim.frequency]).toEqual([false, 14_074_000]);
+  });
+
+  it('sets the receive dial back once the radio answers, and only once it says receive', async () => {
+    const left = { rxHz: 14_074_000, txHz: 14_075_000 };
+    const { timers, sim, port, radio } = setup();
+    sim.turn_dial(left.txHz);
+    port.silent = true;
+    radio.start({ recover: true, shifted: left });
+    await timers.advance(20 * POLL_MS);
+    // The radio answers, but no read of transmit or receive gets through yet.
+    const write = port.write.bind(port);
+    port.write = async (bytes) => {
+      if (hex(bytes) === 'FE FE A4 E0 1C 00 FD') return void port.written.push({ at: timers.t, frame: hex(bytes) });
+      return write(bytes);
+    };
+    port.silent = false;
+    await timers.advance(5 * POLL_MS);
+    expect([radio.state.hz, radio.shifted]).toEqual([left.txHz, true]);
+    expect(port.sent('05')).toEqual([]);
+    port.write = write;
+    await timers.advance(3 * POLL_MS);
+    expect(port.sent('05').map((w) => w.frame)).toEqual([RX_DIAL]);
+    expect(port.ptt).toEqual([]);
+    expect([sim.frequency, radio.state.hz]).toEqual([14_074_000, 14_074_000]);
   });
 });

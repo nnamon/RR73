@@ -77,10 +77,10 @@ export async function installFakeYaesu(page: Page, opts: { model?: 'ft991a' | 'f
         txClar: false,
         clarHz: 0,
         vox: false,
-        // TX TOT OFF, DATA MODE PSK, OTHER DISP and SHIFT 0 Hz, DATA IN REAR, DATA PORT DATA, VOX
-        // SELECT MIC; CAT TOT 10 ms, CLAR SELECT RX, DATA BFO LSB.
+        // CAT TOT 10 ms, TX TOT OFF, DATA MODE PSK, OTHER DISP and SHIFT 0 Hz, DATA IN REAR, DATA PORT
+        // DATA, VOX SELECT MIC; CLAR SELECT RX, DATA BFO LSB.
         menu: a
-          ? { '036': '00', '062': '0', '064': '+0000', '065': '+0000', '070': '1', '072': '0', '142': '0' }
+          ? { '032': '0', '036': '00', '062': '0', '064': '+0000', '065': '+0000', '070': '1', '072': '0', '142': '0' }
           : { '0507': '0', '0514': '00', '0518': '0', '0801': '0', '0803': '+0000', '0804': '+0000', '0809': '1', '0812': '1', '1616': '0' },
         open: null,
         granted: JSON.parse(sessionStorage.getItem(GRANTED) ?? '[]') as Kind[],

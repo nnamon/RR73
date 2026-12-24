@@ -3,7 +3,7 @@
 // to 99).
 import { describe, expect, it } from 'vitest';
 import type { CatMode } from './protocol';
-import { CAT_RATE, PORT_NOT_OPEN, filterHz, noAnswerText, readFilterHz, settingAdvice, settingRows, type YaesuRead } from './yaesu';
+import { CAT_RATE, PORT_NOT_OPEN, filterHz, noAnswerText, otherPortKeysText, readFilterHz, settingAdvice, settingRows, type YaesuRead } from './yaesu';
 
 /** The books' table: SSB narrow and wide, CW narrow and wide, RTTY and DATA narrow and wide, Hz. */
 const TABLE: (number | null)[][] = [
@@ -127,7 +127,6 @@ describe('settingRows', () => {
   it('marks a setting red exactly where its advice is an error', () => {
     const vox = { keyPtt: false };
     const cases: ['ft991a' | 'ft891', YaesuRead['menu'], Partial<YaesuRead>, string][] = [
-      ['ft991a', { product: 650 }, {}, 'Model red'],
       ['ft991a', { product: 570 }, {}, 'Model amber'],
       ['ft991a', { data_port: 0 }, {}, 'DATA PORT SELECT amber'],
       ['ft891', { data_bfo: 1 }, {}, 'DATA BFO red'],
@@ -213,6 +212,10 @@ describe('settingRows', () => {
     expect(vox({ vox: 0 }, false)).toBe(false);
     expect(vox({ vox: 1, vox_select: 0 }, false)).toBe(false);
     expect(vox({ vox: 1, vox_select: 1 }, false)).toBe(true);
+    // VOX SELECT not read yet, or refused.
+    expect(vox({ vox: 1, vox_select: undefined }, false)).toBeNull();
+    expect(vox({ vox: 1, vox_select: -1 }, false)).toBeNull();
+    expect(vox({ vox: 1, vox_select: undefined }, true)).toBe(true);
   });
 });
 
@@ -267,9 +270,7 @@ describe('settingAdvice', () => {
     expect(off('ft891', { vox: 1, vox_select: 1 })).toEqual([]);
   });
 
-  it('names the other model when the radio is one RR73 knows, and what to check when it is not', () => {
-    expect(settingAdvice('ft991a', withMenu('ft991a', { product: 650 }))[0]).toEqual({ text: 'This radio is an FT-891. Choose it under Radio.', bad: true });
-    expect(settingAdvice('ft891', withMenu('ft891', { product: 670 }))[0]).toEqual({ text: 'This radio is an FT-991A. Choose it under Radio.', bad: true });
+  it('says what to check at a radio that is neither model', () => {
     expect(settingAdvice('ft991a', withMenu('ft991a', { product: 570 }))[0]).toEqual({
       text: 'This radio answers with ID 0570, and RR73 reads the menu of the FT-991A and the FT-891 only. Check at the radio that DATA mode takes its audio from the computer, and that TX TOT is on.',
       bad: false,
@@ -277,7 +278,7 @@ describe('settingAdvice', () => {
   });
 });
 
-describe('noAnswerText and PORT_NOT_OPEN', () => {
+describe('noAnswerText, PORT_NOT_OPEN and otherPortKeysText', () => {
   it('name CAT RATE by the radio’s own menu number, and the port to try next', () => {
     expect(CAT_RATE).toEqual({ ft991a: '031 CAT RATE', ft891: '05-06 CAT RATE' });
     expect(noAnswerText('ft991a', 'no-reply', false)).toBe(
@@ -286,5 +287,15 @@ describe('noAnswerText and PORT_NOT_OPEN', () => {
     expect(PORT_NOT_OPEN).toBe('The port did not open. Close any other program that uses it, then tap Reconnect radio. If that does not help, tap Connect radio and choose the cable’s other port. On Windows the right one is Enhanced COM port.');
     expect(noAnswerText('ft891', 'no-reply', true)).toBe('Data arrives with no answer from the FT-891. Set Baud rate to match its menu 05-06 CAT RATE, then tap Reconnect radio.');
     expect(noAnswerText('ft891', 'other-radio', false)).toBe('The radio on this port does not answer as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.');
+  });
+
+  it('name the model that answered when it is the one not chosen', () => {
+    expect(noAnswerText('ft991a', 'other-model', false)).toBe('This radio is an FT-891. Choose it above, then tap Connect radio.');
+    expect(noAnswerText('ft891', 'other-model', false)).toBe('This radio is an FT-991A. Choose it above, then tap Connect radio.');
+  });
+
+  it('name the menu items that let the cable’s other port key the radio', () => {
+    expect(otherPortKeysText('ft991a')).toBe('With menu 071 DATA PTT SELECT or 108 SSB PTT SELECT at RTS, the FT-991A transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.');
+    expect(otherPortKeysText('ft891')).toBe('With menu 08-10 DATA PTT SELECT or 11-08 SSB PTT SELECT at RTS, the FT-891 transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.');
   });
 });

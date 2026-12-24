@@ -18,13 +18,14 @@
   import { BAND_IDS, dialHz, type BandId } from '../lib/radio/bands';
   import { MODES, type Mode } from '../lib/clock/slots';
   import { mhz } from '../lib/clock/format';
+  import { DATA_BFO_FIX } from '../lib/cat/yaesu';
   import { settings, updateSettings } from '../lib/state/settings.svelte';
   import { setHound, setHoundDial } from '../lib/state/qso.svelte';
   import { dialText as ftDialText, operatingDialHz, parseDialMhz } from '../lib/radio/hound-dial';
   import { dial4, parseRttyDial, rttyDialHz } from '../lib/rtty/dial';
   import { setRtty } from '../lib/state/keyboard.svelte';
   import { setRadioDial } from '../lib/state/cat.svelte';
-  import { plannedDialHz, radioName, radioTraits, rig, rigBand, rigConnected, rigInDataMode, rigModeText } from '../lib/state/radio.svelte';
+  import { dataBfoLower, plannedDialHz, radioName, radioTraits, rig, rigBand, rigConnected, rigInDataMode, rigModeText } from '../lib/state/radio.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
@@ -184,6 +185,7 @@
     const on = rigBand();
     const m = rigModeText();
     if (on !== settings.band) return { text: `The ${name} is on ${mhz(rig.hz)} ${m}, outside ${settings.band}. Choose a band to set it.`, bad: true };
+    if (dataBfoLower()) return { text: `The ${name} is on ${mhz(rig.hz)} ${m}. ${DATA_BFO_FIX}`, bad: true };
     // Connecting changes nothing on the radio, so it may still be in another mode than USB-D or DATA A.
     if (rigInDataMode() === false) return { text: `The ${name} is on ${mhz(rig.hz)} ${m}. Choose the band to set ${radioTraits().dataModeName}.`, bad: false };
     return { text: `The ${name} is on ${mhz(rig.hz)} ${m}.`, bad: false };

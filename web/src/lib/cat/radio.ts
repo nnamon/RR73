@@ -18,21 +18,24 @@
  * decides (lib/cat/protocol.ts). PTT on is TX followed by TQ, on a Yaesu TX1 followed by TX, and a
  * read that says receive is read again, PTT_READ_MS apart, until PTT_TIMEOUT_MS. A Yaesu's read is a
  * write of its own, a moment after the set (checkAfterMs), or before any other request that goes
- * out meanwhile. Its dial, mode and filter sets go out once more when refused or unanswered.
+ * out meanwhile, and until it has gone out nothing but a `?;` answers the set. Its dial, mode and
+ * filter sets go out once more when refused or unanswered.
  *
  * A radio whose traits ask it to identify itself gets that request alone until it answers
  * (identify): `TX;` reads on a Yaesu, and keys another maker's radio left on the port.
  *
  * PTT off goes out up to UNKEY_TRIES times, UNKEY_ACK_MS apart, until the radio answers OK, and
- * is then confirmed by reading transmit or receive (`1C 00`). Until a read says receive, the radio
- * counts as keyed: the dial and mode are not set, and a failed confirmation is reported and read
- * again every POLL_MS, with PTT off sent again while the radio still says transmit. PTT on without
- * an OK within PTT_TIMEOUT_MS sends PTT off at once. While RR73 holds PTT on, the dial is not
- * polled: transmit or receive is read every POLL_MS instead, and a radio that says receive or stops
- * answering is a fault (onFault), on which the app stops the transmission and sends PTT off.
+ * is then confirmed by reading transmit or receive (`1C 00`). Until a read sent after PTT off says
+ * receive, the radio counts as keyed: the dial and mode are not set, and a failed confirmation is
+ * reported and read again every POLL_MS, with PTT off sent again while the radio still says
+ * transmit. PTT on without an OK within PTT_TIMEOUT_MS sends PTT off at once, a drain that holds
+ * PTT on back included. While RR73 holds PTT on, the dial is not polled: transmit or receive is read
+ * every POLL_MS instead, and a radio that says receive or stops answering is a fault (onFault), on
+ * which the app stops the transmission and sends PTT off.
  *
  * The menu settings are read on connecting, and those still unread every 5 s after, until the
- * radio answers or refuses each.
+ * radio answers or refuses each. While Rig control is open they are all read again every 5 s
+ * (watchSettings).
  *
  * A keying with a dial shift (lib/cat/passband.ts) sets the Tx dial first and sends PTT on only
  * after the radio's OK; the receive dial goes back once PTT off is confirmed. While the radio is on
@@ -143,6 +146,8 @@ interface InFlight {
   req: CatRequest;
   /** Jumped the queue: it does not hold back the next queued request. */
   now: boolean;
+  /** pttGen when it went out: whether a read of transmit or receive followed PTT off. */
+  gen: number;
   timer: unknown;
   /** The read that checks a set, while it waits for its time (checkAfterMs). */
   check: { bytes: Uint8Array; timer: unknown } | null;
@@ -152,6 +157,8 @@ interface InFlight {
 interface Waiting {
   req: CatRequest;
   timeoutMs: number;
+  /** A dial, mode or filter set goes out only while this holds; `busy` otherwise. */
+  still: () => boolean;
   resolve: (r: CatResult) => void;
 }
 
@@ -214,7 +221,7 @@ export class CatRadio implements Keyer {
   private drainUntil = -Infinity;
   private drainTimer: unknown = null;
   /** Requests that jump the queue and wait for the drain to end: PTT on and the reads that confirm PTT off. */
-  private afterDrain: (() => void)[] = [];
+  private readonly afterDrain: (() => void)[] = [];
   /** The keying that holds PTT on now; null when none does. */
   private holder: object | null = null;
   /** When the radio answered OK to the holder's PTT on, CatTimers.now() ms; null before. */
@@ -224,6 +231,14 @@ export class CatRadio implements Keyer {
   private endedKeyedValue = false;
   /** Bumped by every PTT on and off, so an older PTT off and its confirmation stop. */
   private pttGen = 0;
+  /** pttGen of the last PTT on: anything sent at a later one went out after a PTT off. */
+  private onGen = 0;
+  /** The last link may have left the radio keyed, and no read of transmit or receive has answered on this one. */
+  private recovering = false;
+  /** The shift the last link may have left the radio on, until the dial is read. */
+  private leftShift: DialShift | null = null;
+  /** Until when the radio takes no commands after a `?;`, CatTimers.now() ms (deafMs). */
+  private deafUntil = -Infinity;
   /** Bumped by every tune, so an older one stops. */
   private tuneGen = 0;
   private tailTimer: unknown = null;
@@ -233,6 +248,8 @@ export class CatRadio implements Keyer {
   private readonly menuRefused = new Set<SettingId>();
   /** Settings being read now. */
   private readonly menuAsked = new Set<SettingId>();
+  /** The settings are read again every 5 s. */
+  private watching = false;
   /** The radio is, or may be, on a Tx dial: set for a shifted keying and not yet set back. */
   private shift: DialShift | null = null;
   /** A shift's dial set in flight, Tx dial or receive dial; the next one waits for it. */
@@ -329,30 +346,12 @@ export class CatRadio implements Keyer {
    * and starts polling. Sends no PTT, except PTT off when `recover` is set and the radio reports
    * transmitting: RR73 lost the port while it held PTT on. With `shifted`, RR73 lost the port while
    * the radio was on a Tx dial: the receive dial is set back when the radio still reads the Tx dial.
+   * Both wait for the radio's first answer, however long that takes.
    */
   start(opts: { recover?: boolean; shifted?: DialShift | null } = {}) {
-    // The first read after opening is the likeliest to go unanswered: read again, LOST_LIMIT times
-    // at most, so a radio left keyed still gets its PTT off.
-    void (async () => {
-      for (let n = 0; n < LOST_LIMIT; n++) {
-        const r = await this.request({ type: 'read_transmit' });
-        if (this.over) return;
-        if (!r.ok) continue;
-        if (opts.recover && r.event.type === 'transmit' && r.event.on) {
-          this.setMayBeKeyed(true);
-          this.unkeyAll();
-        }
-        return;
-      }
-    })();
-    const shifted = opts.shifted;
-    if (shifted) {
-      void this.request({ type: 'read_frequency' }).then((r) => {
-        if (!r.ok || r.event.type !== 'frequency' || r.event.hz !== shifted.txHz || this.shift) return;
-        this.shift = { ...shifted };
-        this.restoreDial();
-      });
-    }
+    this.recovering = opts.recover === true;
+    this.leftShift = opts.shifted ?? null;
+    void this.request({ type: 'read_transmit' });
     void this.readDial(true);
     this.readSettings();
     this.schedulePoll();
@@ -360,14 +359,22 @@ export class CatRadio implements Keyer {
 
   /**
    * Reads the settings not read yet, except those the radio refused and those whose condition does
-   * not hold yet. With `waiting`, only the settings that wait for another.
+   * not hold yet, and again those marked `again`, or with watchSettings on all without a guard. With
+   * `waiting`, only the unread settings that wait for another.
    */
   private readSettings(waiting = false) {
     for (const s of this.traits.settings) {
       if (waiting && !s.when) continue;
-      if (s.id in this.stateValue.settings || this.menuRefused.has(s.id)) continue;
+      const again = !waiting && (s.again === true || (this.watching && !s.guard));
+      if (this.menuRefused.has(s.id) || (s.id in this.stateValue.settings && !again)) continue;
       this.startRead(s);
     }
+  }
+
+  /** Reads the settings again now and every 5 s while on, or from `start` before it: Rig control is open, and the operator may be changing one at the radio. */
+  watchSettings(on: boolean) {
+    this.watching = on;
+    if (on && this.pollTimer !== null) this.readSettings();
   }
 
   /** Reads one setting again, as when the operator may have changed it at the radio. */
@@ -402,7 +409,8 @@ export class CatRadio implements Keyer {
       });
     }
     if (!r.ok) {
-      if (r.why === 'ng') {
+      // Refused when read again, as with a menu open on the radio: the value read before stands.
+      if (r.why === 'ng' && !(s.id in this.stateValue.settings)) {
         this.menuRefused.add(s.id);
         if (s.refused !== undefined) this.setSetting(s.id, s.refused);
       }
@@ -452,6 +460,11 @@ export class CatRadio implements Keyer {
     return this.holder !== null || this.mayBeKeyed || this.shift !== null;
   }
 
+  /** The same for one set about to be queued or sent: also while the radio reports transmitting, by VOX or its own PTT. */
+  private setBlocked(req: CatRequest): boolean {
+    return TUNING.has(req.type) && (this.tuningBlocked() || this.stateValue.transmitting === true);
+  }
+
   /**
    * Reads the frequency, and with `all` the mode reads of the radio's traits: the mode and data
    * mode; the KX2's mode, VOX, IF and filter, and its data sub-mode once the mode reads DATA.
@@ -491,34 +504,48 @@ export class CatRadio implements Keyer {
       if (!result.ok) break;
     }
     if (result.ok && filter) void this.openFilter(filter, gen);
-    else void this.readDial(true);
+    // A later tune reads them after its own sets.
+    else if (gen === this.tuneGen) void this.readDial(true);
     return result;
   }
 
-  /** Opens the receive filter after the dial and mode, which stand whatever the radio says to it, then reads them all. */
+  /**
+   * Opens the receive filter after the dial and mode, which stand whatever the radio says to it, then
+   * reads them all. The radio may have begun to transmit since the dial's first set, so it is asked
+   * again, and the filter stays as it is unless it says receive.
+   */
   private async openFilter(steps: readonly CatRequest[], gen: number) {
-    for (const s of steps) await this.tuneSet(s, gen);
-    void this.readDial(true);
+    const now = await this.request({ type: 'read_transmit' });
+    if (now.ok && now.event.type === 'transmit' && !now.event.on) for (const s of steps) await this.tuneSet(s, gen);
+    if (gen === this.tuneGen) void this.readDial(true);
   }
 
   /** One of a tune's sets, and once more when the radio's traits ask for it after a refusal or no answer. */
   private async tuneSet(req: CatRequest, gen: number): Promise<CatResult> {
-    if (gen !== this.tuneGen) return { ok: false, why: 'busy' };
-    const r = await this.request(req);
+    const latest = () => gen === this.tuneGen;
+    if (!latest()) return { ok: false, why: 'busy' };
+    const r = await this.request(req, undefined, latest);
     const retryMs = this.traits.retryMs;
     if (r.ok || retryMs === undefined || (r.why !== 'ng' && r.why !== 'timeout')) return r;
-    await new Promise<void>((resolve) => this.timers.set(resolve, retryMs));
-    return gen === this.tuneGen ? this.request(req) : { ok: false, why: 'busy' };
+    await this.wait(retryMs);
+    return this.request(req, undefined, latest);
   }
 
-  /** Queues a request; resolves with its answer, or why there was none. A dial or mode set while keyed is refused with `busy`. */
-  request(req: CatRequest, timeoutMs = this.traits.slow[req.type] ?? REPLY_MS): Promise<CatResult> {
+  /**
+   * Queues a request; resolves with its answer, or why there was none. A dial, mode or filter set is
+   * refused with `busy` while the radio transmits or may, and once `still` no longer holds.
+   */
+  request(req: CatRequest, timeoutMs = this.traits.slow[req.type] ?? REPLY_MS, still: () => boolean = () => true): Promise<CatResult> {
     if (this.over) return Promise.resolve({ ok: false, why: 'closed' });
-    if (TUNING.has(req.type) && this.tuningBlocked()) return Promise.resolve({ ok: false, why: 'busy' });
+    if (this.setBlocked(req) || !still()) return Promise.resolve({ ok: false, why: 'busy' });
     return new Promise((resolve) => {
-      this.waiting.push({ req, timeoutMs, resolve });
+      this.waiting.push({ req, timeoutMs, still, resolve });
       this.pump();
     });
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => this.timers.set(resolve, ms));
   }
 
   /**
@@ -573,9 +600,11 @@ export class CatRadio implements Keyer {
       const pttMs = this.traits.pttTimeoutMs ?? PTT_TIMEOUT_MS;
       const until = this.timers.now() + pttMs;
       // Held back by a drain, PTT on goes out only while this keying still holds and no PTT off
-      // has gone out since (every PTT off bumps pttGen).
+      // has gone out since (every PTT off bumps pttGen), and never after `pttMs`: CAT TOT makes a
+      // Yaesu's drains last up to 3 s.
       const gen = this.pttGen;
-      const on = this.sendNow({ type: 'set_transmit', on: true }, pttMs, () => held() && gen === this.pttGen);
+      this.onGen = gen;
+      const on = this.sendNow({ type: 'set_transmit', on: true }, pttMs, () => held() && gen === this.pttGen, pttMs);
       return (this.traits.readsPtt ? on.then((r) => this.readUntilKeyed(r, until, held)) : on).then((r) => {
         const answer: KeyResult = r.ok ? 'ok' : r.why === 'timeout' ? 'timeout' : r.why === 'ng' ? 'ng' : 'closed';
         if (answer === 'ok' && this.holder === token) this.okAt = this.timers.now();
@@ -583,9 +612,13 @@ export class CatRadio implements Keyer {
         return answer;
       });
     };
-    // The dial never moves while the radio may transmit: PTT held by an earlier keying, or its tail,
-    // goes off first, and the dial waits for its confirmation.
-    if (dialFirst && this.mayBeKeyed) this.unkeyNow();
+    // The dial never moves while the radio may transmit: PTT held by an earlier keying, its tail or
+    // the last link goes off first, and the dial waits for its confirmation.
+    if (dialFirst && (this.mayBeKeyed || this.recovering)) {
+      this.recovering = false;
+      this.setMayBeKeyed(true);
+      this.unkeyNow();
+    }
     const result: Promise<KeyResult> = !dialFirst
       ? pttOn()
       : this.txDial(shiftHz, held).then((d) => {
@@ -615,10 +648,11 @@ export class CatRadio implements Keyer {
         // Time for the wait and as long again for the answer: a read lost at the end would start a
         // drain, which drops the answers to PTT off.
         if (until - this.timers.now() < 2 * PTT_READ_MS) break;
-        await new Promise<void>((resolve) => this.timers.set(resolve, PTT_READ_MS));
+        await this.wait(PTT_READ_MS);
         if (!held()) break;
       } else if (until <= this.timers.now()) break;
-      const q = await this.sendNow({ type: 'read_transmit' }, () => until - this.timers.now(), held);
+      const left = () => until - this.timers.now();
+      const q = await this.sendNow({ type: 'read_transmit' }, left, held, left());
       if (!q.ok && q.why === 'timeout') break;
       r = q.ok && q.event.type === 'transmit' && !q.event.on ? { ok: false, why: 'ng', event: q.event } : q;
     }
@@ -676,7 +710,7 @@ export class CatRadio implements Keyer {
    */
   private restoreDial(retry = true) {
     const s = this.shift;
-    if (!s || this.over || this.holder || this.mayBeKeyed || this.dialOp) return;
+    if (!s || this.over || this.holder || this.mayBeKeyed || this.recovering || this.dialOp) return;
     void this.dialSet(s.rxHz, REPLY_MS, (r) => {
       if (this.over || this.shift !== s) return;
       // A radio may refuse a dial change just after leaving transmit: once more, OFF_SETTLE_MS later.
@@ -728,8 +762,8 @@ export class CatRadio implements Keyer {
   private ended(end: LinkEnd) {
     const wasOver = this.over;
     if (!wasOver) {
-      this.endedKeyedValue = this.mayBeKeyed;
-      this.endedShiftValue = this.shift;
+      this.endedKeyedValue = this.mayBeKeyed || this.recovering;
+      this.endedShiftValue = this.shift ?? this.leftShift;
     }
     this.finish(end === 'lost' ? 'lost' : 'closed');
     if (!wasOver) for (const l of this.endListeners) l(end);
@@ -741,6 +775,8 @@ export class CatRadio implements Keyer {
   }
 
   private unkeyNow() {
+    // Nothing keys before the radio has said who it is, and `start` then reads whether it transmits.
+    if (!this.identified) return;
     const gen = ++this.pttGen;
     this.patch({ keyed: false });
     void this.confirmOff(gen);
@@ -749,9 +785,16 @@ export class CatRadio implements Keyer {
   /**
    * PTT off until the radio accepts it (OK, or the KX2's TQ0), UNKEY_ACK_MS apart, then a read that
    * must say receive. An early refusal, such as a KX2 still reading transmit, waits out the rest of
-   * the UNKEY_ACK_MS before the next try.
+   * the UNKEY_ACK_MS before the next try. A radio that may take no commands after a `?;` gets one PTT
+   * off at once, and the counted tries once it listens again.
    */
   private async confirmOff(gen: number) {
+    const deafMs = this.deafUntil - this.timers.now();
+    if (deafMs > 0) {
+      void this.sendNow({ type: 'set_transmit', on: false }, UNKEY_ACK_MS);
+      await this.wait(deafMs);
+      if (this.over || gen !== this.pttGen) return;
+    }
     for (let n = 0; n < UNKEY_TRIES; n++) {
       const sent = this.timers.now();
       const r = await this.sendNow({ type: 'set_transmit', on: false }, UNKEY_ACK_MS);
@@ -759,11 +802,10 @@ export class CatRadio implements Keyer {
       if (r.ok) break;
       const rest = sent + UNKEY_ACK_MS - this.timers.now();
       if (rest > 0 && n < UNKEY_TRIES - 1) {
-        await new Promise<void>((resolve) => this.timers.set(resolve, rest));
+        await this.wait(rest);
         if (this.over || gen !== this.pttGen) return;
       }
     }
-    const wait = (ms: number) => new Promise<void>((resolve) => this.timers.set(resolve, ms));
     const until = this.timers.now() + OFF_CONFIRM_MS;
     for (;;) {
       if (this.over || gen !== this.pttGen) return;
@@ -774,7 +816,7 @@ export class CatRadio implements Keyer {
         return;
       }
       if (this.timers.now() >= until) break;
-      await wait(OFF_SETTLE_MS);
+      await this.wait(OFF_SETTLE_MS);
     }
     if (this.mayBeKeyed) {
       this.patch({ unkeyFailed: true });
@@ -790,6 +832,31 @@ export class CatRadio implements Keyer {
     this.restoreDial();
     // Requests held back while keyed go now.
     this.pump();
+  }
+
+  /**
+   * A read of transmit or receive answered; `gen` is pttGen when it went out. The first on a link
+   * after one that may have left the radio keyed sends PTT off if the radio still transmits. Receive
+   * confirms PTT off with RR73 holding no PTT, and only in a read sent after a PTT off: an older one
+   * may say receive from before the radio took PTT on.
+   */
+  private transmitRead(on: boolean, gen: number) {
+    const left = this.recovering;
+    this.recovering = false;
+    if (this.holder) return;
+    if (left && on) {
+      this.setMayBeKeyed(true);
+      this.unkeyAll();
+    } else if (!on && this.mayBeKeyed && gen > this.onGen) this.confirmed();
+  }
+
+  /** The dial read: a radio the last link left on its Tx dial goes back to the receive dial, unless the operator has moved it. */
+  private dialRead(hz: number) {
+    const left = this.leftShift;
+    this.leftShift = null;
+    if (!left || hz !== left.txHz || this.shift) return;
+    this.shift = left;
+    this.restoreDial();
   }
 
   private setMayBeKeyed(v: boolean) {
@@ -812,9 +879,9 @@ export class CatRadio implements Keyer {
    * else, whose answer could not be told from a late one before then. A request held back that way
    * goes out only if `still` holds when the drain ends; otherwise it resolves `closed` unsent. A
    * timeout given as a function is worked out when the request goes out, and one at 0 or below
-   * resolves `timeout` unsent.
+   * resolves `timeout` unsent, as does a drain that lasts `heldMs` more.
    */
-  private sendNow(req: CatRequest, timeoutMs: number | (() => number), still: () => boolean = () => true): Promise<CatResult> {
+  private sendNow(req: CatRequest, timeoutMs: number | (() => number), still: () => boolean = () => true, heldMs?: number): Promise<CatResult> {
     if (this.over) return Promise.resolve({ ok: false, why: 'closed' });
     return new Promise((resolve) => {
       const go = () => {
@@ -823,8 +890,15 @@ export class CatRadio implements Keyer {
         if (ms <= 0) return resolve({ ok: false, why: 'timeout' });
         this.send(req, ms, resolve, true);
       };
-      if (this.draining() && !(req.type === 'set_transmit' && !req.on)) this.afterDrain.push(go);
-      else go();
+      if (!this.draining() || (req.type === 'set_transmit' && !req.on)) return go();
+      this.afterDrain.push(go);
+      if (heldMs === undefined) return;
+      this.timers.set(() => {
+        const i = this.afterDrain.indexOf(go);
+        if (i < 0) return;
+        this.afterDrain.splice(i, 1);
+        resolve({ ok: false, why: still() ? 'timeout' : 'closed' });
+      }, heldMs);
     });
   }
 
@@ -852,8 +926,9 @@ export class CatRadio implements Keyer {
     if (i < 0) return;
     const [next] = this.waiting.splice(i, 1);
     if (!next) return;
-    // Refused when it reaches the head of the queue too: PTT may have gone on since it was queued.
-    if (TUNING.has(next.req.type) && this.tuningBlocked()) {
+    // Refused when it reaches the head of the queue too: since it was queued PTT may have gone on, or
+    // a later dial replaced it.
+    if (this.setBlocked(next.req) || !next.still()) {
       next.resolve({ ok: false, why: 'busy' });
       this.pump();
       return;
@@ -884,7 +959,7 @@ export class CatRadio implements Keyer {
     }
     // The radio answers in the order it is asked, so a set's read still waiting goes ahead.
     for (const f of this.inFlight) this.writeCheck(f);
-    const entry: InFlight = { req, now, resolve, timer: null, check: null };
+    const entry: InFlight = { req, now, gen: this.pttGen, resolve, timer: null, check: null };
     entry.timer = this.timers.set(() => this.lost(entry), timeoutMs);
     this.inFlight.push(entry);
     const [first, check] = writes;
@@ -955,6 +1030,7 @@ export class CatRadio implements Keyer {
     // radio answers, so the requests whose answers it drops do not count towards silent.
     if (isAnswer(e) && this.draining()) {
       this.lostInRow = 0;
+      if (this.codec.drains(e)) this.drainAfterRefusal();
       return;
     }
     this.note(e);
@@ -963,7 +1039,9 @@ export class CatRadio implements Keyer {
     // and no drain drops the read. Without a read, the set times out. A Yaesu's read may not have
     // gone out yet, so there a `?;` ends the set, and its retry follows the drain.
     if (e.type === 'busy' && !this.traits.checkAfterMs && this.inFlight[0] && TUNING.has(this.inFlight[0].req.type)) return;
-    const i = this.inFlight.findIndex((f) => this.codec.answers(f.req, e));
+    // Before a set's read has gone out only a `?;` can answer it: the radio sent anything else by
+    // itself, such as a dial the operator turned.
+    const i = this.inFlight.findIndex((f) => (!f.check || e.type === 'busy') && this.codec.answers(f.req, e));
     if (i >= 0) {
       const [f] = this.inFlight.splice(i, 1);
       this.timers.clear(f.timer);
@@ -974,12 +1052,20 @@ export class CatRadio implements Keyer {
       const answered: Partial<RadioState> = { noiseOnly: false };
       if (this.identified && (this.stateValue.status === 'starting' || this.stateValue.status === 'silent')) answered.status = 'connected';
       this.patch(answered);
+      if (e.type === 'transmit') this.transmitRead(e.on, f.gen);
+      else if (e.type === 'frequency') this.dialRead(e.hz);
       f.resolve(ok ? { ok: true, event: e } : { ok: false, why: 'ng', event: e });
       // The KX2 reports the new band's values by itself after a frequency set (p. 11, note 7).
       if (this.traits.drainAfter?.includes(f.req.type)) this.drain();
     }
-    // A `?;` may answer the set of a set and its read: the read's answer may follow.
-    if (this.codec.drains(e)) this.drain(Math.max(DRAIN_MS, this.traits.deafMs?.(this.stateValue) ?? 0));
+    if (this.codec.drains(e)) this.drainAfterRefusal();
+  }
+
+  /** After a `?;`: it may have answered the set of a set and its read, whose answer may follow, and the radio may take no commands for deafMs. */
+  private drainAfterRefusal() {
+    const deafMs = this.traits.deafMs?.(this.stateValue) ?? 0;
+    this.deafUntil = this.timers.now() + deafMs;
+    this.drain(Math.max(DRAIN_MS, deafMs));
   }
 
   /** Takes what a frame says about the radio into the state. */
@@ -1047,8 +1133,6 @@ export class CatRadio implements Keyer {
         break;
       case 'transmit':
         this.patch({ transmitting: e.on });
-        // With RR73 holding no PTT, receive confirms PTT off.
-        if (!e.on && !this.holder && this.mayBeKeyed) this.confirmed();
         break;
       case 'setting':
         this.setSetting(e.item, e.value);
@@ -1096,6 +1180,8 @@ export class CatRadio implements Keyer {
       void this.request({ type: 'read_transmit' });
       return;
     }
+    // The last link may have left the radio keyed: asked until it answers.
+    if (this.recovering) void this.request({ type: 'read_transmit' });
     // On a Tx dial: no dial reads until the receive dial is back; try setting it back.
     if (this.shift) {
       this.restoreDial();
@@ -1106,7 +1192,7 @@ export class CatRadio implements Keyer {
     void this.readDial(all);
     if (all) {
       // Transmit or receive every 5 s: a radio keyed by VOX, its own PTT or another program shows.
-      void this.request({ type: 'read_transmit' });
+      if (!this.recovering) void this.request({ type: 'read_transmit' });
       // A setting that went unanswered on connecting is read again: USB SEND gates Tx.
       this.readSettings();
     }

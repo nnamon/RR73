@@ -58,11 +58,15 @@ Once the radio is connected, Change band sets its dial and data mode. Radio sett
 | OTHER SHIFT | 065 | 08-04 | 1500 Hz |
 | DATA LCUT FREQ | 066 | 08-05 | OFF, to receive signals below 300 Hz at full strength |
 | DATA IN SELECT | 070 | 08-09 | REAR |
+| DATA PTT SELECT | 071 | 08-10 | DAKY |
 | DATA PORT SELECT | 072 | None | USB |
 | DATA BFO | None | 08-12 | USB |
+| SSB PTT SELECT | 108 | 11-08 | DAKY |
 | TX TOT | 036 | 05-14 | 5 min, which ends a stuck transmission |
 
 The cable gives the computer 2 serial ports, and only the Enhanced one answers RR73. Windows names it Enhanced COM Port. On macOS and Linux the names don't say, so if the radio doesn't reply on one port, tap Connect radio and choose the other. In Chrome and Edge on those systems, RR73 asks you to choose the port again after a reload.
+
+On the wrong port, the radio transmits for about 2 s if either PTT item is at RTS, so set both to DAKY before you connect. PC KEYING (060, or 07-12 on the FT-891) at RTS does the same in CW and RTTY.
 
 The FT-991A's cable also carries audio, usually listed as USB Audio CODEC. The FT-891's carries none, so connect an audio interface to its RTTY/DATA jack. Choose that device as Input and Output in Settings › Radio and audio.
 

@@ -13,10 +13,10 @@
   import { href } from '../lib/app/router.svelte';
   import { mhz } from '../lib/clock/format';
   import { KX2_PRODUCT, KX3_PRODUCT, yaesuId } from '../lib/cat/radios';
-  import { CAT_RATE, PORT_NOT_OPEN, noAnswerText, settingAdvice, settingRows, type Advice, type SettingRow } from '../lib/cat/yaesu';
+  import { CAT_RATE, PORT_NOT_OPEN, noAnswerText, otherPortKeysText, settingAdvice, settingRows, type Advice, type SettingRow } from '../lib/cat/yaesu';
   import { connectLogText, lastAttempt } from '../lib/cat/connect-log';
-  import { chooseRadio, connectRadio, disconnectRadio, radioBaud, reconnectRadio, rereadMicBtn, setBaud, setRigEnabled, testKeying, unkeyFailedText } from '../lib/state/cat.svelte';
-  import { catKeys, radioName, radioTraits, rig, rigBand, rigConnected, rigInDataMode, rigModeText, txOutput, usbSendOn } from '../lib/state/radio.svelte';
+  import { chooseRadio, connectRadio, disconnectRadio, radioBaud, reconnectRadio, setBaud, setRigEnabled, testKeying, unkeyFailedText, watchSettings } from '../lib/state/cat.svelte';
+  import { catKeys, dataBfoLower, radioName, radioTraits, rig, rigBand, rigConnected, rigInDataMode, rigModeText, txOutput, usbSendOn } from '../lib/state/radio.svelte';
   import { settings, updateSettings } from '../lib/state/settings.svelte';
   import { audio } from '../lib/state/station.svelte';
 
@@ -32,8 +32,7 @@
   const yaesu = $derived(yaesuId(settings.cat.radio));
   const name = $derived(radioName());
 
-  // Once on opening: the operator may have changed MIC BTN at the radio since the last read.
-  onMount(() => rereadMicBtn());
+  onMount(watchSettings);
 
   /**
    * The radio transmits and RR73 holds no PTT: VOX, its own PTT or another program keys it. RR73's
@@ -104,6 +103,7 @@
             return { text: `The browser allows more than one port of this kind. Tap Connect radio and choose ${port}.`, bad: true };
           case 'no-reply':
           case 'other-radio':
+          case 'other-model':
             return yaesu ? { text: noAnswerText(yaesu, rig.error, rig.noiseOnly), bad: true } : null;
           default:
             return { text: yaesu ? PORT_NOT_OPEN : 'The port did not open. Unplug the USB cable, plug it in again, then tap Reconnect radio.', bad: true };
@@ -151,10 +151,11 @@
 
   /**
    * The radio outside the data mode RR73 sets (USB-D, DATA A or DATA-USB): a transmission goes out
-   * in the mode it is in, and Operate's radio badge is amber.
+   * in the mode it is in, and Operate's radio badge is amber. Radio settings says what to do about an
+   * FT-891's DATA BFO.
    */
   const notDataMode = $derived(
-    connected && rigInDataMode() === false ? `The ${name} is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set ${radioTraits().dataModeName}.` : null,
+    connected && rigInDataMode() === false && !dataBfoLower() ? `The ${name} is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set ${radioTraits().dataModeName}.` : null,
   );
 
   /** The radio's dial on another band than RR73's, or outside them all: transmissions are refused, and the badge is amber. */
@@ -407,6 +408,7 @@
     {#if connectionText}<p class="section-foot" class:err={connectionText.bad} role={connectionText.bad ? 'alert' : undefined} data-testid="rig-help">{connectionText.text}</p>{/if}
     {#if connected && rig.linesHigh}<p class="section-foot" data-testid="rig-lines">DTR and RTS could not be lowered. With USB SEND OFF, the radio ignores them.</p>{/if}
     {#if micBtnFirst}<p class="section-foot" class:err={micBtnFirst.bad} role={micBtnFirst.bad ? 'alert' : undefined} data-testid="rig-micbtn">{micBtnFirst.text}</p>{/if}
+    {#if yaesu && !connected}<p class="section-foot" data-testid="rig-other-port">{otherPortKeysText(yaesu)}</p>{/if}
   </div>
 
   <div class="section">

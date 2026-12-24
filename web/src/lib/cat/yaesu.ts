@@ -77,14 +77,16 @@ export function readFilterHz(r: Pick<YaesuRead, 'menu' | 'mode'>): number | null
   return narrow === undefined || width === undefined ? null : filterHz(r.mode, narrow === 1, width);
 }
 
-/** Menu items by their number and name on each radio's screen. */
-const ITEMS: Record<YaesuId, Partial<Record<SettingId, string>>> = {
+/** Menu items by their number and name on each radio's screen. RR73 reads all but the 2 for PTT. */
+const ITEMS: Record<YaesuId, Partial<Record<SettingId | 'data_ptt' | 'ssb_ptt', string>>> = {
   ft991a: {
     data_scheme: '062 DATA MODE',
     other_disp: '064 OTHER DISP',
     other_shift: '065 OTHER SHIFT',
     data_in: '070 DATA IN SELECT',
+    data_ptt: '071 DATA PTT SELECT',
     data_port: '072 DATA PORT SELECT',
+    ssb_ptt: '108 SSB PTT SELECT',
     time_out_timer: '036 TX TOT',
     vox_select: '142 VOX SELECT',
   },
@@ -93,7 +95,9 @@ const ITEMS: Record<YaesuId, Partial<Record<SettingId, string>>> = {
     other_disp: '08-03 OTHER DISP',
     other_shift: '08-04 OTHER SHIFT',
     data_in: '08-09 DATA IN SELECT',
+    data_ptt: '08-10 DATA PTT SELECT',
     data_bfo: '08-12 DATA BFO',
+    ssb_ptt: '11-08 SSB PTT SELECT',
     time_out_timer: '05-14 TX TOT',
     vox_select: '16-16 VOX SELECT',
   },
@@ -104,9 +108,6 @@ export const CAT_RATE: Record<YaesuId, string> = { ft991a: '031 CAT RATE', ft891
 
 /** The model's number as the radio answers it: "0570". */
 const modelNumber = (id: number) => String(id).padStart(4, '0');
-
-/** An ID of a radio RR73 offers under Radio, whichever is chosen. */
-const offered = (id: number | undefined) => id === YAESU_ID.ft991a || id === YAESU_ID.ft891;
 
 /**
  * What the clarifier moves: the receiver, the transmitter or both. The FT-991A's IF says so (CAT
@@ -151,7 +152,9 @@ export function settingRows(id: YaesuId, r: YaesuRead): SettingRow[] {
   const clarOn = clar.rx || clar.tx;
   const clarHz = m.offset_hz ?? 0;
   const clarText = clar.rx && clar.tx ? 'RX and TX' : clar.tx ? 'TX' : 'RX';
-  const keyed = r.keyPtt || (m.vox === 1 && m.vox_select !== 0);
+  // What keys the radio: CAT, or VOX with VOX SELECT at DATA. Null while that is unread.
+  const select = m.vox_select ?? NOT_READ;
+  const keyed = r.keyPtt || (m.vox === 1 && (select === NOT_READ ? null : select !== 0));
   const own: SettingRow[] =
     id === 'ft991a'
       ? // DATA is the RTTY/DATA jack, which suits an operator with an interface there: never an error.
@@ -165,7 +168,7 @@ export function settingRows(id: YaesuId, r: YaesuRead): SettingRow[] {
     return item(key, title, plainHz, (v) => !wrong(v) && Math.abs(v - SHIFT_HZ) <= SHIFT_SLACK_HZ, wrong(m[key] ?? SHIFT_HZ));
   };
   return [
-    { title: 'Model', value: model === undefined ? 'Reading' : modelName(model), ok: model === undefined ? null : sameModel, bad: !sameModel && offered(model) },
+    { title: 'Model', value: model === undefined ? 'Reading' : sameModel ? RADIOS[id].name : `ID ${modelNumber(model)}`, ok: model === undefined ? null : sameModel },
     ...own,
     item('data_in', 'DATA IN SELECT', (v) => (v === 1 ? 'REAR' : 'MIC'), (v) => v === 1, true),
     item('data_scheme', 'DATA MODE', (v) => (v === 1 ? 'OTHERS' : 'PSK'), (v) => v === 1),
@@ -174,15 +177,12 @@ export function settingRows(id: YaesuId, r: YaesuRead): SettingRow[] {
     { title: 'Filter', value: fixed ? 'Fixed' : unread ? 'Reading' : hz === null ? 'Not read' : `${hz} Hz`, ok: hz === null ? null : hz >= FILTER_MIN_HZ },
     { title: 'Split', value: m.split === undefined ? 'Reading' : m.split ? 'On' : 'Off', ok: m.split === undefined ? null : m.split === 0, bad: m.split === 1 },
     { title: 'Clarifier', value: m.rit === undefined ? 'Reading' : clarOn ? `${clarText}, ${signedHz(clarHz)}` : 'Off', ok: m.rit === undefined ? null : !clarOn, bad: clarOn && clarHz !== 0 },
-    { title: 'VOX', value: m.vox === undefined ? 'Reading' : m.vox ? 'On' : 'Off', ok: m.vox === undefined ? null : keyed, bad: m.vox !== undefined && !keyed },
+    { title: 'VOX', value: m.vox === undefined ? 'Reading' : m.vox ? 'On' : 'Off', ok: m.vox === undefined ? null : keyed, bad: m.vox !== undefined && keyed === false },
   ];
 }
 
-/** The model an ID names, or the ID itself. */
-function modelName(id: number): string {
-  for (const k of ['ft991a', 'ft891'] as const) if (YAESU_ID[k] === id) return RADIOS[k].name;
-  return `ID ${modelNumber(id)}`;
-}
+/** What puts an FT-891's DATA mode on the upper sideband, which no band change does. */
+export const DATA_BFO_FIX = `Set its menu ${ITEMS.ft891.data_bfo} to USB.`;
 
 /** What to change on the radio, with its menu item. */
 export function settingAdvice(id: YaesuId, r: YaesuRead): Advice[] {
@@ -191,10 +191,8 @@ export function settingAdvice(id: YaesuId, r: YaesuRead): Advice[] {
   const out: Advice[] = [];
   const say = (text: string, bad = false) => out.push({ text, bad });
   const model = m.product;
-  if (model !== undefined && model !== YAESU_ID[id]) {
-    if (offered(model)) say(`This radio is an ${modelName(model)}. Choose it under Radio.`, true);
-    else say(`This radio answers with ID ${modelNumber(model)}, and RR73 reads the menu of the FT-991A and the FT-891 only. Check at the radio that DATA mode takes its audio from the computer, and that TX TOT is on.`);
-  }
+  if (model !== undefined && model !== YAESU_ID[id])
+    say(`This radio answers with ID ${modelNumber(model)}, and RR73 reads the menu of the FT-991A and the FT-891 only. Check at the radio that DATA mode takes its audio from the computer, and that TX TOT is on.`);
   if (m.data_port === 0) say(`The ${name} takes transmit audio from its RTTY/DATA jack. For audio over the USB cable, set menu ${ITEMS[id].data_port} to USB.`);
   if (m.data_bfo === 1) say(`DATA mode is on the lower sideband, and FT8 uses the upper one. Set menu ${ITEMS[id].data_bfo} to USB.`, true);
   if (m.data_in === 0) say(`In DATA mode the ${name} transmits the microphone’s audio. Set menu ${ITEMS[id].data_in} to REAR.`, true);
@@ -232,9 +230,19 @@ const OTHER_PORT = 'tap Connect radio and choose the cable’s other port. On Wi
 /** The port did not open: another program has it, or it is the one for keying lines, whose driver may refuse the 2 stop bits. */
 export const PORT_NOT_OPEN = `The port did not open. Close any other program that uses it, then tap Reconnect radio. If that does not help, ${OTHER_PORT}`;
 
-/** Why the radio did not connect: nothing answered, or something that is no Yaesu did. */
-export function noAnswerText(id: YaesuId, why: 'no-reply' | 'other-radio', noiseOnly: boolean): string {
+/**
+ * Before the port opens. RTS stays high while RR73 waits for an answer, and on the cable's other port
+ * it keys a radio whose PTT items are at RTS. Yaesu's own set-ups for data ask for that (991A OM
+ * pp. 122, 123, 891 AM pp. 65, 67).
+ */
+export function otherPortKeysText(id: YaesuId): string {
+  return `With menu ${ITEMS[id].data_ptt} or ${ITEMS[id].ssb_ptt} at RTS, the ${RADIOS[id].name} transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.`;
+}
+
+/** Why the radio did not connect: nothing answered, or something other than the radio chosen did. */
+export function noAnswerText(id: YaesuId, why: 'no-reply' | 'other-radio' | 'other-model', noiseOnly: boolean): string {
   const name = RADIOS[id].name;
+  if (why === 'other-model') return `This radio is an ${RADIOS[id === 'ft991a' ? 'ft891' : 'ft991a'].name}. Choose it above, then tap Connect radio.`;
   if (why === 'other-radio') return 'The radio on this port does not answer as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.';
   if (noiseOnly) return `Data arrives with no answer from the ${name}. Set Baud rate to match its menu ${CAT_RATE[id]}, then tap Reconnect radio.`;
   return `No reply from the ${name}. Check that it is on and that Baud rate matches its menu ${CAT_RATE[id]}, then tap Reconnect radio. If there is still no reply, ${OTHER_PORT}`;

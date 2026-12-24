@@ -8,7 +8,7 @@ import { loadWasm, type Wasm } from '../../../e2e/wasm';
 import { yaesuCodec, type CatWasm } from './protocol';
 import { PTT_TIMEOUT_MS } from '../tx/keyer';
 import { CatRadio, DRAIN_MS, LOST_LIMIT, OFF_CONFIRM_MS, POLL_MS, PTT_READ_MS, REPLY_MS, UNKEY_ACK_MS, UNKEY_TRIES, type CatTimers, type CatTransport } from './radio';
-import { FT891, FT991A, YAESU_BAND_CHANGE_MS, YAESU_CHECK_GAP_MS, YAESU_RETRY_MS, type YaesuId } from './radios';
+import { CAT_TOT_MS, FT891, FT991A, YAESU_BAND_CHANGE_MS, YAESU_CHECK_GAP_MS, YAESU_RETRY_MS, type YaesuId } from './radios';
 import type { LinkEnd } from './serial';
 
 const TRAITS = { ft991a: FT991A, ft891: FT891 };
@@ -101,7 +101,7 @@ class YaesuPort implements CatTransport {
   next = new Map<string, string[]>();
   /** The next this many dial, mode and filter sets are refused with `?;`. */
   refuseSets = 0;
-  /** After `?;` the radio drops what arrives for this long, ms, as an FT-891 with its CAT TOT. */
+  /** After `?;` the radio drops what arrives for this long, ms, as it may with CAT TOT. */
   deafMs = 0;
   private deafUntil = -Infinity;
   private slowLeft = 0;
@@ -176,9 +176,14 @@ function setup(model: YaesuId = 'ft991a') {
   return { timers, sim, port, radio };
 }
 
-/** Identifies the radio, starts and lets the reads on connecting finish. */
-async function started(model: YaesuId = 'ft991a') {
+/** CAT TOT's number on each radio. */
+const CAT_TOT: Record<YaesuId, string> = { ft991a: '032', ft891: '0507' };
+const MODELS: YaesuId[] = ['ft991a', 'ft891'];
+
+/** Identifies the radio, starts and lets the reads on connecting finish. `catTot` is its CAT TOT, by the code. */
+async function started(model: YaesuId = 'ft991a', catTot = 0) {
   const s = setup(model);
+  s.sim.set_menu(CAT_TOT[model], String(catTot));
   const who = s.radio.identify();
   await s.timers.advance(50);
   expect(await who).toBe('yes');
@@ -190,12 +195,12 @@ async function started(model: YaesuId = 'ft991a') {
 describe('identifying a Yaesu', () => {
   it('asks ID; first, and only then reads the radio; no PTT and no set goes out', async () => {
     const a = await started('ft991a');
-    expect(a.port.texts).toEqual(['ID;', 'TX;', 'FA;', 'MD0;', 'IF;', 'FT;', 'NA0;', 'SH0;', 'VX;', 'EX072;', 'EX070;', 'EX062;', 'EX064;', 'EX065;', 'EX036;', 'EX142;']);
+    expect(a.port.texts).toEqual(['ID;', 'TX;', 'FA;', 'MD0;', 'IF;', 'FT;', 'NA0;', 'SH0;', 'VX;', 'EX032;', 'EX072;', 'EX070;', 'EX062;', 'EX064;', 'EX065;', 'EX036;', 'EX142;']);
     expect(a.radio.state).toMatchObject({ status: 'connected', hz: 14_074_000, mode: 'usb', transmitting: false, keyed: false });
-    // As delivered: DATA PORT DATA, DATA IN REAR, DATA MODE PSK, OTHER DISP and OTHER SHIFT 0 Hz, TX
-    // TOT OFF, VOX SELECT MIC (991A OM pp. 125 to 127).
+    // As delivered: CAT TOT 10 ms, DATA PORT DATA, DATA IN REAR, DATA MODE PSK, OTHER DISP and OTHER
+    // SHIFT 0 Hz, TX TOT OFF, VOX SELECT MIC (991A OM pp. 125 to 127).
     const shown = { split: 0, rit: 0, xit: 0, offset_hz: 0, memory: 0, narrow: 0, width: 0, vox: 0 };
-    expect(a.radio.state.settings).toEqual({ product: 670, data_port: 0, data_in: 1, data_scheme: 0, other_disp: 0, other_shift: 0, time_out_timer: 0, vox_select: 0, ...shown });
+    expect(a.radio.state.settings).toEqual({ product: 670, cat_tot: 0, data_port: 0, data_in: 1, data_scheme: 0, other_disp: 0, other_shift: 0, time_out_timer: 0, vox_select: 0, ...shown });
     const b = await started('ft891');
     expect(b.port.texts).toEqual(['ID;', 'TX;', 'FA;', 'MD0;', 'IF;', 'ST;', 'NA0;', 'SH0;', 'VX;', 'EX0507;', 'EX0812;', 'EX0809;', 'EX0801;', 'EX0803;', 'EX0804;', 'EX0514;', 'EX1616;', 'EX0518;']);
     expect(b.radio.state.settings).toEqual({ product: 650, cat_tot: 0, data_bfo: 1, data_in: 1, data_scheme: 0, other_disp: 0, other_shift: 0, time_out_timer: 0, vox_select: 0, clar_select: 0, ...shown });
@@ -220,6 +225,19 @@ describe('identifying a Yaesu', () => {
     expect(new Set(port.texts)).toEqual(new Set(['ID;']));
     expect(port.sent('ID;')).toHaveLength(LOST_LIMIT);
     expect(radio.state.status).not.toBe('connected');
+  });
+
+  it('sends no PTT off after a Halt that came before the answer', async () => {
+    const { timers, port, radio } = setup();
+    const who = radio.identify();
+    await timers.advance(5);
+    radio.unkeyAll();
+    await timers.advance(45);
+    expect(await who).toBe('yes');
+    radio.start();
+    await timers.advance(2 * POLL_MS);
+    expect(radio.state.status).toBe('connected');
+    expect(port.ptt).toEqual([]);
   });
 
   it('takes an answer on the second try, as from a radio that missed the first', async () => {
@@ -280,10 +298,10 @@ describe('identifying a Yaesu', () => {
 });
 
 describe('reading a Yaesu', () => {
-  it('reads FA every 1 s, and the mode, IF, split, the filter and VOX every 5 s', async () => {
-    for (const [model, split] of [
-      ['ft991a', 'FT;'],
-      ['ft891', 'ST;'],
+  it('reads FA every 1 s, and the mode, IF, split, the filter, VOX and an FT-891’s DATA BFO every 5 s', async () => {
+    for (const [model, split, menu] of [
+      ['ft991a', 'FT;', []],
+      ['ft891', 'ST;', ['EX0812;', 'EX0812;']],
     ] as const) {
       const { timers, port } = await started(model);
       const from = port.written.length;
@@ -292,8 +310,35 @@ describe('reading a Yaesu', () => {
       const count = (t: string) => after.filter((x) => x === t).length;
       expect(count('FA;')).toBe(10);
       for (const t of ['MD0;', 'IF;', split, 'NA0;', 'SH0;', 'VX;']) expect([model, t, count(t)]).toEqual([model, t, 2]);
-      expect(after.every((t) => !SET.test(t) && !/^(TX\d|EX)/.test(t))).toBe(true);
+      expect(after.filter((t) => t.startsWith('EX'))).toEqual(menu);
+      expect(after.every((t) => !SET.test(t) && !/^TX\d/.test(t))).toBe(true);
     }
+  });
+
+  it('reads the menu again every 5 s while Rig control is open, and keeps a value the radio then refuses', async () => {
+    const { timers, sim, port, radio } = await started('ft991a');
+    // As delivered. The operator sets it to USB, with Rig control closed and then open.
+    expect(radio.state.settings.data_port).toBe(0);
+    sim.set_menu('072', '1');
+    await timers.advance(5 * POLL_MS + 200);
+    expect(radio.state.settings.data_port).toBe(0);
+    radio.watchSettings(true);
+    await timers.advance(300);
+    expect(radio.state.settings.data_port).toBe(1);
+    sim.set_menu('036', '05');
+    await timers.advance(5 * POLL_MS + 300);
+    expect(radio.state.settings.time_out_timer).toBe(5);
+    port.replace.set('EX036;', '?;');
+    await timers.advance(5 * POLL_MS + 300);
+    expect(radio.state.settings.time_out_timer).toBe(5);
+    port.replace.delete('EX036;');
+    sim.set_menu('036', '10');
+    await timers.advance(5 * POLL_MS + 300);
+    expect(radio.state.settings.time_out_timer).toBe(10);
+    radio.watchSettings(false);
+    const from = port.sent('EX').length;
+    await timers.advance(10 * POLL_MS);
+    expect(port.sent('EX')).toHaveLength(from);
   });
 
   it('notes changes at the radio: split, both clarifiers, a memory channel, the filter and VOX', async () => {
@@ -379,7 +424,7 @@ describe('setting a Yaesu’s dial', () => {
       await timers.advance(600);
       expect(await done).toMatchObject({ ok: true });
       const dial = ['FA007074000;', 'FA;'];
-      expect(port.texts.slice(from, from + 11)).toEqual(['TX;', ...dial, 'MD0C;', 'MD0;', ...dial, 'NA00;', 'NA0;', width, 'SH0;']);
+      expect(port.texts.slice(from, from + 12)).toEqual(['TX;', ...dial, 'MD0C;', 'MD0;', ...dial, 'TX;', 'NA00;', 'NA0;', width, 'SH0;']);
       expect(port.sets).toHaveLength(5);
       expect([sim.frequency, sim.mode]).toEqual([7_074_000, '"data-usb"']);
       expect(radio.state).toMatchObject({ hz: 7_074_000, mode: 'data-usb' });
@@ -478,23 +523,20 @@ describe('setting a Yaesu’s dial', () => {
     expect(sim.frequency).toBe(7_074_000);
   });
 
-  it('leaves an FT-891 alone after ?; for its CAT TOT, in which it drops commands, then sets again', async () => {
-    const { timers, sim, port, radio } = setup('ft891');
-    sim.set_menu('0507', '2');
-    void radio.identify();
-    await timers.advance(50);
-    radio.start();
-    await timers.advance(600);
-    expect(radio.state.settings.cat_tot).toBe(2);
-    port.deafMs = 1000;
-    port.refuseSets = 1;
-    const done = radio.tune(7_074_000);
-    await timers.advance(2500);
-    expect(await done).toMatchObject({ ok: true });
-    expect([sim.frequency, sim.mode]).toEqual([7_074_000, '"data-usb"']);
-    const at = port.sent('FA007074000;')[0].at;
-    expect(port.written.filter((w) => w.at > at && w.at < at + 1000)).toEqual([]);
-    expect(port.sent('FA007074000;')).toHaveLength(3);
+  it('leaves the radio alone after ?; for its CAT TOT, in which it may drop commands, then sets again', async () => {
+    for (const model of MODELS) {
+      const { timers, sim, port, radio } = await started(model, 2);
+      expect(radio.state.settings.cat_tot).toBe(2);
+      port.deafMs = 1000;
+      port.refuseSets = 1;
+      const done = radio.tune(7_074_000);
+      await timers.advance(2500);
+      expect([model, await done]).toMatchObject([model, { ok: true }]);
+      expect([sim.frequency, sim.mode]).toEqual([7_074_000, '"data-usb"']);
+      const at = port.sent('FA007074000;')[0].at;
+      expect(port.written.filter((w) => w.at > at && w.at < at + 1000)).toEqual([]);
+      expect(port.sent('FA007074000;')).toHaveLength(3);
+    }
   });
 
   it('drops the sets of a dial that a later one replaced', async () => {
@@ -509,6 +551,77 @@ describe('setting a Yaesu’s dial', () => {
     expect(await second).toMatchObject({ ok: true });
     expect(port.sent('FA007074000;')).toHaveLength(1);
     expect(sim.frequency).toBe(21_074_000);
+  });
+
+  it('drops a retry still waiting in the queue when a later dial replaces it', async () => {
+    const { timers, sim, port, radio } = await started();
+    // Refused after 15 ms: the retry comes due 100 ms later, and waits for the drain's end.
+    port.refuseSets = 1;
+    const first = radio.tune(7_074_000);
+    await timers.advance(200);
+    const second = radio.tune(21_074_000);
+    await timers.advance(1500);
+    expect(await first).toEqual({ ok: false, why: 'busy' });
+    expect(await second).toMatchObject({ ok: true });
+    expect(port.sent('FA007074000;')).toHaveLength(1);
+    expect(sim.frequency).toBe(21_074_000);
+  });
+
+  it('waits for its own read after a set, whatever the radio reports by itself before it', async () => {
+    const { timers, sim, port, radio } = await started();
+    sim.set_auto_info(true);
+    const from = port.written.length;
+    const done = radio.request({ type: 'set_frequency', hz: 7_074_000 });
+    await timers.advance(5);
+    // The operator turned the dial a moment before the set.
+    port.send(bytes('FA014075000;'));
+    await timers.advance(200);
+    expect(await done).toEqual({ ok: true, event: { type: 'frequency', hz: 7_074_000, transceive: false } });
+    expect(port.texts.slice(from, from + 2)).toEqual(['FA007074000;', 'FA;']);
+  });
+
+  it('asks for transmit or receive again before the filter, and leaves it alone unless the radio receives', async () => {
+    for (const answer of ['TX2;', '']) {
+      const { timers, sim, port, radio } = await started();
+      const done = radio.tune(7_074_000);
+      // The dial's last set has gone out, with its read to come.
+      while (port.sets.length < 3) await timers.advance(1);
+      if (answer) sim.press_ptt(true);
+      else port.next.set('TX;', ['']);
+      await timers.advance(200);
+      expect(await done).toMatchObject({ ok: true });
+      await timers.advance(2 * REPLY_MS);
+      expect([answer, port.sets]).toEqual([answer, ['FA007074000;', 'MD0C;', 'FA007074000;']]);
+      expect(sim.sets_while_transmitting).toBe(0);
+    }
+  });
+
+  it('sets a later dial at once, with no reads for the one it replaced', async () => {
+    const { timers, port, radio } = await started();
+    const first = radio.tune(7_074_000);
+    await timers.advance(20);
+    expect(port.sets).toEqual(['FA007074000;']);
+    const from = port.written.length;
+    const second = radio.tune(21_074_000);
+    await timers.advance(1500);
+    expect(await first).toEqual({ ok: false, why: 'busy' });
+    expect(await second).toMatchObject({ ok: true });
+    const next = port.texts.slice(from);
+    expect(next.slice(0, next.indexOf('FA021074000;'))).toEqual(['FA;', 'TX;']);
+  });
+
+  it('stops setting the dial once the radio reports that it transmits', async () => {
+    const { timers, sim, port, radio } = await started();
+    sim.set_auto_info(true);
+    const done = radio.tune(7_074_000);
+    await timers.advance(20);
+    expect(port.sets).toEqual(['FA007074000;']);
+    // The operator presses the microphone's PTT.
+    port.send(sim.press_ptt(true));
+    await timers.advance(1500);
+    expect(await done).toEqual({ ok: false, why: 'busy' });
+    expect(port.sets).toEqual(['FA007074000;']);
+    expect(sim.sets_while_transmitting).toBe(0);
   });
 
   it('sends nothing for a band the FT-891 does not have: 2m', async () => {
@@ -642,6 +755,103 @@ describe('keying a Yaesu', () => {
     expect(sim.transmit).toBe(false);
     expect(radio.state.unkeyFailed).toBe(false);
     expect(sim.sets_while_transmitting).toBe(0);
+  });
+
+  it('takes no answer to a read sent before TX0 as confirming it', async () => {
+    const { timers, sim, port, radio } = await started();
+    port.slowKey = 1;
+    radio.key(15_000);
+    // TX1's own read has gone out, and says receive: the radio is still switching over. Halt, and
+    // the radio misses TX0.
+    await timers.advance(35);
+    expect(port.texts.at(-1)).toBe('TX;');
+    port.ignoreOff = true;
+    radio.unkeyAll();
+    let confirmed: boolean | null = null;
+    void radio.unkeyed().then((v) => (confirmed = v));
+    await timers.advance(20);
+    expect(sim.transmit).toBe(true);
+    expect([radio.holdsPtt, confirmed]).toEqual([true, null]);
+    port.ignoreOff = false;
+    await timers.advance(3 * POLL_MS);
+    expect(sim.transmit).toBe(false);
+    expect(radio.holdsPtt).toBe(false);
+  });
+
+  it('nor to TX1’s own read, which a Halt just after PTT on sends ahead of TX0', async () => {
+    const { timers, sim, port, radio } = await started();
+    port.slowKey = 1;
+    port.ignoreOff = true;
+    radio.key(15_000);
+    await timers.advance(10);
+    expect(port.texts.at(-1)).toBe('TX1;');
+    const from = port.written.length;
+    radio.unkeyAll();
+    await timers.advance(20);
+    expect(port.texts.slice(from)).toEqual(['TX;', 'TX0;']);
+    expect([sim.transmit, radio.holdsPtt]).toEqual([true, true]);
+    await timers.advance(UNKEY_TRIES * UNKEY_ACK_MS + REPLY_MS + OFF_CONFIRM_MS);
+    expect([sim.transmit, radio.holdsPtt, radio.state.unkeyFailed]).toEqual([true, true, true]);
+  });
+
+  it('refuses PTT on within 400 ms of a ?;, whatever the radio’s CAT TOT, and sends TX0 then', async () => {
+    for (const model of MODELS) {
+      for (const [code, deafMs] of CAT_TOT_MS.entries()) {
+        const { timers, port, radio } = await started(model, code);
+        port.deafMs = deafMs;
+        port.next.set('TX1;', ['?;']);
+        const t0 = timers.t;
+        const k = radio.key(15_000);
+        let answer: string | null = null;
+        void k.result.then((r) => (answer = r));
+        await timers.advance(PTT_TIMEOUT_MS);
+        expect([model, deafMs, answer, k.held]).toEqual([model, deafMs, 'ng', false]);
+        expect([model, deafMs, port.sent('TX0;')[0]?.at - t0 <= PTT_TIMEOUT_MS]).toEqual([model, deafMs, true]);
+      }
+    }
+  });
+
+  it('gives up a PTT on that CAT TOT holds back for 400 ms, and never sends it late', async () => {
+    for (const [model, code] of MODELS.flatMap((m) => [[m, 2] as const, [m, 3] as const])) {
+      const { timers, port, radio } = await started(model, code);
+      port.deafMs = CAT_TOT_MS[code];
+      port.refuseSets = 1;
+      void radio.request({ type: 'set_narrow', on: false });
+      await timers.advance(20);
+      const k = radio.key(15_000);
+      let answer: string | null = null;
+      void k.result.then((r) => (answer = r));
+      await timers.advance(PTT_TIMEOUT_MS);
+      expect([model, code, answer, k.held]).toEqual([model, code, 'timeout', false]);
+      await timers.advance(CAT_TOT_MS[code] + 2000);
+      expect(port.sent('TX1;')).toEqual([]);
+      expect(radio.holdsPtt).toBe(false);
+    }
+  });
+
+  it('sends TX0 again as soon as the radio listens after its CAT TOT, with no alarm', async () => {
+    for (const model of MODELS) {
+      const { timers, sim, port, radio } = await started(model, 2);
+      const k = radio.key(15_000);
+      await timers.advance(200);
+      expect(await k.result).toBe('ok');
+      port.deafMs = 1000;
+      // Interference garbles a read while the radio transmits, and the transmission ends just after.
+      port.next.set('TX;', ['?;']);
+      const reads = port.sent('TX;').length;
+      while (port.sent('TX;').length === reads) await timers.advance(10);
+      const refused = port.sent('TX;').at(-1)!.at;
+      await timers.advance(50);
+      expect(sim.transmit).toBe(true);
+      const alarms: boolean[] = [];
+      radio.onChange((s) => alarms.push(s.unkeyFailed));
+      k.release();
+      await timers.advance(refused + 1000 + UNKEY_ACK_MS - timers.t);
+      expect(sim.transmit).toBe(false);
+      await timers.advance(1000);
+      expect(radio.holdsPtt).toBe(false);
+      expect(alarms).not.toContain(true);
+    }
   });
 
   it('while keyed, a radio that says receive is a fault with TX0', async () => {

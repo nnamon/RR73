@@ -117,6 +117,15 @@ describe('the connection log', () => {
     );
   });
 
+  it('says nothing on starting about an attempt the operator ended, and gives it in the log', () => {
+    beginAttempt('ft991a', 'connect', { step: 'chooser' }, 0);
+    logStep({ step: 'reply' }, 1);
+    logFailure('disconnected');
+    expect(stoppedText(lastAttempt(), 'ft991a')).toBeNull();
+    expect(lastAttemptStopped('ft991a')).toBe(true);
+    expect(connectLogText(lastAttempt(), '0.29.0', 'x')).toContain('Failed: RR73 closed the port before an answer came');
+  });
+
   it('gives the log as text, one step a line in UTC', () => {
     const t0 = Date.UTC(2026, 9, 17, 13, 14, 30, 120);
     beginAttempt('ic705', 'connect', { step: 'chooser' }, t0);

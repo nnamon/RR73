@@ -251,6 +251,16 @@ describe('CatRadio with a KX2', () => {
     void sim;
   });
 
+  it('reads the K2 mode again every 5 s while Rig control is open, and opens no menu entry for it', async () => {
+    const { timers, sim, port, radio } = await started();
+    radio.watchSettings(true);
+    sim.set_k2_mode(1);
+    await timers.advance(10 * POLL_MS);
+    expect(radio.state.settings.k2).toBe(1);
+    // MIC BTN only on connecting: each read opens its entry on the radio's screen.
+    expect(port.sent('MN082')).toHaveLength(1);
+  });
+
   it('polls VFO A every 1 s and the mode, sub-mode and VOX every 5 s', async () => {
     const { timers, port } = await started();
     const before = { fa: port.sent('FA;').length, md: port.sent('MD;').length, vx: port.sent('VX;').length };

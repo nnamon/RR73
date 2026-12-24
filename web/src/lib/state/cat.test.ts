@@ -8,7 +8,7 @@ import type { CatWasm } from '../cat/protocol';
 import { lastAttempt } from '../cat/connect-log';
 import type { SerialApiLike, SerialOptionsLike, SerialPortLike, SerialSignalsLike } from '../cat/serial';
 import { TxScheduler, type TxAudio, type TxReport } from '../tx/scheduler';
-import { connectRadio, disconnectRadio, initCat, reconnectRadio, resetCat, setCatDeps, setBaud, setRadioDial, testKeying, OPEN_SETTLE_MS, PLUG_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
+import { connectRadio, disconnectRadio, initCat, reconnectRadio, resetCat, setCatDeps, setBaud, setRadioDial, testKeying, watchSettings, OPEN_SETTLE_MS, PLUG_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
 import { dialNow, onRadioNotice, rig, rigBadge, rigDialInUse, rigGate, tuneGate, txKeyer, txShiftHz } from './radio.svelte';
 import { configNow } from './qso.svelte';
 import { practice, txLevel } from './practice.svelte';
@@ -390,6 +390,16 @@ describe('connecting', () => {
     expect(chosen.ptt).toEqual([]);
   });
 
+  it('lets Tx through once the operator sets USB SEND to OFF, with Rig control open', async () => {
+    chosen.sim.set_setting('"usb_send"', 1);
+    await connect();
+    expect(rigGate()).toBe('Set USB SEND to OFF');
+    watchSettings();
+    chosen.sim.set_setting('"usb_send"', 0);
+    await run(5500);
+    expect(rigGate()).toBeNull();
+  });
+
   it('keying by CAT, refuses Tx until USB SEND has read OFF', async () => {
     await initCat();
     const done = connectRadio();
@@ -428,6 +438,24 @@ describe('connecting', () => {
     chosen.sim.receive(key);
     void updateSettings({ cat: { ...settings.cat, keyPtt: false, leftKeyed: true } });
     chosen.log = [];
+    const again = connectRadio();
+    await run(OPEN_SETTLE_MS + 400);
+    await again;
+    expect(chosen.ptt).toEqual(['00']);
+    expect(chosen.sim.transmit).toBe(false);
+    expect(settings.cat.leftKeyed).toBe(false);
+  });
+
+  it('a radio left keyed still gets PTT off after a link on which it never answered', async () => {
+    chosen.sim.receive(wasm.cat_encode('{"type":"set_transmit","on":true}', 0xa4));
+    void updateSettings({ cat: { ...settings.cat, keyPtt: false, leftKeyed: true } });
+    chosen.silent = true;
+    await connect();
+    await run(5000);
+    expect(rig.status).toBe('silent');
+    await setBaud(9600);
+    expect(chosen.log.at(-1)).toBe('close');
+    chosen.silent = false;
     const again = connectRadio();
     await run(OPEN_SETTLE_MS + 400);
     await again;
@@ -677,7 +705,7 @@ describe('Operate’s radio badge', () => {
     expect(rigBadge()?.text).toBe('No reply');
     chosen.silent = false;
     await run(1500);
-    expect(rigBadge()).toEqual({ text: 'Connecting', tone: 'warn', label: 'IC-705 connected, reading its mode. Open Rig control' });
+    expect(rigBadge()).toEqual({ text: 'Connecting', tone: 'warn', label: 'IC-705 connected, reading its dial and mode. Open Rig control' });
     await run(5000);
     expect(rigBadge()).toEqual({ text: 'USB', tone: 'warn', label: 'IC-705 connected, in USB. Open Rig control' });
   });

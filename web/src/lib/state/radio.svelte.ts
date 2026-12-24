@@ -6,7 +6,7 @@
  */
 
 import type { CatFilter, CatMode, DataSub, SettingId } from '../cat/protocol';
-import { RADIOS, yaesuId, type RadioTraits } from '../cat/radios';
+import { NOT_READ, RADIOS, YAESU_ID, yaesuId, type RadioTraits } from '../cat/radios';
 import { FILTER_MIN_HZ, readFilterHz } from '../cat/yaesu';
 import { bandOfHz } from '../log/bandplan';
 import { STATUS } from '../qso/status';
@@ -27,7 +27,7 @@ import { settings } from './settings.svelte';
 export type RigStatus = 'off' | 'choosing' | 'connecting' | 'connected' | 'silent' | 'failed' | 'lost';
 
 /** Why rig control is not connected, for the Rig control screen. */
-export type RigError = 'refused' | 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'lost' | 'no-reply' | 'other-radio';
+export type RigError = 'refused' | 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'lost' | 'no-reply' | 'other-radio' | 'other-model';
 
 /** The last dial RR73 set on the radio, and how it went. */
 export interface RigTuning {
@@ -92,9 +92,26 @@ export function modeText(mode: CatMode | null, data: boolean | null, sub: DataSu
   return mode.toUpperCase().replace('-REV', ' REV') + (data ? '-D' : '');
 }
 
+/**
+ * The mode the radio is in. An FT-891 is in DATA on either of the 2 codes it answers with, and its
+ * menu item DATA BFO sets the sideband of both (891 CAT p. 11): `data` until that item is read.
+ */
+function rigMode(): CatMode | null {
+  const bfo = rig.menu.data_bfo;
+  if (settings.cat.radio !== 'ft891' || (rig.mode !== 'data-usb' && rig.mode !== 'data-lsb')) return rig.mode;
+  // Another model's menu is not read, and a refused read says nothing.
+  if (rig.menu.product !== YAESU_ID.ft891 || bfo === NOT_READ) return rig.mode;
+  return bfo === undefined ? 'data' : bfo === 0 ? 'data-usb' : 'data-lsb';
+}
+
+/** True with an FT-891 in DATA on the lower sideband, which only its menu changes (lib/cat/yaesu.ts, DATA_BFO_FIX). */
+export function dataBfoLower(): boolean {
+  return rigMode() === 'data-lsb' && rig.menu.data_bfo === 1;
+}
+
 /** The connected radio's mode, as modeText gives it. */
 export function rigModeText(): string {
-  return modeText(rig.mode, rig.data, rig.sub);
+  return modeText(rigMode(), rig.data, rig.sub);
 }
 
 /**
@@ -102,15 +119,16 @@ export function rigModeText(): string {
  * DATA-USB on a Yaesu), false when it reads another mode, null before it has read enough to say.
  */
 export function rigInDataMode(): boolean | null {
-  if (rig.mode === null) return null;
+  const mode = rigMode();
+  if (mode === null) return null;
   switch (settings.cat.radio) {
     case 'ic705':
-      return rig.data === null ? null : rig.mode === 'usb' && rig.data;
+      return rig.data === null ? null : mode === 'usb' && rig.data;
     case 'kx2':
-      if (rig.mode !== 'data') return false;
+      if (mode !== 'data') return false;
       return rig.sub === null ? null : rig.sub === 'data_a';
     default:
-      return rig.mode === 'data-usb';
+      return mode === 'data' ? null : mode === 'data-usb';
   }
 }
 
@@ -199,8 +217,8 @@ export interface RigBadge {
  * PTT from RR73, the mode it is in ("USB", "AFSK A") outside the data mode RR73 sets (USB-D, DATA
  * A, DATA-USB), a receive filter that cuts most of the FT8 range ("FIL2" on the IC-705, "500 Hz" on
  * a Yaesu), "Off band" while its dial is on another band than RR73's, and "Connecting" until its
- * mode is read. Red while the link is down or PTT off went unconfirmed. The label for screen readers
- * says the whole.
+ * dial and mode are read. Red while the link is down or PTT off went unconfirmed. The label for
+ * screen readers says the whole.
  */
 export function rigBadge(): RigBadge | null {
   if (!settings.cat.enabled || (!settings.cat.connect && rig.status === 'off')) return null;
@@ -220,8 +238,8 @@ export function rigBadge(): RigBadge | null {
       const filterHz = yaesuId(settings.cat.radio) && data === true ? readFilterHz(rig) : null;
       if (filterHz !== null && filterHz < FILTER_MIN_HZ) return { text: `${filterHz} Hz`, tone: 'warn', label: `${name} connected, on a ${filterHz} Hz filter. ${open}` };
       if (rig.hz !== null && band !== settings.band) return { text: 'Off band', tone: 'warn', label: `${name} connected, ${band === null ? 'outside the bands' : `on ${band}`}. ${open}` };
-      // Green only once the mode is read: after a spell without answers it is read again within 5 s.
-      if (data === null) return { text: 'Connecting', tone: 'warn', label: `${name} connected, reading its mode. ${open}` };
+      // Green only once both are read: after a spell without answers the mode is read again within 5 s.
+      if (data === null || rig.hz === null) return { text: 'Connecting', tone: 'warn', label: `${name} connected, reading its dial and mode. ${open}` };
       return { text: 'Connected', tone: 'ok', label: `${name} connected. ${open}` };
     }
     case 'connecting':

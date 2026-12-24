@@ -1,8 +1,9 @@
 // Rig control with the Yaesu FT-991A and FT-891 end to end in Chromium (docs/design/cat.md, Yaesu
 // FT-991A and FT-891), with navigator.serial replaced by a fake radio with an Enhanced and a Standard
 // COM port (fake-yaesu.ts): choosing the radio, connecting with RTS high, the dial and the radio
-// settings read, a band change setting VFO-A, DATA-USB and the filter, the wrong port, the wrong baud
-// rate, opening again after a reload, and Test keying.
+// settings read and read again, a band change setting VFO-A, DATA-USB and the filter, the wrong port,
+// the wrong model, the wrong baud rate, an FT-891's sideband, opening again after a reload, and Test
+// keying.
 import { expect, test, type Page } from '@playwright/test';
 import { rigOn } from './fake-ic705';
 import { connectYaesu, installFakeYaesu, yaesuLog, yaesuPtt } from './fake-yaesu';
@@ -19,8 +20,12 @@ test('connects an FT-991A, reads its dial and settings, and a band change sets V
   await expect(page.getByTestId('rig-baud')).toHaveText('Baud rate must match the FT-991A’s menu 031 CAT RATE, which is 4800 by default.');
   await expect(page.getByRole('switch', { name: /^Keep Tx audio centred/ })).toHaveCount(0);
   await expect(page.getByTestId('rig-help')).toHaveText('Plug in the FT-991A by USB, tap Connect radio, then choose its Enhanced COM port.');
+  await expect(page.getByTestId('rig-other-port')).toHaveText(
+    'With menu 071 DATA PTT SELECT or 108 SSB PTT SELECT at RTS, the FT-991A transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.',
+  );
   await page.getByRole('button', { name: 'Connect radio' }).click();
   await expect(page.getByTestId('rig-status')).toHaveText('Connected');
+  await expect(page.getByTestId('rig-other-port')).toHaveCount(0);
   await expect(page.getByTestId('rig-dial')).toHaveText('14.076 MHz USB');
   expect(await page.evaluate(() => window.__yaesu.open)).toEqual({ port: 'enhanced', dtr: false, rts: true, baud: 4800, stopBits: 2 });
   expect((await yaesuLog(page))[0].text).toBe('ID;');
@@ -40,6 +45,10 @@ test('connects an FT-991A, reads its dial and settings, and a band change sets V
   await expect(setting(page, 'Clarifier')).toContainText('RX, −150 Hz', { timeout: 7000 });
   await expect(advice(page, 'clarifier')).toHaveText('The clarifier is on: the FT-991A receives 150 Hz below the dial it transmits on, so replies land 150 Hz from the station they answer. Press CLAR to turn it off.');
   await page.evaluate(() => Object.assign(window.__yaesu, { rxClar: false, clarHz: 0 }));
+  // The operator sets the menu item: its row follows, and the advice goes.
+  await page.evaluate(() => (window.__yaesu.menu['072'] = '1'));
+  await expect(setting(page, 'DATA PORT SELECT')).toContainText('USB', { timeout: 7000 });
+  await expect(advice(page, 'RTTY/DATA jack')).toHaveCount(0);
 
   await page.evaluate(() => (location.hash = '#/'));
   const band = page.getByRole('button', { name: /^Change band/ });
@@ -96,6 +105,17 @@ test('the Standard COM port gets no more than ID; and closes, and Connect radio 
   expect(await page.evaluate(() => window.__yaesu.granted)).toEqual(['enhanced']);
 });
 
+test('an FT-891 with the FT-991A chosen gets no more than ID;, says which radio it is, and connects once chosen', async ({ page }) => {
+  await installFakeYaesu(page, { model: 'ft891' });
+  await page.goto('./');
+  await connectYaesu(page, 'Yaesu FT-991A', 'Not connected');
+  await expect(page.getByTestId('rig-help')).toHaveText('This radio is an FT-891. Choose it above, then tap Connect radio.');
+  expect((await yaesuLog(page)).map((w) => w.text)).toEqual(['ID;']);
+  expect(await page.evaluate(() => window.__yaesu.open)).toBeNull();
+  await connectYaesu(page, 'Yaesu FT-891');
+  await expect(setting(page, 'Model')).toContainText('FT-891');
+});
+
 test('an FT-891 at another baud rate says so, connects at the right one, and shows what DATA mode needs', async ({ page }) => {
   await installFakeYaesu(page, { model: 'ft891', catRate: 38400 });
   await page.goto('./');
@@ -112,13 +132,22 @@ test('an FT-891 at another baud rate says so, connects at the right one, and sho
   await page.getByRole('button', { name: /^Change band/ }).click();
   await page.getByRole('dialog', { name: 'Change band' }).getByText('40m', { exact: true }).click();
   await expect.poll(() => page.evaluate(() => [window.__yaesu.hz, window.__yaesu.mode, window.__yaesu.width, window.__yaesu.widthOn])).toEqual([7_074_000, 'C', 17, true]);
+  // DATA is on the lower sideband until the menu item changes: no band change does that.
+  await page.getByRole('button', { name: /^Change band/ }).click();
+  const line = page.getByTestId('radio-line');
+  await expect(line).toHaveText('The FT-891 is on 7.074 MHz DATA-LSB. Set its menu 08-12 DATA BFO to USB.');
+  await page.evaluate(() => (window.__yaesu.menu['0812'] = '0'));
+  await expect(line).toHaveText('The FT-891 is on 7.074 MHz DATA-USB.', { timeout: 7000 });
 });
 
 test('Test keying keys an FT-891 with TX1 for 1 s and releases it with TX0, with Key the radio with CAT off', async ({ page }) => {
   await installFakeYaesu(page, { model: 'ft891' });
   await page.goto('./');
-  // DATA-USB, as the band sheet sets it.
-  await page.evaluate(() => (window.__yaesu.mode = 'C'));
+  // DATA, as the band sheet sets it, on the upper sideband.
+  await page.evaluate(() => {
+    window.__yaesu.mode = 'C';
+    window.__yaesu.menu['0812'] = '0';
+  });
   await connectYaesu(page, 'Yaesu FT-891');
   await expect(page.getByRole('switch', { name: /^Key the radio with CAT/ })).not.toBeChecked();
   await page.getByRole('button', { name: 'Test keying' }).click();

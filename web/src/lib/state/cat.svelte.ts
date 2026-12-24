@@ -8,15 +8,15 @@
  *
  * Connecting lowers the port's DTR and RTS lines (lib/cat/serial.ts), waits OPEN_SETTLE_MS and
  * drops what arrived meanwhile, then reads the radio. On a Yaesu's port RTS goes high, as the radio
- * answers only then, and the port closes again unless the radio says who it is before anything else
- * goes out. Connecting sends no PTT and changes no setting, with
- * one exception: a radio that reports transmitting gets PTT off when RR73 may have left it keyed
- * (this page lost the port, or the stored leftKeyed flag says an earlier page went while keyed) or
- * Key the radio with CAT is on. A KX2's port opens by itself only after MIC BTN last read OFF, and
- * no port opens by itself after an attempt on the radio that never connected: the browser may have
- * closed in it (lib/cat/connect-log.ts). RR73 opens only the port the operator chose: Connect
- * radio takes back the browser's permission for the other ports (portsToForget), and on opening the
- * app RR73 opens the allowed port only when exactly one of the chosen kind is there.
+ * answers only then, and nothing but the question who it is goes out before the answer. The port
+ * closes again without one, and when the other model gives it. Connecting sends no PTT and changes
+ * no setting, with one exception: a radio that reports transmitting gets PTT off when RR73 may have
+ * left it keyed (this page lost the port, or the stored leftKeyed flag says an earlier page went
+ * while keyed) or Key the radio with CAT is on. A KX2's port opens by itself only after MIC BTN
+ * last read OFF, and no port opens by itself after an attempt on the radio that never connected:
+ * the browser may have closed in it (lib/cat/connect-log.ts). RR73 opens only the port the operator
+ * chose: Connect radio takes back the browser's permission for the other ports (portsToForget), and
+ * on opening the app RR73 opens the allowed port only when exactly one of the chosen kind is there.
  *
  * Safety: Halt (and with it the page hiding or closing, audio stopping and the output changing,
  * lib/state/station.svelte.ts) sends PTT off while Key the radio with CAT is on or RR73 holds PTT.
@@ -31,7 +31,8 @@ import { isDesktop } from '../app/desktop';
 import { desktopSerialApi } from './desktop-serial.svelte';
 import { beginAttempt, lastAttempt, lastAttemptStopped, logFailure, logStep, resetConnectLog, restoreAttempt, stoppedText, type ConnectVia } from '../cat/connect-log';
 import { kx2Codec, loadCatWasm, wasmCodec, yaesuCodec, type CatCodec, type CatWasm } from '../cat/protocol';
-import { RADIOS, yaesuId, type CatRadioId } from '../cat/radios';
+import { RADIOS, yaesuId, yaesuOfId, type CatRadioId } from '../cat/radios';
+import { DATA_BFO_FIX } from '../cat/yaesu';
 import { utcTime } from '../clock/format';
 import type { Mode } from '../clock/slots';
 import { bandOfHz } from '../log/bandplan';
@@ -41,7 +42,7 @@ import { PTT_TIMEOUT_MS, pause } from '../tx/keyer';
 import { practice } from './practice.svelte';
 import { settings, updateSettings, type CatSettings } from './settings.svelte';
 import { halt, onHalt } from './station.svelte';
-import { plannedDialHz, provideKeyer, radioName, radioNotice, radioTraits, resetRig, rig, rigConnected, rigInDataMode, rigModeText, usbSendOn } from './radio.svelte';
+import { dataBfoLower, plannedDialHz, provideKeyer, radioName, radioNotice, radioTraits, resetRig, rig, rigConnected, rigInDataMode, rigModeText, usbSendOn } from './radio.svelte';
 import { utcNow } from '../clock/utc';
 
 /** Test keying holds PTT on this long, ms. */
@@ -72,8 +73,12 @@ let current: Link | null = null;
 let picked: SerialPortLike | null = null;
 /** Bumped by every port that appears, so one settle counts them all. */
 let plugGen = 0;
-/** A lost link still letting its port go: the port opens again only after. */
-let releasing: Promise<void> | null = null;
+/** A lost link, or an attempt ended while its port opened, still letting the port go: it opens again only after. */
+let releasing: Promise<unknown> | null = null;
+/** Bumped by every attempt, and by closeCurrent, which so ends an attempt that has no link yet. */
+let openGen = 0;
+/** The attempt in progress, until it has connected or ended. */
+let opening: Promise<boolean> | null = null;
 /** This page lost the port while RR73 may have held PTT on. */
 let recover = false;
 /** This page lost the port while a shifted transmission had the radio on its Tx dial. */
@@ -89,6 +94,8 @@ let tuneGen = 0;
 let lastMayBeKeyed = false;
 /** The menu settings last copied to `rig`: $state proxies cannot be compared with the radio's object. */
 let menuSeen: RadioState['settings'] | null = null;
+/** Rig control is open (watchSettings). */
+let watching = false;
 
 /** True where the browser has Web Serial, and in the desktop app: the rig control settings show only there. */
 export function catSupported(): boolean {
@@ -152,7 +159,7 @@ function setLeftKeyed(v: boolean) {
   if (settings.cat.leftKeyed !== v) void updateSettings({ cat: { ...settings.cat, leftKeyed: v } });
 }
 
-function fail(error: 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'no-reply' | 'other-radio') {
+function fail(error: 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'no-reply' | 'other-radio' | 'other-model') {
   rig.status = 'failed';
   rig.error = error;
   logFailure(error);
@@ -189,7 +196,27 @@ function codecFor(radio: CatRadioId, wasm: CatWasm): CatCodec {
   }
 }
 
-async function open(port: SerialPortLike): Promise<boolean> {
+/** Opens the port and connects to the radio on it. False when that fails, or when closeCurrent ends it first. */
+function open(port: SerialPortLike): Promise<boolean> {
+  const p = attempt(port, ++openGen).finally(() => {
+    if (opening === p) opening = null;
+  });
+  opening = p;
+  return p;
+}
+
+/**
+ * True once closeCurrent has ended the attempt `gen`, as when the operator disconnects while the port
+ * opens. The port then closes, and Disconnect radio forgets it.
+ */
+async function ended(gen: number, port: SerialPortLike, link: SerialLink | null): Promise<boolean> {
+  if (gen === openGen) return false;
+  await link?.close();
+  if (!settings.cat.connect) await forget(port);
+  return true;
+}
+
+async function attempt(port: SerialPortLike, gen: number): Promise<boolean> {
   rig.status = 'connecting';
   rig.error = null;
   rig.noiseOnly = false;
@@ -198,6 +225,7 @@ async function open(port: SerialPortLike): Promise<boolean> {
   releasing = null;
   if (before) await before;
   const wasm = await deps.wasm();
+  if (await ended(gen, port, null)) return false;
   if (!wasm) {
     fail('no-wasm');
     return false;
@@ -212,6 +240,7 @@ async function open(port: SerialPortLike): Promise<boolean> {
   const link = new SerialLink(port, options, { keepOpenWithoutLines: !digirig, ...(yaesu ? { lines: LINES_RTS_HIGH } : {}), steps: { signals: () => logStep({ step: 'signals' }) } });
   logStep({ step: 'open', options });
   const err = await link.open();
+  if (await ended(gen, port, link)) return false;
   if (err) {
     fail(err);
     return false;
@@ -219,11 +248,13 @@ async function open(port: SerialPortLike): Promise<boolean> {
   // Bytes the radio sent before RR73 listened, such as transceive frames, are dropped: nothing
   // listens to the link during the wait.
   await pause(OPEN_SETTLE_MS);
+  if (await ended(gen, port, link)) return false;
   if (link.state !== 'open') {
     lostOpening();
     return false;
   }
   const radio = new CatRadio({ codec: codecFor(id, wasm), traits: RADIOS[id], transport: link, timers: deps.timers });
+  radio.watchSettings(watching);
   const me: Link = { port, link, radio };
   current = me;
   lastBand = undefined;
@@ -240,25 +271,30 @@ async function open(port: SerialPortLike): Promise<boolean> {
       current = null;
       radio.close();
       await link.close();
+      if (await ended(gen, port, link)) return false;
       fail('signals');
       return false;
     }
     rig.linesHigh = true;
   }
   // Nothing answers on a Yaesu's other port, where RTS may key the radio: the port closes after the
-  // last unanswered try.
+  // last unanswered try. It closes too when the other of the 2 models answers, whose split, filter
+  // and menu commands differ.
   if (yaesu) {
     logStep({ step: 'reply' });
     const who = await radio.identify();
     if (current !== me) return false;
-    if (who !== 'yes') {
+    const model = yaesuOfId(radio.state.settings.product);
+    const otherModel = model !== null && model !== id;
+    if (who !== 'yes' || otherModel) {
       current = null;
       rig.noiseOnly = radio.state.noiseOnly;
       const gone = link.state !== 'open';
       radio.close();
       await link.close();
+      if (await ended(gen, port, link)) return false;
       if (gone) lostOpening();
-      else fail(who === 'other' ? 'other-radio' : 'no-reply');
+      else fail(otherModel ? 'other-model' : who === 'other' ? 'other-radio' : 'no-reply');
       return false;
     }
   }
@@ -338,9 +374,19 @@ function beginOn(port: SerialPortLike, via: ConnectVia) {
   beginAttempt(settings.cat.radio, via, { step: 'port', usbVendorId: i.usbVendorId ?? null, usbProductId: i.usbProductId ?? null });
 }
 
-/** Reads the KX2's MIC BTN again, as when Rig control opens: the operator may have changed it at the radio. */
-export function rereadMicBtn() {
+/**
+ * Rig control opened: until the function returned runs, the radio's settings are read again every
+ * 5 s, so a change the operator makes at the radio shows. The KX2's MIC BTN is read again once, as
+ * reading it opens the radio's menu.
+ */
+export function watchSettings(): () => void {
+  watching = true;
+  current?.radio.watchSettings(true);
   if (settings.cat.radio === 'kx2' && rigConnected()) current?.radio.rereadSetting('mic_btn');
+  return () => {
+    watching = false;
+    current?.radio.watchSettings(false);
+  };
 }
 
 /** The port went away: Tx goes off as when audio stops, and the status line says so. */
@@ -366,11 +412,14 @@ function lost(me: Link) {
  * Closes the link without forgetting the port. When RR73 may hold PTT, Halt goes first (the
  * transmission stops, Tx goes off and PTT off goes out), and the port closes once a read confirms
  * receive or the confirmation fails, and after a shifted transmission once the receive dial is
- * back or setting it failed. Resolves false when PTT off went unconfirmed.
+ * back or setting it failed. An attempt whose port is still opening closes it once it is open, and
+ * the next attempt waits for that. Resolves false when PTT off went unconfirmed.
  */
 async function closeCurrent(): Promise<boolean> {
   const c = current;
   current = null;
+  openGen++;
+  if (!c && opening) releasing = opening;
   provideKeyer(null);
   if (!c) return true;
   let confirmed = true;
@@ -384,8 +433,9 @@ async function closeCurrent(): Promise<boolean> {
     halt();
     await c.radio.dialRestored();
   }
-  // The link no longer mirrors: its confirmation, or the lack of one, is kept here.
-  setLeftKeyed(!confirmed);
+  // The link no longer mirrors: its confirmation, or the lack of one, is kept here. A link on which
+  // no read said receive leaves the mark of the link before it for the next.
+  if (!confirmed || c.radio.state.transmitting === false) setLeftKeyed(!confirmed);
   c.radio.close();
   await c.link.close();
   return confirmed;
@@ -407,6 +457,18 @@ async function reconnect(api: SerialApiLike, via: ConnectVia) {
     beginOn(port, via);
     await open(port);
   } else fail(ports.length ? 'choose' : 'gone');
+}
+
+/**
+ * Takes back the browser's permission for a port. Where the browser cannot, the port stays allowed:
+ * Connect radio still asks, and with several of a kind allowed RR73 opens none by itself.
+ */
+async function forget(port: SerialPortLike) {
+  try {
+    await port.forget?.();
+  } catch {
+    // It stays allowed.
+  }
 }
 
 /** True for ports with the same USB IDs. */
@@ -456,13 +518,7 @@ export async function connectRadio(): Promise<void> {
   picked = chosen.port;
   const others = portsToForget(chosen.port, await allowedBefore, await grantedPorts(api));
   if (others.length) logStep({ step: 'forget', ports: others.length });
-  for (const p of others) {
-    try {
-      await p.forget?.();
-    } catch {
-      // A port the browser cannot forget stays allowed; RR73 then opens none by itself.
-    }
-  }
+  for (const p of others) await forget(p);
   void updateSettings({ cat: { ...settings.cat, connect: true, usbVendorId: info.usbVendorId ?? null, usbProductId: info.usbProductId ?? null } });
   await open(chosen.port);
 }
@@ -486,12 +542,9 @@ export async function disconnectRadio(): Promise<void> {
   const port = current?.port ?? null;
   picked = null;
   void updateSettings({ cat: { ...settings.cat, connect: false } });
+  logFailure('disconnected');
   const confirmed = await closeCurrent();
-  try {
-    await port?.forget?.();
-  } catch {
-    // The browser keeps the permission; Connect radio still asks again.
-  }
+  if (port) await forget(port);
   resetRig();
   // The radio may still transmit: Rig control keeps saying so, and the next connection reads it and
   // sends PTT off if it does.
@@ -509,6 +562,7 @@ export async function setRigEnabled(on: boolean): Promise<void> {
   await updateSettings({ cat: { ...settings.cat, enabled: on } });
   if (!on) {
     testGen++;
+    logFailure('disconnected');
     const confirmed = await closeCurrent();
     resetRig();
     recover = !confirmed;
@@ -652,7 +706,7 @@ export async function testKeying(): Promise<void> {
   // TX keys the KX2 and the Yaesus in any mode: on the KX2 in CW, TQ1 may mean armed only
   // (Programmer's Reference p. 27).
   else if (settings.cat.radio !== 'ic705' && rigInDataMode() === false)
-    done(false, `Keyed and released at ${utcTime(utcNow())} UTC, in ${rigModeText()}. The ${radioName()} was not in ${radioTraits().dataModeName}: choose a band to set it.`);
+    done(false, `Keyed and released at ${utcTime(utcNow())} UTC, in ${rigModeText()}. ${dataBfoLower() ? DATA_BFO_FIX : `The ${radioName()} was not in ${radioTraits().dataModeName}: choose a band to set it.`}`);
   else done(true, `Keyed and released at ${utcTime(utcNow())} UTC.`);
 }
 
@@ -689,6 +743,8 @@ export async function setBaud(baud: number): Promise<void> {
 async function reopenAtNewRate() {
   const c = current;
   if (!c) return;
+  // The radio may not have answered at the old rate yet.
+  logFailure('disconnected');
   recover = !(await closeCurrent());
   if (mayOpenByItself()) {
     beginOn(c.port, 'auto');
@@ -744,12 +800,15 @@ export function resetCat() {
   plugGen++;
   resetConnectLog();
   releasing = null;
+  openGen++;
+  opening = null;
   recover = false;
   recoverShift = null;
   testGen++;
   lastBand = undefined;
   started = false;
   menuSeen = null;
+  watching = false;
   lastMayBeKeyed = false;
   tuneGen++;
   resetRig();
