@@ -150,6 +150,7 @@ add('rr-label2', [['rr-fill3', ...BG]], 'the search placeholder, segment counts'
 add('rr-label2', [['rr-fill', ...PLAIN]], 'the Next tag');
 
 add('rr-label3', GROUNDS, 'placeholders, SNR and frequency in decodes, step labels');
+add('rr-focus-text', [PLAIN], 'rows unrelated to the QSO under way');
 // On a tint, an older slot or a selected row the country takes the row's other text colours,
 // which lib/decode/highlight-contrast.test.ts and the selected decode above check.
 add('rr-label2', [PLAIN], 'the country on a CQ row');
@@ -244,15 +245,6 @@ describe('token contrast', () => {
     const [light, sun] = [lowest(pairs, 'light'), lowest(pairs, 'sun')];
     expect(sun.text).toBeGreaterThan(light.text);
     expect(sun.glyph).toBeGreaterThan(light.glyph);
-  });
-
-  it('keeps rows unrelated to the QSO under way at 7:1 in Sun', () => {
-    const dim = Number(SUN.get('rr-focus-dim'));
-    const plain = colour('rr-plain', 'sun');
-    const text = colour('rr-label', 'sun');
-    expect(contrast(over([text[0], text[1], text[2], dim], plain), plain)).toBeGreaterThanOrEqual(7);
-    // Still dimmer than the rest of the list.
-    expect(dim).toBeLessThan(0.75);
   });
 
   it('sets only tokens of the light theme, and pins color-scheme to light, in Sun', () => {

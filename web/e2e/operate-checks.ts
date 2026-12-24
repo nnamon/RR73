@@ -93,14 +93,43 @@ export async function expectToYou(row: Locator) {
   expect(look.weight).toBe('800');
 }
 
-/** Our own rows and every slot bar at full contrast. */
+/** A token's colour as the browser computes it. */
+const colourOf = (page: Page, token: string) =>
+  page.evaluate((t) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${t})`;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, token);
+
+/** A row unrelated to the QSO: no tint, its text and numbers in one grey, its colour left in the bar. */
+export async function expectDim(row: Locator) {
+  await expect(row).toHaveClass(/\bdim\b/);
+  const grey = await colourOf(row.page(), '--rr-focus-text');
+  await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(row.locator('.c-msg')).toHaveCSS('color', grey);
+  await expect(row.locator('.c-num')).toHaveCSS('color', grey);
+  const bar = await row.evaluate((el) => ({ tinted: el.classList.contains('rr-hl'), colour: getComputedStyle(el, '::after').backgroundColor, opacity: getComputedStyle(el, '::after').opacity }));
+  if (bar.tinted) expect(bar.colour).not.toBe('rgba(0, 0, 0, 0)');
+  expect(bar.opacity).toBe('0.5');
+}
+
+/** A row that keeps its colours: the station being worked, messages to you, our own. */
+export async function expectClear(row: Locator) {
+  await expect(row).not.toHaveClass(/\bdim\b/);
+  await expect(row).toHaveCSS('opacity', '1');
+}
+
+/** Our own rows keep their colours, and no slot bar dims. */
 export async function expectOursClear(page: Page) {
-  const opacities = await page
+  const ours = await page
     .getByTestId('decode-list')
     .locator('.dr.out, li.slot-bar')
-    .evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
-  expect(opacities.length).toBeGreaterThan(0);
-  expect(new Set(opacities)).toEqual(new Set(['1']));
+    .evaluateAll((els) => els.map((el) => `${el.classList.contains('dim')} ${getComputedStyle(el).opacity}`));
+  expect(ours.length).toBeGreaterThan(0);
+  expect(new Set(ours)).toEqual(new Set(['false 1']));
 }
 
 /** No decode row dims: receiving, calling CQ with nobody answering, after a QSO and with Tx off. */

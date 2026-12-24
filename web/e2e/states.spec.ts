@@ -12,7 +12,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { smallTargets } from './layout-checks';
-import { SLOT, SLOT_A, SLOT_B, TARGET, d, expectNoneDim, expectOursClear, expectToYou, firstInSlot, inject, openOperate, phase, rowOf, rowsOnScreen, type D } from './operate-checks';
+import { SLOT, SLOT_A, SLOT_B, TARGET, d, expectClear, expectDim, expectNoneDim, expectOursClear, expectToYou, firstInSlot, inject, openOperate, phase, rowOf, rowsOnScreen, type D } from './operate-checks';
 
 const SHOTS = fileURLToPath(new URL('../test-results/screens/states', import.meta.url));
 
@@ -106,9 +106,8 @@ for (const theme of ['light', 'dark'] as const) {
     // the slot boundary on a loaded machine.
     const ours = await page.evaluate(() => Date.now() - (Date.now() % 15_000));
     // Calling VJ6X: the rest of the band dims; their CQ, the message to you and our rows stay clear.
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveClass(/\bdim\b/);
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
-    await expect(rowOf(page, 'CQ VJ6X OF78')).toHaveCSS('opacity', '1');
+    await expectDim(rowOf(page, 'CQ BH1LKO OM89'));
+    await expectClear(rowOf(page, 'CQ VJ6X OF78'));
     await expectToYou(rowOf(page, '9V1NE JA1KXM PM95'));
     await expectOursClear(page);
     await shot('5-calling');
@@ -130,16 +129,11 @@ for (const theme of ['light', 'dark'] as const) {
     // Their report leads its slot; the rest of the band dims; our Sent and Next rows stay clear.
     expect(await firstInSlot(page, ours + SLOT)).toBe('9V1NE VJ6X -12');
     await expectToYou(rowOf(page, '9V1NE VJ6X -12'));
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
-    await expect(rowOf(page, 'VJ6X 9V1NE OJ11')).toHaveCSS('opacity', '1');
-    await expect(page.getByTestId('next-row')).toHaveCSS('opacity', '1');
+    await expectDim(rowOf(page, 'CQ BH1LKO OM89'));
+    await expectClear(rowOf(page, 'VJ6X 9V1NE OJ11'));
+    await expectClear(page.getByTestId('next-row'));
     await expectOursClear(page);
     await shot('6-in-qso');
-    // Increase Contrast dims less.
-    await page.emulateMedia({ contrast: 'more' });
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.6');
-    await page.emulateMedia({ contrast: 'no-preference' });
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
     expect(counts['6-in-qso']).toBeGreaterThanOrEqual(TARGET[width].qso);
 
     // Run: End QSO from the menu, Run, then three callers; the ••• menu open.
@@ -147,7 +141,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('menuitem', { name: 'End QSO' }).click();
     // The QSO is over: nothing dims, and their report keeps its red edge.
     await expectNoneDim(page);
-    await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '1');
+    await expectClear(rowOf(page, 'CQ BH1LKO OM89'));
     await expectToYou(rowOf(page, '9V1NE VJ6X -12'));
     await bar.getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitemcheckbox', { name: /^Repeat CQ/ }).click();

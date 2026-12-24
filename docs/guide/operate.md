@@ -18,7 +18,7 @@ The waterfall shows 0 to 3000 Hz, with the newest signals at the top. Tx moves i
 
 ## The decode list
 
-The list keeps an hour of slots with the newest at the top, and it stops scrolling while you touch it. Once you're working a station, rows that have nothing to do with that QSO dim.
+The list keeps an hour of slots with the newest at the top, and it stops scrolling while you touch it. While you call or work a station, rows that have nothing to do with that QSO turn grey and keep their colour in the bar on the left.
 
 ## Selecting and calling
 

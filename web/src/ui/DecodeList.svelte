@@ -19,7 +19,8 @@
    * slate (even) and blue (odd); a run of slots with no decodes has one grey bar with its span.
    *
    * A message to you has a solid red edge and heavier text, over its decode colour. During a QSO,
-   * rows unrelated to the station being worked dim (lib/decode/focus.ts); a selected row does not.
+   * rows unrelated to the station being worked lose their tint and turn grey, and keep their
+   * colour in the bar (lib/decode/focus.ts); a selected row does not.
    *
    * A CQ row names the caller's country before the numbers ("Australia"), once the country file
    * has loaded. The country gives way to the message: it ends in an ellipsis when short of room
@@ -372,7 +373,6 @@
     white-space: nowrap;
     user-select: none;
     -webkit-touch-callout: none;
-    transition: opacity var(--rr-transition);
   }
 
   .dr::after {
@@ -492,8 +492,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .prog,
-    .dr {
+    .prog {
       transition: none;
     }
   }
@@ -540,11 +539,6 @@
 
   .dr.to-you .c-msg {
     font-weight: var(--rr-weight-heavy);
-  }
-
-  /* During a QSO, rows unrelated to the station being worked dim. A selected row stays clear. */
-  .dr.dim:not(.sel) {
-    opacity: var(--rr-focus-dim);
   }
 
   /* After the decode colours and the fading, so a selected row shows as selected. */
@@ -693,6 +687,38 @@
   .dr.sel .c-country,
   .dr.old.sel .c-country {
     color: var(--rr-label);
+  }
+
+  /*
+   * During a QSO, rows unrelated to the station being worked stand back: no tint, grey text of a
+   * lighter weight, the category's colour left in the bar. A selected row stays clear.
+   */
+  .dr.dim.hl-background:not(.sel) {
+    background-color: transparent;
+  }
+
+  .dr.dim:not(.sel)::after {
+    opacity: var(--rr-focus-bar);
+  }
+
+  .dr.dim.dupe:not(.sel) {
+    box-shadow: inset -4px 0 0 color-mix(in srgb, var(--rr-dupe-edge) var(--rr-focus-bar), transparent);
+  }
+
+  .dr.dim.before:not(.sel) {
+    box-shadow: inset -4px 0 0 color-mix(in srgb, var(--rr-before-edge) var(--rr-focus-bar), transparent);
+  }
+
+  .dr.dim:not(.sel) .c-msg,
+  .dr.dim:not(.sel) .c-num,
+  .dr.dim:not(.sel) .c-meta,
+  .dr.dim:not(.sel) .c-country {
+    font-weight: var(--rr-weight-regular);
+    color: var(--rr-focus-text);
+  }
+
+  .dr.dim.k-cq:not(.sel) .c-msg b {
+    font-weight: var(--rr-weight-semibold);
   }
 
   /* Settings › Appearance › Decode messages: the monospace font, so calls and reports line up. */

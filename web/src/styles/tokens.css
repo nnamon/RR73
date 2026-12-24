@@ -373,16 +373,17 @@
   /*
    * Decode list: messages to you, the focus during a QSO and runs of empty slots. A message to
    * you has a solid red edge and heavy text. During a QSO, rows unrelated to the station being
-   * worked show at --rr-focus-dim (label text 2.6:1 on white); with Increase Contrast at 0.6,
-   * which keeps it at 5:1. A run of slots with no decodes has one grey bar, its text 5.3:1 or
-   * more in both themes.
+   * worked lose their tint and show grey text in --rr-focus-text, 4.5:1 or more; their colour
+   * stays in the bar on the left edge, at --rr-focus-bar of its strength. A run of slots with no
+   * decodes has one grey bar, its text 5.3:1 or more in both themes.
    */
   --rr-weight-heavy: 800;
   --rr-to-you-edge: var(--rr-tx);
   /* Worked status on a decode row's right edge: a dupe, and a station worked on another day. */
   --rr-dupe-edge: var(--rr-label2);
   --rr-before-edge: light-dark(#C7C7CC, rgb(235 235 245 / 30%));
-  --rr-focus-dim: 0.4;
+  --rr-focus-text: var(--rr-label3);
+  --rr-focus-bar: 50%;
   --rr-slot-quiet: light-dark(#F2F2F7, #1C1C1E);
   --rr-slot-quiet-rule: var(--rr-sep-strong);
   --rr-slot-quiet-strong: var(--rr-label2);
@@ -391,7 +392,7 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --rr-focus-dim: 0.6;
+    --rr-focus-text: var(--rr-label2);
   }
 }
 
@@ -511,9 +512,6 @@
   --rr-ic-teal: #00707A;
   --rr-shadow-seg: rgb(0 0 0 / 25%);
   --rr-shadow-thumb: rgb(0 0 0 / 30%);
-
-  /* Rows unrelated to the QSO under way keep 7:1. */
-  --rr-focus-dim: 0.66;
 
   --rr-wf-text: #FFF;
   --rr-wf-tag-bg: rgb(4 6 10 / 85%);

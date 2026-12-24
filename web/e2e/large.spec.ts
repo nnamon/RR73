@@ -26,8 +26,7 @@ async function shot(page: Page, info: TestInfo, theme: string, name: string, set
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${SHOTS}/${info.project.name.replace(/^review-/, '')}-${theme}-${name}.png` });
   if (!info.project.name.endsWith('chromium')) return;
-  // Rows unrelated to a QSO dim on purpose (lib/decode/focus.ts), below text contrast.
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('.dr.dim').analyze();
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const found = r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   expect.soft(found, `axe on ${name}`).toEqual([]);
 }

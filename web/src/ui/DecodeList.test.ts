@@ -298,10 +298,10 @@ describe('messages to you, focus and runs of empty slots', () => {
     expect(a.classList.contains('dim')).toBe(true);
     expect(b.classList.contains('dim')).toBe(false);
     expect(target.querySelector('li.slot-bar')?.className).not.toMatch(/dim/);
-    // The dim level is a token, raised with Increase Contrast.
+    // Their grey is a token, a stronger one with Increase Contrast.
     const tokens = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
-    expect(tokens).toMatch(/--rr-focus-dim:\s*0\.4;/);
-    expect(tokens).toMatch(/@media \(prefers-contrast: more\) \{\s*:root \{\s*--rr-focus-dim:\s*0\.6;/);
+    expect(tokens).toMatch(/--rr-focus-text:\s*var\(--rr-label3\);/);
+    expect(tokens).toMatch(/@media \(prefers-contrast: more\) \{\s*:root \{\s*--rr-focus-text:\s*var\(--rr-label2\);/);
   });
 
   it('draws a run of empty slots as one bar with its span and no parity', () => {

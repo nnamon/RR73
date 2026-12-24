@@ -4,14 +4,15 @@
 //   393 x 852, 10 at 375 x 667; 9 and 8 while calling or in a QSO), from receiving through CQ,
 //   calling a station and a QSO;
 // - a message to you leads its slot with the red edge and heavy text;
-// - while calling or in a QSO, rows unrelated to the station dim to 0.4 (0.6 with Increase
-//   Contrast), and nothing dims while calling CQ, after End QSO or with Tx off;
+// - while calling or in a QSO, rows unrelated to the station lose their tint and turn grey (a
+//   stronger grey with Increase Contrast), and nothing dims while calling CQ, after End QSO or
+//   with Tx off;
 // - a run of empty slots shows as one 22 pt bar.
 // states.spec.ts walks the same states on the air for the visual review.
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { ci, shot, smallTargets } from './layout-checks';
-import { SLOT, SLOT_A, SLOT_B, TARGET, d, expectNoneDim, expectOursClear, expectToYou, firstInSlot, inject, openOperate, phase, rowOf, rowsOnScreen, utc } from './operate-checks';
+import { SLOT, SLOT_A, SLOT_B, TARGET, d, expectClear, expectDim, expectNoneDim, expectOursClear, expectToYou, firstInSlot, inject, openOperate, phase, rowOf, rowsOnScreen, utc } from './operate-checks';
 
 const SHOTS = fileURLToPath(new URL('../test-results/screens/states', import.meta.url));
 
@@ -71,9 +72,8 @@ test('Operate keeps one bar height, its row targets, messages to you first and t
   // slot bars stay clear. Halt turns Tx off, and the dimming ends.
   await doubleTap('CQ VJ6X OF78');
   await expect(bar.getByRole('list', { name: 'QSO progress' })).toHaveText(/OJ11.*Report.*R-report.*RR73.*73/);
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveClass(/\bdim\b/);
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
-  await expect(rowOf(page, 'CQ VJ6X OF78')).toHaveCSS('opacity', '1');
+  await expectDim(rowOf(page, 'CQ BH1LKO OM89'));
+  await expectClear(rowOf(page, 'CQ VJ6X OF78'));
   await expectToYou(rowOf(page, '9V1NE JA1KXM PM95'));
   await expectOursClear(page);
   await check('calling', TARGET[width].qso);
@@ -87,20 +87,22 @@ test('Operate keeps one bar height, its row targets, messages to you first and t
   await doubleTap('9V1NE K1ABC -12');
   await expect(bar.getByText(/^Tx3 · K1ABC 9V1NE R-09/)).toBeVisible();
   await expectToYou(rowOf(page, '9V1NE K1ABC -12'));
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
-  await expect(page.getByTestId('decode-list').locator('.dr.out', { hasText: 'K1ABC 9V1NE R-09' }).first()).toHaveCSS('opacity', '1');
+  await expectDim(rowOf(page, 'CQ BH1LKO OM89'));
+  await expectClear(page.getByTestId('decode-list').locator('.dr.out', { hasText: 'K1ABC 9V1NE R-09' }).first());
   await expectOursClear(page);
   await check('in a QSO', TARGET[width].qso);
+  const grey = await rowOf(page, 'CQ BH1LKO OM89').locator('.c-msg').evaluate((el) => getComputedStyle(el).color);
   await page.emulateMedia({ contrast: 'more' });
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.6');
+  await expect(rowOf(page, 'CQ BH1LKO OM89').locator('.c-msg')).not.toHaveCSS('color', grey);
+  await expectDim(rowOf(page, 'CQ BH1LKO OM89'));
   await page.emulateMedia({ contrast: 'no-preference' });
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '0.4');
+  await expect(rowOf(page, 'CQ BH1LKO OM89').locator('.c-msg')).toHaveCSS('color', grey);
 
   // End QSO: nothing dims, and their report keeps its red edge.
   await bar.getByRole('button', { name: 'More' }).click();
   await page.getByRole('menuitem', { name: 'End QSO' }).click();
   await expectNoneDim(page);
-  await expect(rowOf(page, 'CQ BH1LKO OM89')).toHaveCSS('opacity', '1');
+  await expectClear(rowOf(page, 'CQ BH1LKO OM89'));
   await expectToYou(rowOf(page, '9V1NE K1ABC -12'));
 
   // One bottom bar height in every state.
