@@ -3,6 +3,7 @@
    * Tx1 to Tx6: choose the next message and edit any of them. Each edit is checked by the encoder.
    * LQ8 has 4: Tx1 the call with grid and report, Tx3 the report with 73, Tx5 73 and Tx6 CQ.
    */
+  import { untrack } from 'svelte';
   import Sheet from './Sheet.svelte';
   import { txNums, type TxNum } from '../lib/qso/messages';
   import { messages } from '../lib/qso/sequencer';
@@ -16,34 +17,45 @@
   const lq8 = $derived(qso.st.config.mode === 'LQ8');
   const LABEL = $derived(lq8 ? LQ8_LABEL : FT_LABEL);
   const all = $derived(messages(qso.st));
-  let drafts = $state<Record<number, string>>({});
-  let errors = $state<Record<number, string>>({});
+  const partner = $derived(qso.st.partner?.call);
+  /** Text typed and not taken yet. The other fields follow the QSO, whose state is new every second. */
+  let drafts = $state<Partial<Record<TxNum, string>>>({});
+  let errors = $state<Partial<Record<TxNum, string>>>({});
 
   $effect(() => {
-    if (open) {
-      drafts = { ...all };
-      errors = {};
-    }
+    if (!open) return;
+    drafts = {};
+    errors = {};
+  });
+
+  // Tx1 to Tx5 belong to one station, Tx6 to none.
+  $effect(() => {
+    void partner;
+    untrack(() => {
+      drafts = { 6: drafts[6] };
+      errors = { 6: errors[6] };
+    });
   });
 
   async function save(tx: TxNum) {
-    const text = (drafts[tx] ?? '').trim();
-    if (text === all[tx]) return;
-    if (!text) {
-      editMessage(tx, '');
-      errors = { ...errors, [tx]: '' };
-      return;
+    const typed = drafts[tx];
+    if (typed === undefined) return;
+    const text = typed.trim().toUpperCase();
+    let error: string | undefined;
+    if (text !== all[tx]) {
+      const to = partner;
+      try {
+        const p = text ? await codec().pack(text, qso.st.config.mode) : null;
+        // Typed again, or for a station no longer worked, while the encoder ran.
+        if (drafts[tx] !== typed || (tx !== 6 && partner !== to)) return;
+        if (p && !p.ok) error = `Cannot be sent: ${p.error}.`;
+        else editMessage(tx, p?.text ?? '');
+      } catch {
+        error = 'The encoder is not available. Start audio to load it.';
+      }
     }
-    try {
-      const p = await codec().pack(text, qso.st.config.mode);
-      if (p.ok) {
-        editMessage(tx, p.text);
-        drafts = { ...drafts, [tx]: p.text };
-        errors = { ...errors, [tx]: '' };
-      } else errors = { ...errors, [tx]: `Cannot be sent: ${p.error}.` };
-    } catch {
-      errors = { ...errors, [tx]: 'The encoder is not available. Start audio to load it.' };
-    }
+    errors[tx] = error;
+    if (!error) drafts[tx] = undefined;
   }
 </script>
 
@@ -59,10 +71,10 @@
         <input
           class="text mono"
           aria-label="Tx {tx} text"
-          value={drafts[tx] ?? ''}
-          oninput={(e) => (drafts = { ...drafts, [tx]: (e.currentTarget as HTMLInputElement).value.toUpperCase() })}
+          value={drafts[tx] ?? all[tx]}
+          oninput={(e) => (drafts[tx] = e.currentTarget.value)}
           onblur={() => void save(tx)}
-          onkeydown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+          onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           autocapitalize="characters"
           autocomplete="off"
           spellcheck="false"
@@ -131,6 +143,11 @@
     border: 0;
     background: transparent;
     font-size: var(--rr-text-body);
+    text-transform: uppercase;
+  }
+
+  .text::placeholder {
+    text-transform: none;
   }
 
   .text:focus {

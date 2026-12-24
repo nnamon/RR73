@@ -248,6 +248,36 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText('Hunt order Strongest');
 });
 
+test('Messages keeps the text being typed, and the caret where it is, until it is taken', async ({ page }) => {
+  const bar = await setUp(page);
+  await bar.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Edit messages' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Messages' });
+  const tx6 = sheet.getByRole('textbox', { name: 'Tx 6 text' });
+  await expect(tx6).toHaveValue('CQ 9V1NE OJ11');
+  // The sequencer ticks every second, with nothing to say about this text.
+  const pause = () => page.waitForTimeout(1300);
+  await tx6.press('Home');
+  for (let i = 0; i < 2; i++) await tx6.press('ArrowRight');
+  await tx6.pressSequentially(' d');
+  await pause();
+  await tx6.pressSequentially('x');
+  await expect(tx6).toHaveValue(/^CQ DX 9V1NE OJ11$/i);
+  await tx6.press('Enter');
+  await expect(tx6).toHaveValue('CQ DX 9V1NE OJ11');
+  // Text that cannot be sent stays for a correction, with the reason under it.
+  await tx6.fill('CQ DX 9V1NE ON A SUMMIT');
+  await tx6.press('Enter');
+  await expect(sheet.getByRole('alert')).toContainText('Cannot be sent');
+  await pause();
+  await expect(tx6).toHaveValue('CQ DX 9V1NE ON A SUMMIT');
+  // Emptied, the standard message is back.
+  await tx6.fill('');
+  await tx6.press('Enter');
+  await expect(tx6).toHaveValue('CQ 9V1NE OJ11');
+  await expect(sheet.getByRole('alert')).toHaveCount(0);
+});
+
 test('Tune in the ••• menu starts at once, shows in the bar, and Halt stops it', async ({ page }) => {
   const bar = await setUp(page);
   await bar.getByRole('button', { name: 'More' }).click();

@@ -12,6 +12,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The ••• menu is in groups. Answer order, Hunt order and WSPR's Sort by and Stop beacon after open a list to choose from.
 - Save slot is in •••.
 - The filter chips leave out a count of 0, and the row fades at the edge where it scrolls on.
+- Edit messages keeps the text you are typing (the old message came back every second).
 - With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
 - On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
 - A long log no longer slows RR73 down on a busy band.
