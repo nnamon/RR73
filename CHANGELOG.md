@@ -2,7 +2,7 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
-## Unreleased
+## 0.29.0 · 2026-12-24
 
 - Settings › Rig control connects a Yaesu FT-991A or FT-891 over its USB cable (not tested with either radio).
 - RR73 reads and sets the Yaesu's dial, DATA-USB and receive filter, and keys it once Key the radio with CAT is on.
