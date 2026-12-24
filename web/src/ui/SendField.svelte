@@ -176,7 +176,6 @@
   textarea::placeholder {
     font-family: var(--rr-sans);
     text-transform: none;
-    color: var(--rr-label3);
   }
 
   textarea:focus {

@@ -82,3 +82,17 @@ export async function smallTargets(page: Page, scope: string): Promise<string[]>
     return out;
   }, scope);
 }
+
+/** From the title of the open sheet to the first filled box under it, px: the sheets leave 12 to 18 pt. */
+export function gapUnderTitle(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const sheet = document.querySelector('dialog[open]')!;
+    const foot = sheet.querySelector('h2')!.getBoundingClientRect().bottom;
+    const tops = [...sheet.querySelectorAll<HTMLElement>('.body *')]
+      .filter((el) => !el.closest('h2, .done, .visually-hidden') && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.height > 8 && r.bottom > foot)
+      .map((r) => r.top);
+    return Math.min(...tops) - foot;
+  });
+}

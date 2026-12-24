@@ -380,10 +380,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .field::placeholder {
-    color: var(--rr-label3);
-  }
-
   .field:focus {
     outline: none;
   }

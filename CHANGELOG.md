@@ -32,6 +32,8 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - Log shows how many QSOs match. Tap the number for Statistics: countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour.
 - On an iPad or a computer, Statistics fills the space beside the list while no QSO is open.
 - Notices and captions set thousands apart as the Log does (1,800 QSOs).
+- Placeholders such as Required are dark enough to read in Call a station, Edit messages, Contest exchange and a macro's label.
+- Call a station and Keyboard shortcuts leave the same gap under their title as other sheets.
 - Settings has a search. It finds a setting by its name or another word for it, opens the screen at that row, and finds sections of the guide too.
 - In Chrome and Edge on a computer, the tab's title names a station that calls you while RR73's window is hidden. Notify when a station calls, in Settings › FT8 and FT4, adds a silent notification.
 - The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.

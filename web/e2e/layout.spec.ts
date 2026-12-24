@@ -5,7 +5,7 @@
 // layout-checks.ts); the review projects run every theme at both sizes and save the screenshots.
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { checkLayout, ci, shot, smallTargets } from './layout-checks';
+import { checkLayout, ci, gapUnderTitle, shot, smallTargets } from './layout-checks';
 import { LOG_SHEETS, SCREENS, open } from './screens';
 
 const SHOTS = fileURLToPath(new URL('../test-results/screens', import.meta.url));
@@ -242,12 +242,41 @@ for (const theme of ['light', 'dark', 'sun'] as const) {
       const box = (await sheet.boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(await smallTargets(page, 'dialog[open]')).toEqual([]);
+      expect(await gapUnderTitle(page)).toBeGreaterThanOrEqual(12);
       const vw = await page.evaluate(() => document.documentElement.clientWidth);
       const wide = await page.evaluate((w) => [...document.querySelectorAll<HTMLElement>('dialog[open] *')].filter((el) => el.getBoundingClientRect().right > w + 0.5 && !el.closest('.visually-hidden')).map((el) => el.className), vw);
       expect(wide).toEqual([]);
       await shot(page, info, SHOTS, `${theme}-sheet-${c.name}`, 200);
     });
   }
+
+  test(`sheets that open over Operate leave a gap under their title in ${theme}`, ci(theme, 375), async ({ page }) => {
+    const gap = async (name: string) => {
+      await expect(page.getByRole('dialog', { name })).toBeVisible();
+      expect(await gapUnderTitle(page), name).toBeGreaterThanOrEqual(12);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    };
+    // CQ before the callsign and grid are set asks for them.
+    await page.goto('./');
+    await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'CQ', exact: true }).click();
+    await gap('Callsign and grid');
+    await open(page, '#/operate', theme, undefined, undefined, true);
+    for (const [item, title] of [
+      ['Call a station', 'Call a station'],
+      ['Edit messages', 'Messages'],
+      ['Save slot', 'Save a slot'],
+      ['Practice scenario', 'Practice scenario'],
+    ]) {
+      await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'More' }).click();
+      await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: new RegExp(`^${item}`) }).click();
+      await gap(title);
+    }
+    await page.locator('header.top .band').click();
+    await gap('Change band');
+    await page.locator('body').press('?');
+    await gap('Keyboard shortcuts');
+  });
 
   test(`logged notice sits inside the screen in ${theme}`, ci(theme, 375), async ({ page }, info) => {
     await open(page, '#/log', theme);

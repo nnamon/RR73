@@ -24,7 +24,7 @@
 <Sheet bind:open={setup.open} title="Callsign and grid" done={false} onclose={stationDropped}>
   {#if setup.open}
     <form onsubmit={submit}>
-      <div class="group">
+      <div class="group fields">
         <StationFields bind:this={fields} bind:message hold />
       </div>
       <p class="section-foot" class:err={message?.bad} role="status">{message?.text ?? 'You need a callsign and grid to transmit.'}</p>
@@ -34,6 +34,10 @@
 </Sheet>
 
 <style>
+  .fields {
+    margin-top: var(--rr-space-4);
+  }
+
   .err {
     color: var(--rr-tx-text);
   }

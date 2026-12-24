@@ -498,7 +498,6 @@
   }
 
   .field::placeholder {
-    color: var(--rr-label3);
     font-family: var(--rr-sans);
     text-transform: none;
   }

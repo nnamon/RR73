@@ -29,7 +29,7 @@
 
 <Sheet bind:open title="Call a station">
   <form onsubmit={submit}>
-    <div class="group">
+    <div class="group fields">
       <label class="row">
         <span class="row-title">Callsign</span>
         <input
@@ -57,6 +57,10 @@
 </Sheet>
 
 <style>
+  .fields {
+    margin-top: var(--rr-space-4);
+  }
+
   .field {
     flex: 1;
     min-width: 0;

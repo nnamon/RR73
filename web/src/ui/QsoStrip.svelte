@@ -178,7 +178,6 @@
     font-family: var(--rr-sans);
     font-weight: var(--rr-weight-regular);
     text-transform: none;
-    color: var(--rr-label3);
   }
 
   input:focus {

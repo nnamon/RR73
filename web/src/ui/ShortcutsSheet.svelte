@@ -66,10 +66,6 @@
     background: var(--rr-sheet-card);
   }
 
-  .keys:first-of-type {
-    margin-top: var(--rr-space-1);
-  }
-
   .kc {
     display: inline-flex;
     flex: none;
