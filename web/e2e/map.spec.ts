@@ -1,6 +1,6 @@
 // The station map in Operate, with decodes injected through the screen-review hooks: in the
 // decode list's place on a phone, and under the Rx frequency list on a large screen, in WSPR
-// beside the spots. The map is a
+// beside the spots; and the path to one station in its details. The map is a
 // canvas; in the test build its wrapper lists where each dot is (ui/StationMap.svelte, data-dots).
 // Runs in Chromium with a mouse, and in WebKit with touch (playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test';
@@ -157,11 +157,41 @@ test('WSPR on a phone swaps its spots for the map from the bottom bar', async ({
   // A tap marks the trace on the waterfall, as on the spot's row.
   await expect(page.getByTestId('selected-marker')).toBeVisible();
   await card.getByRole('button').click();
-  await expect(page.getByRole('dialog', { name: 'VK6XLR' })).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: 'VK6XLR' });
+  await expect(sheet).toContainText(/Australia · OF78 · 3,\d{3} km · \d+°/);
+  await expect(sheet.getByRole('group', { name: 'Map of the path to VK6XLR' })).toBeVisible();
   await page.keyboard.press('Escape');
   await bar.getByRole('button', { name: 'List', exact: true }).click();
   await expect(list.locator('button.sr[aria-pressed=true]')).toHaveText(/VK6XLR/);
   expect(errors).toEqual([]);
+});
+
+test('a station’s details and the status line place it by the grid it sent earlier', async ({ page }) => {
+  await open(page);
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - 3 * SLOT, [d('CQ JA1KXM PM95', -7, 1246)]);
+  await inject(page, now - SLOT, [d('K1ABC JA1KXM R-11', -9, 1246), d('K1ABC VK4SHG 73', 4, 1641)]);
+  await rowOf(page, 'K1ABC JA1KXM R-11').click();
+  await expect(page.getByRole('region', { name: 'Transmit' }).getByRole('status')).toHaveText(/JA1KXM · PM95 · 5,\d{3} km/);
+  const details = async (text: string) => {
+    const box = (await rowOf(page, text).boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+  };
+  await details('K1ABC JA1KXM R-11');
+  const ja = page.getByRole('dialog', { name: 'JA1KXM' });
+  await expect(ja).toContainText(/Japan · PM95 · 5,\d{3} km · \d+°/);
+  await expect(ja).toContainText(/Zones\s*CQ 25 · ITU 45 · Asia/);
+  await expect(ja.getByRole('group', { name: 'Map of the path to JA1KXM' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ja).toBeHidden();
+  // No grid yet: the country alone, with no distance.
+  await details('K1ABC VK4SHG 73');
+  const vk = page.getByRole('dialog', { name: 'VK4SHG' });
+  await expect(vk).toContainText(/VK4SHG\s*Australia\s*Call VK4SHG/);
+  await expect(vk.getByTestId('station-map')).toHaveAttribute('data-dots', /"approx":true/);
 });
 
 test.describe('on a large screen', () => {

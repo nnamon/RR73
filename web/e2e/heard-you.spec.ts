@@ -1,6 +1,7 @@
 // Who heard you end to end in Chromium: Settings › PSK Reporter turns it on, and a stand-in for
 // PSK Reporter's MQTT feed (page.routeWebSocket) answers the app's MQTT packets and publishes
-// spots in the feed's format (https://www.mqtt.pskreporter.info). Spots lists who heard you.
+// spots in the feed's format (https://www.mqtt.pskreporter.info). Spots lists who heard you and
+// puts them on a map.
 // No request reaches a real server.
 import { expect, test } from '@playwright/test';
 import { feedSpot, publish, routeFeed } from './feed-stand-in';
@@ -37,4 +38,17 @@ test('lists the stations that heard you, live from the feed', async ({ page, bas
   const rows = await list.getByRole('listitem').allInnerTexts();
   expect(rows[0]).toMatch(/^JA1XYZ\s+PM95qq · 5,\d{3} km · 20m\s+−03 dB\s+\d\d:\d\d UTC$/);
   expect(rows[1]).toMatch(/^VK3QRP\s+QF22lb · 6,\d{3} km · 20m\s+\d\d:\d\d UTC$/);
+
+  // One dot for each receiver; a tap on a row or on a dot marks the receiver in both.
+  const map = page.getByRole('group', { name: 'Map of 2 receivers that heard you' });
+  await expect(map.getByText(/^2 receivers, farthest 6,\d{3} km$/)).toBeVisible();
+  const dots = async () => JSON.parse((await map.getAttribute('data-dots')) ?? '[]') as { id: string; x: number; y: number }[];
+  await expect.poll(async () => (await dots()).map((x) => x.id).sort()).toEqual(['JA1XYZ', 'VK3QRP']);
+  const row = (call: string) => list.getByRole('button', { name: new RegExp(call) });
+  await row('VK3QRP').click();
+  await expect(row('VK3QRP')).toHaveAttribute('aria-pressed', 'true');
+  const ja = (await dots()).find((x) => x.id === 'JA1XYZ')!;
+  await map.locator('canvas').click({ position: { x: ja.x, y: ja.y } });
+  await expect(row('JA1XYZ')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row('VK3QRP')).toHaveAttribute('aria-pressed', 'false');
 });

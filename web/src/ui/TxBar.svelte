@@ -27,6 +27,7 @@
   import { messages } from '../lib/qso/sequencer';
   import { layout } from '../lib/app/layout.svelte';
   import { active, barSteps, txButton } from '../lib/operate/bar';
+  import { knownGrid } from '../lib/state/grids';
   import { clock } from '../lib/state/now.svelte';
   import { settings, updateSettings } from '../lib/state/settings.svelte';
   import { callCq, chooseNext, endQso, houndOn, qso, runRate, setHound, setHunt, setRun, setStopAfter, setTxEnabled } from '../lib/state/qso.svelte';
@@ -85,7 +86,8 @@
   });
   const selLine = $derived.by(() => {
     if (!sel || !selCall) return null;
-    const grid = parseExchange(sel.decode.text).grid;
+    const ex = parseExchange(sel.decode.text);
+    const grid = knownGrid(selCall, ex.from === selCall ? ex.grid : null);
     const p = grid && settings.grid ? gridPath(settings.grid, grid) : null;
     const where = p ? `${grid} · ${Math.round(p.km).toLocaleString('en-GB')} km` : (grid ?? `${signed(Math.round(sel.decode.snr_db))} dB`);
     return `${bare(selCall)} · ${where}`;

@@ -65,7 +65,7 @@ Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Ri
 | --- | --- | --- |
 | Receive from a web SDR | Off | [Web SDR](web-sdr.md#receiving-from-a-web-sdr) |
 | Report to PSK Reporter, Antenna | Off | [PSK Reporter](web-sdr.md#psk-reporter) |
-| Show who heard you | Off | Lists on Spots who reported your signal |
+| Show who heard you | Off | Lists and maps on Spots who reported your signal |
 | Relay, Access key | None | [The relay](web-sdr.md#the-relay) |
 
 ## Logging

@@ -17,6 +17,9 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - On iPhone, the map button at the end of the filters swaps the list for the map. In WSPR it is beside the Tx percentage.
 - On an iPad or a computer, the map sits under Rx frequency, and beside or under the spots in WSPR.
 - A tap on a station on the map selects it, a double-tap calls it, and touch and hold opens its details.
+- Heard you puts the stations that heard you on a map.
+- A station's details show the path to it on a map, with its country, zones and continent.
+- The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.
 
 ## 0.29.0 · 2026-12-24
 

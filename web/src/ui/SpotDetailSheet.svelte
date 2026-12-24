@@ -1,14 +1,16 @@
 <script lang="ts">
   /**
-   * A WSPR spot's details, from touch and hold: the frequency on air to 1 Hz, DT, drift, distance
-   * and bearing, the reported power in watts, and how often the station was heard in the slots
-   * Operate keeps.
+   * A WSPR spot's details, from touch and hold: country, distance and bearing with the path on a
+   * map, the frequency on air to 1 Hz, DT, drift, the reported power in watts, and how often the
+   * station was heard in the slots Operate keeps.
    */
+  import PathMap from './PathMap.svelte';
   import Sheet from './Sheet.svelte';
   import { MINUS, dt, signed, utcHm } from '../lib/clock/format';
   import { powerText } from '../lib/wspr/power';
   import type { Spot } from '../lib/wspr/spots';
-  import { heard } from '../lib/state/wspr.svelte';
+  import { displayName, reference } from '../lib/reference';
+  import { heard, wsprStation } from '../lib/state/wspr.svelte';
 
   let { open = $bindable(false), spot }: { open: boolean; spot: Spot | null } = $props();
 
@@ -18,13 +20,18 @@
     return `${v > 0 ? '+' : v < 0 ? MINUS : ''}${Math.abs(v)} Hz`;
   };
   const times = $derived(spot?.call ? heard(spot.call) : null);
+  const country = $derived.by(() => {
+    const r = spot?.call && open ? reference.loadedCountries()?.lookup(spot.call) : null;
+    return r?.found ? displayName(r.dxccEntity) : null;
+  });
 </script>
 
 <Sheet bind:open title={spot?.call ?? 'Unknown callsign'}>
   {#if spot}
     <p class="sub">
-      {[spot.grid, spot.km === null ? null : `${Math.round(spot.km).toLocaleString('en-GB')} km`, spot.bearingDeg === null ? null : `${Math.round(spot.bearingDeg)}°`].filter(Boolean).join(' · ') || 'No grid received'}
+      {[country, spot.grid, spot.km === null ? null : `${Math.round(spot.km).toLocaleString('en-GB')} km`, spot.bearingDeg === null ? null : `${Math.round(spot.bearingDeg)}°`].filter(Boolean).join(' · ') || 'No grid received'}
     </p>
+    {#if open && spot.call && !spot.mine}<PathMap call={spot.call} grid={spot.grid} from={wsprStation().grid} />{/if}
     <ul class="group facts">
       <li class="row">
         <span class="row-title">Frequency</span>

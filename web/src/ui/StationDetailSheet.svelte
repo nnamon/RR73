@@ -1,9 +1,15 @@
 <script lang="ts">
-  /** Station detail, from touch and hold: Call first, then the facts, then the signal over its last slots. */
+  /**
+   * Station detail, from touch and hold: where the station is, with the path on a map, Call, the
+   * facts, then the signal over its last slots. The grid is the one in its message, or the last
+   * one known (lib/state/grids.ts).
+   */
+  import PathMap from './PathMap.svelte';
   import Sheet from './Sheet.svelte';
   import { dt, signed, utcHm, utcTime } from '../lib/clock/format';
   import { bare, parseExchange } from '../lib/qso/messages';
-  import { gridPath } from '../lib/reference/grid';
+  import { displayName, gridPath, reference } from '../lib/reference';
+  import { knownGrid } from '../lib/state/grids';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { callStart, callStation, qso, type Selected } from '../lib/state/qso.svelte';
@@ -27,8 +33,14 @@
     if (ex.from && bare(ex.from) === me) return ex.to;
     return ex.from ?? ex.to;
   });
-  const grid = $derived(ex?.grid ?? null);
+  const grid = $derived(call && open ? knownGrid(call, ex?.from === call ? (ex?.grid ?? null) : null) : null);
   const path = $derived(grid && settings.grid ? gridPath(settings.grid, grid) : null);
+  const country = $derived.by(() => {
+    if (!call || !open) return null;
+    const r = reference.loadedCountries()?.lookup(call);
+    return r?.found ? r : null;
+  });
+  const CONTINENTS = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' } as const;
   const start = $derived(item ? callStart(item.slotStartMs, clock.ms) : null);
   const own = $derived(call ? log.live.filter((q) => q.call === bare(call)) : []);
   const today = $derived(new Date(clock.ms).toISOString().slice(0, 10));
@@ -55,8 +67,9 @@
 
 <Sheet bind:open title={call ? bare(call) : 'Station'}>
   {#if item && call && start}
-    <p class="sub">{[grid, path ? `${Math.round(path.km).toLocaleString('en-GB')} km` : null, path ? `${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · ') || 'No grid received'}</p>
+    <p class="sub">{[country ? displayName(country.dxccEntity) : null, grid, path ? `${Math.round(path.km).toLocaleString('en-GB')} km` : null, path ? `${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · ') || 'No grid received'}</p>
     {#if ex?.kind === 'cq'}<p class="tags"><span class="tag cq">CQ{ex.modifier ? ` ${ex.modifier}` : ''}</span></p>{/if}
+    {#if open}<PathMap call={bare(call)} {grid} />{/if}
     <button class="btn primary big" onclick={doCall} disabled={!!qso.st.partner && bare(qso.st.partner.call) === bare(call)}>
       <b>Call {bare(call)}</b>
       <span>Starts {utcTime(start.startMs)} ({ord(start.parity)})</span>
@@ -74,6 +87,11 @@
           <span class="row-sub" data-testid="worked-before">{worked}</span>
         </span>
       </li>
+      {#if country}
+        <li class="row">
+          <span class="row-main"><span class="row-title">Zones</span><span class="row-sub">CQ {country.cqZone} · ITU {country.ituZone} · {CONTINENTS[country.continent]}</span></span>
+        </li>
+      {/if}
     </ul>
     {#if signal.length}<SignalChart points={signal} />{/if}
   {/if}
