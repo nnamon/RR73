@@ -16,9 +16,18 @@ export function ci(theme: TestTheme, ...widths: (375 | 393)[]) {
 /** True in the review projects, which save the screenshots (RR73_REVIEW=1, docs/testing.md). */
 export const reviewing = (info: TestInfo) => info.project.name.startsWith('review-');
 
-/** Waits until the maps on screen have drawn. Their outlines load in a moment, longer on a loaded machine. */
+/** Waits until every map on screen has drawn its stations and is no longer zooming to them. */
 export async function mapsDrawn(page: Page) {
-  for (const map of await page.getByTestId('station-map').filter({ visible: true }).all()) await expect(map).toHaveAttribute('data-dots', /./);
+  for (const map of await page.getByTestId('station-map').filter({ visible: true }).all()) {
+    await expect(map).toHaveAttribute('data-dots', /./);
+    let last: string | null = null;
+    const atRest = async () => {
+      const before = last;
+      last = await map.getAttribute('data-dots');
+      return last === before;
+    };
+    await expect.poll(atRest, { intervals: [300] }).toBe(true);
+  }
 }
 
 /**

@@ -205,8 +205,13 @@ test('Hunt still calls a station worked only in Wavelog', async ({ page }) => {
   ]);
   await expect(row(page, 'CQ JA1KXM PM95')).toHaveClass(/\bbefore\b/);
   await expect(bar.getByRole('list', { name: 'QSO progress' })).toBeVisible();
-  // Audio is off here, so nothing goes out: the call waits as the Next row.
-  await expect(page.getByTestId('next-row')).toContainText('JA1KXM 9V1NE OJ11');
+  // Audio is off here, so the list announces no transmission: the messages name the station.
+  await expect(page.getByTestId('next-row')).toHaveCount(0);
+  await bar.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Edit messages' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Messages' });
+  await expect(sheet.getByRole('textbox', { name: 'Tx 1 text' })).toHaveValue('JA1KXM 9V1NE OJ11');
+  await page.keyboard.press('Escape');
   await bar.getByRole('button', { name: 'Halt' }).click();
   expect(strays).toEqual([]);
 });
