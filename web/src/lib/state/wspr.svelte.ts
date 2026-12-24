@@ -155,7 +155,7 @@ function ready(nowMs: number, again: () => void): boolean {
   }
   if (!beaconTexts().ok) {
     notice(STATUS.setUp, nowMs);
-    if (!stationSet()) askStation(again);
+    if (!stationSet()) askStation({ then: again });
     return false;
   }
   const rigWhy = rigGate();

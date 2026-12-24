@@ -19,22 +19,32 @@ export function newHere(): boolean {
 
 export const setup = $state<{ open: boolean; gridNeeded: boolean }>({ open: false, gridNeeded: true });
 
-let next: (() => void) | null = null;
+interface Waiting {
+  /** Runs in the tap on Done, for a mode that has to start again. FT8's sequencer carries on by itself once the callsign and grid are there. */
+  then?: () => void;
+  /** Runs when the sheet closes without Done, so that nothing goes on air once the fields are set later. */
+  drop?: () => void;
+}
+let waiting: Waiting = {};
 
-/**
- * Opens the sheet. `then` runs in the tap on its Done, for a mode that has to start again; FT8's
- * sequencer carries on by itself once the callsign and grid are there.
- */
-export function askStation(then: (() => void) | null = null, gridNeeded = true): void {
-  next = then;
+/** Opens the sheet for what was tapped. */
+export function askStation({ gridNeeded = true, ...rest }: Waiting & { gridNeeded?: boolean } = {}): void {
+  waiting = rest;
   setup.gridNeeded = gridNeeded;
   setup.open = true;
 }
 
 /** Closes the sheet once its fields are saved, and carries on with what was tapped. */
 export function stationSaved(): void {
-  const then = next;
-  next = null;
+  const { then } = waiting;
+  waiting = {};
   setup.open = false;
   then?.();
+}
+
+/** The sheet has closed. Without Done, what was tapped is off. */
+export function stationDropped(): void {
+  const { drop } = waiting;
+  waiting = {};
+  drop?.();
 }

@@ -177,6 +177,27 @@ test('Band activity keeps the hour: the list draws 8 slots, and 8 more as it scr
   await expect(list.locator('button.dr')).toHaveCount(0);
 });
 
+test('the pill for new decodes goes when the list comes back from the map at its newest slot', async ({ page }) => {
+  await page.goto('./#/operate');
+  await page.waitForFunction(() => !!window.__rr73);
+  await page.evaluate(() => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11' }));
+  const now = Date.now() - (Date.now() % 15_000);
+  const texts = ['CQ JA1KXM PM95', 'CQ VK3QRP QF22', 'CQ 9M2TRX OJ02', 'JH1RRT YB0AZK RR73', 'K1ABC BA4IE OM86', 'CQ ZL1TQK RF73'];
+  for (let i = 6; i > 1; i--) await decoded(page, now - i * 15_000, texts);
+  const list = page.getByTestId('decode-list');
+  await list.evaluate((el) => (el.scrollTop = 300));
+  await page.waitForTimeout(700);
+  await decoded(page, now - 15_000, texts);
+  const pill = page.getByRole('button', { name: '6 new decodes' });
+  await expect(pill).toBeVisible();
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(list).toHaveCount(0);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(list).toContainText('CQ ZL1TQK RF73');
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(pill).toHaveCount(0);
+});
+
 test('the station detail ends with the station’s signal over its last 8 slots, gaps marked', async ({ page }) => {
   await page.goto('./#/settings');
   const field = page.getByRole('textbox', { name: 'Callsign' });

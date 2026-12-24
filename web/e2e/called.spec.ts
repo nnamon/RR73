@@ -47,11 +47,15 @@ const decoded = (page: Page, texts: string[]) =>
     window.__rr73!.decoded(now - (now % 15_000) - 15_000, decodes);
   }, texts);
 
-const station = { callsign: '9V1NE', grid: 'OJ11' };
+/** Opens a screen with the station set, once the page has its test hooks. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.waitForFunction(() => !!window.__rr73);
+  await page.evaluate(() => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11' }));
+}
 
 test('the title names a station that calls while the window is hidden, until it shows again', async ({ page }) => {
-  await page.goto('./#/operate');
-  await page.evaluate((s) => window.__rr73!.settings(s), station);
+  await open(page, './#/operate');
   await expect(page).toHaveTitle('Operate · RR73');
   await decoded(page, ['9V1NE K1ABC FN42']);
   await expect(page).toHaveTitle('Operate · RR73');
@@ -67,8 +71,7 @@ test('the title names a station that calls while the window is hidden, until it 
 
 test('with the switch on, a notification has the message and makes no sound', async ({ page }) => {
   await standIn(page, 'granted');
-  await page.goto('./#/settings/ft8');
-  await page.evaluate((s) => window.__rr73!.settings(s), station);
+  await open(page, './#/settings/ft8');
   const notify = page.getByRole('switch', { name: /Notify when a station calls/ });
   await expect(notify).not.toBeChecked();
   await show(page, 'hidden');

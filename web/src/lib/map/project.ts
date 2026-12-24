@@ -48,6 +48,10 @@ export function toLines(lines: readonly (readonly LatLon[])[]): Lines {
 
 /** Longest step drawn as one straight line, radians on the map: longer ones follow the great circle between their ends. */
 const MAX_STEP = 0.12;
+/**
+ * Halvings of a step that is too long. What is still too long after them passes the antipode, which
+ * is the disc's whole edge, within a few hundred metres: it runs along the edge.
+ */
 const MAX_DEPTH = 7;
 /**
  * A ring that holds the antipode runs the other way round here and encloses everything but its
@@ -133,7 +137,8 @@ export class Projection {
   }
 
   private step(ax: number, ay: number, az: number, a: [number, number], bx: number, by: number, bz: number, b: [number, number], depth: number, line: (b: [number, number]) => void) {
-    if (depth > 0 && Math.hypot(b[0] - a[0], b[1] - a[1]) > MAX_STEP) {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > MAX_STEP) {
+      if (depth === 0) return this.alongEdge(a, b, line);
       const [mx, my, mz] = [ax + bx, ay + by, az + bz];
       const l = Math.hypot(mx, my, mz);
       if (l > 1e-9) {
@@ -142,6 +147,20 @@ export class Projection {
         this.step(mx / l, my / l, mz / l, m, bx, by, bz, b, depth - 1, line);
         return;
       }
+    }
+    line(b);
+  }
+
+  /** From `a` to `b`, both at the edge: a great circle turns by less than half a turn around the centre, so the shorter way round is its own. */
+  private alongEdge(a: [number, number], b: [number, number], line: (b: [number, number]) => void) {
+    const turn = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
+    const n = Math.ceil((Math.abs(turn) * Math.PI) / MAX_STEP);
+    const from = Math.atan2(a[1], a[0]);
+    const [ra, rb] = [Math.hypot(...a), Math.hypot(...b)];
+    for (let i = 1; i < n; i++) {
+      const r = ra + ((rb - ra) * i) / n;
+      const angle = from + (turn * i) / n;
+      line([r * Math.cos(angle), r * Math.sin(angle)]);
     }
     line(b);
   }

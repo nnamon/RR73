@@ -38,6 +38,9 @@
 
   const live = $derived(audio.status === 'running');
   const fresh = $derived(newHere());
+  /** The callsign or grid is being typed in the empty list: spots that arrive wait for it. */
+  let typing = $state(false);
+  const asking = $derived(typing && !stationSet());
   const regular = $derived(layout.size === 'regular');
   // The list follows the clock only across slot edges and Next's countdown: the 1 s clock is
   // read through these, so a tick rebuilds nothing else.
@@ -109,11 +112,11 @@
   <div class="body">
     {#if regular || !mapOpen}
       <div class="list-wrap">
-        <div class="list" class:grouped={fresh && !decoded} bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
-          {#if items.length}
+        <div class="list" class:grouped={fresh && (!decoded || asking)} bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
+          {#if items.length && !(asking && decoded)}
             <WsprSpotList {items} nowMs={clock.ms} selectedId={wspr.selected} {myCallColour} {sentColour} {onselect} {ondetail} table={regular} />
           {/if}
-          {#if !decoded && band.decoder.state !== 'failed'}
+          {#if (!decoded && band.decoder.state !== 'failed') || asking}
             {#if !fresh || stationSet()}
               <div class="empty" class:over={fresh}>
                 {#if band.decoder.state === 'loading'}
@@ -128,7 +131,7 @@
                 {/if}
               </div>
             {/if}
-            {#if fresh}<SetUp />{/if}
+            {#if fresh}<SetUp bind:typing />{/if}
           {/if}
         </div>
       </div>

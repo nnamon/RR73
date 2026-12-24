@@ -99,6 +99,40 @@ describe('the outlines on the map', () => {
     expect(Object.entries(SEA).filter(([, p]) => isLand(p)).map(([n]) => n)).toEqual([]);
   });
 
+  // 300 places spread evenly over the Earth, and which are land as drawn around Singapore.
+  const SPREAD = Array.from({ length: 300 }, (_, i) => at((Math.asin(1 - (2 * i + 1) / 300) * 180) / Math.PI, ((i * 137.50776) % 360) - 180));
+  const isLandHere = painted(readOutlines().land, new Projection(SINGAPORE));
+  const FROM_SINGAPORE = SPREAD.map(isLandHere);
+  const wrong = (centre: LatLon) => {
+    const isLand = painted(readOutlines().land, new Projection(centre));
+    return SPREAD.filter((p, i) => isLand(p) !== FROM_SINGAPORE[i]).length;
+  };
+
+  it.each(['IO42', 'GF09', 'GH06', 'FG58', 'FJ56', 'GI19', 'IM64', 'ON26', 'IN71qn'])('paints land and sea right around %s, opposite a coastline', (grid) => {
+    expect(wrong(gridCentre(grid)!)).toBeLessThanOrEqual(1);
+  });
+
+  it('paints them right with the far side a metre from a coastline, on it and on a corner of it', () => {
+    const { land } = readOutlines();
+    const vertex = (i: number) => [...land.xyz.subarray(3 * i, 3 * i + 3)];
+    const opposite = (v: number[]): LatLon => {
+      const l = Math.hypot(...v);
+      return { lat: (Math.asin(-v[2] / l) * 180) / Math.PI, lon: (Math.atan2(-v[1], -v[0]) * 180) / Math.PI };
+    };
+    // On the longest outline, America's or Eurasia's.
+    const ring = [...Array(land.starts.length - 1).keys()].reduce((a, b) => (land.starts[b + 1] - land.starts[b] > land.starts[a + 1] - land.starts[a] ? b : a));
+    for (const part of [0.1, 0.35, 0.6, 0.85]) {
+      const i = Math.floor(land.starts[ring] + part * (land.starts[ring + 1] - land.starts[ring]));
+      const [a, b] = [vertex(i), vertex(i + 1)];
+      const middle = a.map((x, k) => (x + b[k]) / 2);
+      // To the side of the coastline: 1 m is 1.6e-7 of the Earth's radius.
+      const side = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const l = Math.hypot(...side);
+      for (const off of [-1.6e-7, 0, 1.6e-7]) expect([i, off, wrong(opposite(middle.map((x, k) => x + (off * side[k]) / l)))]).toEqual([i, off, expect.toSatisfy((n: number) => n <= 1)]);
+      expect([i, 'corner', wrong(opposite(a))]).toEqual([i, 'corner', expect.toSatisfy((n: number) => n <= 1)]);
+    }
+  });
+
   it('shows the Caspian Sea and small islands', () => {
     const { land } = readOutlines();
     const isLand = painted(land, new Projection(at(42, 40)));
@@ -120,6 +154,19 @@ describe('the outlines on the map', () => {
       for (const [name, place] of Object.entries({ ...LAND, ...SEA })) {
         const deg = (distanceKm(middle, place) / EARTH_RADIUS_KM) * (180 / Math.PI);
         if (Math.abs(deg - radius) > 1.5) expect([name, inCap(place)]).toEqual([name, deg < radius]);
+      }
+    }
+  });
+
+  it('paints a circle right whose edge passes the far side', () => {
+    const p = new Projection(SINGAPORE);
+    // The far side is 90° from this middle, less `off`: 1e-7 is 64 cm.
+    for (const off of [-1e-3, -1e-5, -1e-7, 0, 1e-7, 1e-5, 1e-3]) {
+      const middle = p.inverse(0.6 * (Math.PI / 2 + off), 0.8 * (Math.PI / 2 + off))!;
+      const inCap = painted(capRing(middle, 90), p);
+      for (const [name, place] of Object.entries({ ...LAND, ...SEA })) {
+        const deg = (distanceKm(middle, place) / EARTH_RADIUS_KM) * (180 / Math.PI);
+        if (Math.abs(deg - 90) > 1.5) expect([off, name, inCap(place)]).toEqual([off, name, deg < 90]);
       }
     }
   });

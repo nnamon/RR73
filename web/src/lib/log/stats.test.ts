@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DxccIndex } from '../reference';
 import { createQso } from './qso';
-import { logSearch } from './search';
+import { logSearch, wordFor } from './search';
 import { logStats, placeOf } from './stats';
 import type { Qso } from './types';
 
@@ -99,14 +99,29 @@ describe('the log in numbers', () => {
     expect(years.bars.map((b) => b.key)).toEqual(['2020', '2021', '2022', '2023', '2024', '2025', '2026']);
   });
 
-  it('gives each row a search word that finds the QSOs it counts', () => {
-    const log = [...LOG, q('3XY1T', '2026-10-12T00:00:00Z'), q('J5UAP', '2026-10-12T00:00:00Z')];
+  it('counts for each row the QSOs its search finds, whatever the log holds', () => {
+    const at = '2026-10-12T00:00:00Z';
+    const log = [
+      ...LOG,
+      q('3XY1T', at),
+      q('J5UAP', at, { comment: 'FT4 first, then FT8' }),
+      q('2M0ABC', at),
+      q('JA1KXM', at, { band: '2m' }),
+      q('JA1KXM', at, { mode: 'OLIVIA', submode: 'OLIVIA 8/250' }),
+      q('JA1KXM', at, { mode: 'SSB', submode: 'USB' }),
+      q('JA1KXM', at, { mode: 'SSB' }),
+      q('JA1KXM', at, { mode: 'CW', band: 'submm' }),
+      // Imported with neither.
+      q('JA1KXM', at, { mode: '', band: '' }),
+    ];
     const r = logStats(log, countries, 'OJ11');
     const countryOf = (call: string) => placeOf(countries, call)?.name ?? null;
-    for (const c of [...r.byCountry, ...r.bands, ...r.modes]) expect(log.filter(logSearch(c.word, countryOf)), c.label).toHaveLength(c.qsos);
-    for (const b of r.time.bars) expect(log.filter(logSearch(b.key, countryOf)), b.key).toHaveLength(b.qsos);
-    expect(r.byCountry.find((c) => c.label === 'Guinea')?.word).toBe('"Guinea"');
-    expect(r.byCountry.find((c) => c.label === 'Japan')?.word).toBe('Japan');
+    const finds = (query: string) => log.filter(logSearch(query, countryOf)).length;
+    for (const c of [...r.byCountry, ...r.bands, ...r.modes]) expect(finds(wordFor(c.label, c.qsos, log, countryOf)), c.label).toBe(c.qsos);
+    for (const b of r.time.bars) expect(finds(b.key), b.key).toBe(b.qsos);
+    expect(r.bands.map((b) => b.label)).toEqual(['40m', '20m', '10m', '2m', 'submm']);
+    expect(r.modes.map((m) => m.label).sort()).toEqual(['CW', 'FT4', 'FT8', 'OLIVIA 8/250', 'SSB', 'USB']);
+    expect(r.qsos).toBe(log.length);
   });
 
   it('is empty for an empty log, and looks a callsign up once', () => {

@@ -115,10 +115,10 @@ Every word in the Log's search has to match (`lib/log/search.ts`): `japan 20m` g
 
 | Word | Matches |
 | --- | --- |
-| `20m`, `70cm` | The band |
-| `ft4` | The mode, or text as below |
+| `20m`, `70cm` | The band, or a callsign that begins with it, as `9M` finds 9M2TRX |
+| `ft4` | The mode or submode, or text as below |
 | `2026`, `2026-10`, `2026-10-13` | The UTC year, month or day the QSO started |
-| `"New Zealand"` | A country by its whole name. A tap in Statistics adds it in quotes |
+| `"New Zealand"` | A country, band or mode by its whole name. A tap in Statistics adds the quotes where the bare name would find more QSOs than it counted |
 | Any other | Part of a callsign, grid, reference, name, QTH, comment or country. Case and accents do not count |
 
 Countries come from the country file by callsign and are not stored with the QSO, so they follow the file's updates. The text of a QSO is put together once and kept until the QSO changes. Export ADIF and To do take the same search.

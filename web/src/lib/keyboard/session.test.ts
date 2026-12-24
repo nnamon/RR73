@@ -40,6 +40,7 @@ function rig(over: Partial<SessionConfig> = {}) {
   let drained: (() => void) | null = null;
   let refuse: string | null = null;
   let asked: (() => void) | null = null;
+  let dropped: (() => void) | null = null;
   const s = new KeyboardSession({
     now: () => now,
     config: () => config,
@@ -59,8 +60,9 @@ function rig(over: Partial<SessionConfig> = {}) {
     stepSerial() {
       config.nextSerial++;
     },
-    needCall: (then) => {
+    needCall: (then, drop) => {
       asked = then;
+      dropped = drop ?? null;
     },
   });
   const settle = async () => {
@@ -77,6 +79,10 @@ function rig(over: Partial<SessionConfig> = {}) {
     /** What runs once the callsign asked for is set; null while none was asked for. */
     get asked() {
       return asked;
+    },
+    /** What runs when the sheet asking for it closes without one. */
+    get dropped() {
+      return dropped;
     },
     get onAir() {
       return sent.join('');
@@ -433,6 +439,26 @@ describe('Repeat CQ', () => {
     r.advance(10_000);
     r.s.tick();
     expect(r.s.tx).toBe('off');
+  });
+
+  it('carries on once a missing callsign is set, and goes off when it is not', async () => {
+    const r = rig({ myCall: '' });
+    r.s.setRepeat(true);
+    await r.settle();
+    expect(r.s.tx).toBe('off');
+    r.config.myCall = '9V1NE';
+    r.asked?.();
+    await r.settle();
+    for (let i = 0; i < 30; i++) r.report(0);
+    r.drain();
+    expect(r.onAir).toContain('CQ DE 9V1NE');
+    expect(r.s.repeat).toEqual({ on: true, nextAtMs: T + 3000 });
+
+    const t = rig({ myCall: '' });
+    t.s.setRepeat(true);
+    await t.settle();
+    t.dropped?.();
+    expect(t.s.repeat.on).toBe(false);
   });
 
   it('stops when the operator types or taps a macro, and on Halt', async () => {

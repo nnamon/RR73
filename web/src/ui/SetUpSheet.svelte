@@ -2,11 +2,11 @@
   /**
    * Callsign and grid, opened by a tap on something that transmits while one is missing
    * (lib/state/setup.svelte.ts). Nothing is saved until Done, so a transmission waiting for them
-   * starts with Halt back on the screen.
+   * starts with Halt back on the screen. Closed any other way, what was tapped is off.
    */
   import Sheet from './Sheet.svelte';
   import StationFields, { type FieldMessage } from './StationFields.svelte';
-  import { setup, stationSaved } from '../lib/state/setup.svelte';
+  import { setup, stationDropped, stationSaved } from '../lib/state/setup.svelte';
 
   let fields = $state<StationFields>();
   let message = $state<FieldMessage | null>(null);
@@ -21,7 +21,7 @@
   }
 </script>
 
-<Sheet bind:open={setup.open} title="Callsign and grid" done={false}>
+<Sheet bind:open={setup.open} title="Callsign and grid" done={false} onclose={stationDropped}>
   {#if setup.open}
     <form onsubmit={submit}>
       <div class="group">

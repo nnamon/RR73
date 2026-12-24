@@ -122,6 +122,37 @@ test('a phone shows the map in place of the list: a tap selects, a second one ca
   expect(errors).toEqual([]);
 });
 
+test('a station at the foot of the map: one tap selects it, a second one calls it, and the card stands clear of it', async ({ page }) => {
+  // Perth, due south, at the foot of a small phone's map.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page);
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('CQ VK6XLR OF78', -13, 1462)]);
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await onMap(page).toEqual(['VK6XLR']);
+  await page.waitForTimeout(400);
+  const box = (await map(page).boundingBox())!;
+  const dot = (await dots(page))[0];
+  expect(dot.y).toBeGreaterThan(box.height - 50);
+
+  await press(page, 'VK6XLR');
+  const card = page.getByTestId('map-card');
+  await expect(card).toContainText('VK6XLR');
+  const c = (await card.boundingBox())!;
+  expect(c.y + c.height).toBeLessThan(box.y + dot.y - 20);
+  // The tap did nothing on the card that it opened. A double-tap is over after 300 ms.
+  await page.waitForTimeout(500);
+  const steps = page.getByRole('region', { name: 'Transmit' }).getByRole('list', { name: 'QSO progress' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(steps).toHaveCount(0);
+
+  await expect(async () => {
+    if (!(await steps.isVisible())) await press(page, 'VK6XLR', 2);
+    await expect(steps).toHaveText(/OJ11.*Report/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'Halt' }).click();
+});
+
 test('without a grid or a callsign the map asks for the grid', async ({ page }) => {
   await open(page, { callsign: '', grid: '' });
   await band(page);
@@ -260,6 +291,16 @@ test.describe('on a large screen', () => {
     await page.setViewportSize({ width: 1300, height: 900 });
     await expect(back).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
+    // So does the way to the Log and back, while the map is hidden.
+    const left = await at();
+    await page.goto('./#/log');
+    await expect(map(page)).toBeHidden();
+    // Long enough for a frame to be laid out without it.
+    await page.waitForTimeout(300);
+    await page.goto('./#/operate');
+    await expect(map(page)).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await at()).toEqual(left);
     await back.click();
     await expect(back).toHaveCount(0);
     await expect.poll(async () => (await at()).x).toBe(before.x);

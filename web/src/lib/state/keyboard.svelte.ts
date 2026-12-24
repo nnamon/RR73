@@ -98,7 +98,7 @@ function config(): SessionConfig {
 export const session = new KeyboardSession({
   now: () => utcNow(),
   config,
-  needCall: (again) => askStation(again, false),
+  needCall: (then, drop) => askStation({ then, drop, gridNeeded: false }),
   async startTx(cb) {
     const ctx = outputContext();
     if (!ctx) return STATUS.audioOff;

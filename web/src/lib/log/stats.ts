@@ -11,8 +11,7 @@ import { displayName, type DxccIndex } from '../reference';
 import { gridPath } from '../reference/grid';
 
 export interface Count {
-  /** What a search takes for it: "20m", "FT8". */
-  word: string;
+  /** The band, mode or country, as a search takes it (search.ts, wordFor). */
   label: string;
   qsos: number;
 }
@@ -40,6 +39,7 @@ export interface LogStats {
   /** CQ zones, of 40. */
   zones: number;
   continents: number;
+  /** The bands and modes. A QSO imported without one is in neither. */
   bands: (Count & { countries: number })[];
   modes: Count[];
   byCountry: CountryCount[];
@@ -155,9 +155,8 @@ export function logStats(qsos: readonly Qso[], countries: DxccIndex | null, myGr
     }
   }
 
-  const names = [...where.values()].map((w) => w.name);
-  /** A country as a search word: in quotes when the bare name would match more than it. */
-  const word = (name: string) => (name.includes(' ') || names.some((n) => n !== name && n.toUpperCase().includes(name.toUpperCase())) ? `"${name}"` : name);
+  bands.delete('');
+  modes.delete('');
   return {
     qsos: qsos.length,
     calls: calls.size,
@@ -165,9 +164,9 @@ export function logStats(qsos: readonly Qso[], countries: DxccIndex | null, myGr
     grids: [...grids].sort(),
     zones: zones.size,
     continents: continents.size,
-    bands: [...bands].sort(([a], [b]) => byBand(a, b)).map(([label, b]) => ({ word: label, label, qsos: b.qsos, countries: b.countries.size })),
-    modes: [...modes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label, n]) => ({ word: label, label, qsos: n })),
-    byCountry: [...where.values()].sort((a, b) => b.qsos - a.qsos || a.name.localeCompare(b.name)).map((w) => ({ word: word(w.name), label: w.name, qsos: w.qsos, bands: [...w.bands].sort(byBand) })),
+    bands: [...bands].sort(([a], [b]) => byBand(a, b)).map(([label, b]) => ({ label, qsos: b.qsos, countries: b.countries.size })),
+    modes: [...modes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label, n]) => ({ label, qsos: n })),
+    byCountry: [...where.values()].sort((a, b) => b.qsos - a.qsos || a.name.localeCompare(b.name)).map((w) => ({ label: w.name, qsos: w.qsos, bands: [...w.bands].filter(Boolean).sort(byBand) })),
     hours,
     time: timeline(qsos),
     farthest,

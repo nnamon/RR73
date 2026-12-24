@@ -3,6 +3,7 @@
 // goes ahead; and a Safari tab says that its log does not last. Runs in Chromium, a desktop browser
 // that keeps the log, and in WebKit as an iPhone's Safari tab (playwright.config.ts).
 import { expect, test, type Page } from '@playwright/test';
+import { SLOT, d, inject } from './operate-checks';
 
 const card = (page: Page) => page.getByTestId('set-up');
 const stored = (page: Page) =>
@@ -50,6 +51,43 @@ test('on first start, Operate takes the callsign and grid, and has the practice 
   await expect(list.getByRole('heading', { name: 'No decodes yet' })).toBeVisible();
 });
 
+test('decodes that arrive while the callsign is typed wait until it is', async ({ page }) => {
+  await page.goto('./#/operate');
+  const call = card(page).getByRole('textbox', { name: 'Callsign' });
+  const grid = card(page).getByRole('textbox', { name: 'Grid' });
+  await call.pressSequentially('9v1');
+  const now = Date.now() - (Date.now() % SLOT);
+  await page.waitForFunction(() => !!window.__rr73);
+  await inject(page, now - 2 * SLOT, [d('CQ JA1KXM PM95', -7, 1246)]);
+  await expect(page.getByRole('radio', { name: 'CQ 1' })).toBeVisible();
+  await expect(call).toBeFocused();
+  await call.pressSequentially('ne');
+  await expect(call).toHaveValue('9v1ne');
+  await call.press('Enter');
+  await grid.pressSequentially('oj11');
+  await inject(page, now - SLOT, [d('K1ABC BA4IE OM86', -15, 1897)]);
+  await expect(grid).toHaveValue('oj11');
+  await grid.press('Enter');
+  const list = page.getByTestId('decode-list');
+  await expect(list).toContainText('CQ JA1KXM PM95');
+  await expect(list).toContainText('K1ABC BA4IE OM86');
+  await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE', grid: 'OJ11' });
+});
+
+test('a tap outside the fields shows the decodes that arrived meanwhile', async ({ page }) => {
+  await page.goto('./#/operate');
+  await card(page).getByRole('textbox', { name: 'Callsign' }).pressSequentially('9v1');
+  const now = Date.now() - (Date.now() % SLOT);
+  await page.waitForFunction(() => !!window.__rr73);
+  await inject(page, now - SLOT, [d('CQ JA1KXM PM95', -7, 1246)]);
+  const list = page.getByTestId('decode-list');
+  await expect(page.getByRole('radio', { name: 'CQ 1' })).toBeVisible();
+  await expect(card(page)).toBeVisible();
+  await page.getByRole('radio', { name: 'All' }).click();
+  await expect(card(page)).toHaveCount(0);
+  await expect(list).toContainText('CQ JA1KXM PM95');
+});
+
 test('CQ with no callsign asks for it, and goes ahead on Done', async ({ page }) => {
   await page.goto('./#/operate');
   await expect(card(page)).toBeVisible();
@@ -63,6 +101,14 @@ test('CQ with no callsign asks for it, and goes ahead on Done', async ({ page })
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   expect((await stored(page)).callsign ?? '').toBe('');
+
+  // Closed by a tap outside it, CQ is off too: set later, the callsign starts nothing.
+  await cq.click();
+  await expect(sheet).toBeVisible();
+  await expect(cq).toHaveClass(/selected/);
+  await page.mouse.click(20, 60);
+  await expect(sheet).toBeHidden();
+  await expect(cq).not.toHaveClass(/selected/);
 
   await cq.click();
   await expect(sheet.getByRole('textbox', { name: 'Callsign' })).toHaveValue('');
@@ -101,6 +147,7 @@ test('a Safari tab says its log does not last; other browsers do not', async ({ 
   await expect(row).toHaveText(/^Add to Home Screen/);
   await logged(page, 'AB4SS');
   await page.goto('./#/log');
-  await row.filter({ visible: true }).click();
+  // The Log's row, which opens another part of the guide than Operate's behind it.
+  await row.and(page.locator('[href*="/guide/logging/"]')).click();
   await expect(page.getByRole('heading', { name: 'A log in a browser tab' })).toBeInViewport();
 });

@@ -34,7 +34,7 @@ The map takes the decode list's filter and Hide worked, so CQ shows who is calli
 
 | Action | Effect |
 | --- | --- |
-| Tap, click | Selects the station, as on its row. On a map 300 pt high or more, a card gives its country, distance, bearing and signal, with Call |
+| Tap, click | Selects the station, as on its row. On a map 300 pt high or more, a card gives its country, distance, bearing and signal, with Call. It stands at the foot of the map, and at the top for a station near the foot, so a second tap still reaches the station |
 | Tap the sea, or the selected station | Clears the selection |
 | Double-tap, double-click | Calls the station |
 | Touch and hold, right-click | Opens the station's details |

@@ -73,6 +73,11 @@ test('on a phone, Statistics opens from the count, follows the search and narrow
   await page.getByRole('list', { name: 'Countries worked' }).getByRole('button', { name: /^New Zealand/ }).click();
   await expect(search(page)).toHaveValue('20m "New Zealand"');
   expect(await calls(page)).toEqual(['ZL2AB', 'ZL1TQK']);
+
+  // Statistics with a search that finds nothing, by the browser's way forward to it.
+  await search(page).fill('france');
+  await page.goto('./#/log/stats');
+  await expect(page.getByRole('heading', { name: 'No QSOs match “france”' })).toBeVisible();
 });
 
 test('on a large screen, Statistics fills the detail pane while no QSO is open', async ({ page }) => {

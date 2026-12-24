@@ -153,7 +153,7 @@
         {:else if found.length}
           <section class="stats" aria-labelledby="log-stats">
             <h2 class="stats-title" id="log-stats">Statistics</h2>
-            <LogStats qsos={found} {query} {countries} {onword} />
+            <LogStats qsos={found} {query} {countries} {countryOf} {onword} />
           </section>
         {:else}
           <div class="empty">
@@ -168,9 +168,9 @@
   <section class="screen" aria-labelledby="log-title">
     <BackLink to={href('log')} label={title} title="Statistics" id="log-title" />
     {#if found.length}
-      <LogStats qsos={found} {query} {countries} {onword} />
+      <LogStats qsos={found} {query} {countries} {countryOf} {onword} />
     {:else if log.ready}
-      <div class="empty"><h2>No QSOs yet</h2></div>
+      <div class="empty"><h2>{log.live.length ? `No QSOs match “${query.trim()}”` : 'No QSOs yet'}</h2></div>
     {/if}
   </section>
 {:else}

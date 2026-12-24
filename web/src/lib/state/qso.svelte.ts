@@ -185,7 +185,7 @@ export function dispatch(e: SeqEvent) {
       case 'notice':
         qso.notice = { kind: f.kind, text: f.text, atMs: e.nowMs };
         // Tx, CQ, Hunt or a call tapped before the station is set up: Tx waits for the sheet.
-        if (f.kind === 'not-ready' && f.text === STATUS.setUp) askStation();
+        if (f.kind === 'not-ready' && f.text === STATUS.setUp) askStation({ drop: haltTx });
         break;
       case 'queueChanged':
         break;

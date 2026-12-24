@@ -62,7 +62,7 @@
     onselect?: (id: string | null) => void;
     oncall?: (id: string) => void;
     ondetail?: (id: string) => void;
-    /** A card about the selected station, at the foot of a map 300 px high or more. */
+    /** A card about the selected station (MapCard), at the foot of a map 300 px high or more, or at its top when the station is at the foot. */
     children?: Snippet;
   } = $props();
 
@@ -109,6 +109,8 @@
   onMount(() => {
     void import('../lib/map/land').then((m) => (outlines = m.readOutlines()));
     const size = new ResizeObserver(() => {
+      // Behind another screen it measures 0, and keeps the size and the view it had.
+      if (!wrap.clientWidth) return;
       width = wrap.clientWidth;
       height = wrap.clientHeight;
       dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -118,10 +120,12 @@
     dark.addEventListener('change', readColours);
     // Not passive: the wheel zooms the map and nothing under it scrolls.
     canvas.addEventListener('wheel', wheel, { passive: false });
+    canvas.addEventListener('touchend', noClick);
     return () => {
       size.disconnect();
       dark.removeEventListener('change', readColours);
       canvas.removeEventListener('wheel', wheel);
+      canvas.removeEventListener('touchend', noClick);
       cancelAnimationFrame(moving);
       cancelAnimationFrame(queued);
     };
@@ -197,6 +201,14 @@
       if (own && last.width) view = clampView({ ...view, x: view.x + (f.width - last.width) / 2, y: view.y + (f.height - last.height) / 2 }, f);
     });
     last = f;
+  });
+
+  // The card stands at the top while the selected station is where the card would be, or within a
+  // fingertip of it: a second tap calls the station.
+  const CARD_PX = 58;
+  const low = $derived.by(() => {
+    const at = selected === null ? undefined : places[dots.findIndex((d) => d.id === selected)];
+    return !!at && view.y + at[1] * view.k > height - CARD_PX - 28;
   });
 
   let queued = 0;
@@ -307,6 +319,11 @@
     onselect?.(id);
   }
 
+  /** A tap is done with at pointerup. The click that follows a touch would land on the card, or the sheet, that the tap has put under the finger. */
+  function noClick(e: TouchEvent) {
+    if (e.cancelable) e.preventDefault();
+  }
+
   function wheel(e: WheelEvent) {
     if (still) return;
     e.preventDefault();
@@ -345,7 +362,7 @@
   {#if own}
     <button class="centre" aria-label="Centre the map" onclick={putBack}><span class="face"><Icon name="centre" size={20} /></span></button>
   {/if}
-  {#if children}<div class="card">{@render children()}</div>{/if}
+  {#if children}<div class="card" class:top={low}>{@render children()}</div>{/if}
 </div>
 
 <style>
@@ -425,6 +442,12 @@
     right: var(--rr-space-2);
     bottom: var(--rr-space-2);
     left: calc(var(--rr-space-2) + var(--rr-safe-left));
+  }
+
+  /* Below the caption and the button. */
+  .card.top {
+    top: var(--rr-tap);
+    bottom: auto;
   }
 
   /* A short map keeps its room for the stations: the list or the Tx panel beside it has the rest. */

@@ -11,6 +11,7 @@
   import StationMap from './StationMap.svelte';
   import { openEditor } from '../lib/log/log.svelte';
   import { displayMode } from '../lib/log/qso';
+  import { wordFor, type CountryOf } from '../lib/log/search';
   import { placeOf, logStats, type Count } from '../lib/log/stats';
   import type { Qso } from '../lib/log/types';
   import { dateText } from '../lib/log/view';
@@ -23,14 +24,19 @@
     qsos,
     query,
     countries,
+    countryOf,
     onword,
   }: {
     qsos: readonly Qso[];
     query: string;
     countries: DxccIndex | null;
+    /** The search's own, which has each QSO's text ready. */
+    countryOf: CountryOf;
     /** Adds a word to the search. */
     onword: (word: string) => void;
   } = $props();
+
+  const narrow = (r: Count) => onword(wordFor(r.label, r.qsos, qsos, countryOf));
 
   const s = $derived(logStats(qsos, countries, settings.grid));
   const number = (n: number) => n.toLocaleString('en-GB');
@@ -104,7 +110,7 @@
   <ul class="bars">
     {#each rows as r (r.label)}
       <li>
-        <button class="bar-row" aria-label="{r.label}: {plural(r.value, one, many)}. Show these QSOs" onclick={() => onword(r.word)}>
+        <button class="bar-row" aria-label="{r.label}: {plural(r.value, one, many)}. Show these QSOs" onclick={() => narrow(r)}>
           <span class="name">{r.label}</span>
           <span class="track"><i style:width="{(r.value / most) * 100}%"></i></span>
           <span class="value">{number(r.value)}</span>
@@ -172,7 +178,7 @@
     <ul class="group" aria-label="Countries worked">
       {#each listed as c (c.label)}
         <li>
-          <button class="row country" onclick={() => onword(c.word)}>
+          <button class="row country" onclick={() => narrow(c)}>
             <span class="row-main"><span class="row-title">{c.label}</span><span class="row-sub">{c.bands.join(' ')}</span></span>
             <span class="row-value">{number(c.qsos)}</span>
           </button>

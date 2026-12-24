@@ -69,8 +69,8 @@ export interface SessionPorts {
   log(r: LogQsoRecord): Promise<boolean>;
   /** The serial number goes on by one after a Contest set QSO is logged. */
   stepSerial(): void;
-  /** Asks for the station's callsign, then runs `again`. */
-  needCall?(again: () => void): void;
+  /** Asks for the station's callsign, then runs `then`; `drop` when none is given. */
+  needCall?(then: () => void, drop?: () => void): void;
 }
 
 type Mark = { kind: 'log' };
@@ -208,7 +208,10 @@ export class KeyboardSession {
     }
     if (missing.includes('MYCALL')) {
       this.say(STATUS.noMyCall);
-      this.ports.needCall?.(() => this.tapMacro(m));
+      this.ports.needCall?.(
+        () => this.tapMacro(m, fromRepeat),
+        () => this.stopRepeat(),
+      );
       return;
     }
     // The station's own name, QTH or grid left out would go on air as "NAME  QTH".

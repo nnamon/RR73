@@ -7,9 +7,9 @@ Up to 0.28.7 a new install opened on an empty list with a link to the guide. The
 ## What a new operator gets
 
 - Operate's empty list (`ui/SetUp.svelte`) has the Callsign and Grid rows of Settings until both are set, in FT8, FT4, LQ8 and WSPR. Return in Callsign goes on to Grid, and Use GPS fills it.
-- Under them are the practice band's switch and the getting started guide, until the log has a QSO. Decodes take the list's place as soon as they arrive.
-- A tap on something that transmits while the callsign or grid is missing opens a sheet with the same rows (`ui/SetUpSheet.svelte`, `lib/state/setup.svelte.ts`). It saves on Done and then goes ahead with what was tapped: FT8's sequencer carries on by itself, and the beacon and the keyboard modes start again from the tap on Done. RTTY needs the callsign only.
-- Nothing is typed twice: the rows are one component (`ui/StationFields.svelte`) in all 3 places.
+- Under them are the practice band's switch and the getting started guide, until the log has a QSO. Decodes take their place as they arrive, but wait while the callsign or grid is being typed.
+- A tap on something that transmits while the callsign or grid is missing opens a sheet with the same rows (`ui/SetUpSheet.svelte`, `lib/state/setup.svelte.ts`). It saves on Done and then goes ahead with what was tapped: FT8's sequencer carries on by itself, and the beacon and the keyboard modes start again from the tap on Done. Closed any other way, what was tapped is off, so setting the callsign later puts nothing on air. RTTY needs the callsign only.
+- The rows are one component (`ui/StationFields.svelte`) in all 3 places, so a callsign typed in one shows in the others.
 
 ## The log in a Safari tab
 

@@ -93,6 +93,9 @@
 
   const live = $derived(audio.status === 'running');
   const fresh = $derived(newHere());
+  /** The callsign or grid is being typed in the empty list: decodes that arrive wait for it. */
+  let typing = $state(false);
+  const asking = $derived(typing && !stationSet());
   const slotSeconds = $derived(SLOT_MS[ftMode] / 1000);
   // The early pass lists a slot this far in (EARLY_S).
   const earlySeconds = $derived(EARLY_S[ftMode] ?? slotSeconds);
@@ -178,7 +181,11 @@
   // Touch and scroll on the list only freeze it; they are not interactions of their own.
   $effect(() => {
     const el = listEl;
-    if (!el) return;
+    if (!el) {
+      // The map has taken the list's place. It comes back at its newest slot.
+      unseen = 0;
+      return;
+    }
     el.addEventListener('pointerdown', down, { passive: true });
     el.addEventListener('scroll', scrolled, { passive: true });
     return () => {
@@ -381,10 +388,10 @@
     {#if unseen > 0}
       <button class="newpill" onclick={showNewest}><Icon name="chevdown" size={13} class="up" />{unseen} new {unseen === 1 ? 'decode' : 'decodes'}</button>
     {/if}
-    <div class="list" class:grouped={fresh && !items.length} bind:this={listEl} role="region" aria-label={label} data-testid="decode-list" data-keys="list">
-      {#if items.length}
+    <div class="list" class:grouped={fresh && (!items.length || asking)} bind:this={listEl} role="region" aria-label={label} data-testid="decode-list" data-keys="list">
+      {#if items.length && !asking}
         <DecodeList {items} highlights={settings.highlights} nowMs={clock.ms} selectedId={qso.selected?.id ?? null} {countries} lost={qso.lostTo} {queue} {chase} {onselect} {oncall} {ondetail} />
-      {:else if band.decoder.state !== 'failed'}
+      {:else if band.decoder.state !== 'failed' || asking}
         {#if !fresh || stationSet()}
           <div class="empty" class:over={fresh}>
             {#if band.decoder.state === 'loading'}
@@ -399,7 +406,7 @@
             {/if}
           </div>
         {/if}
-        {#if fresh}<SetUp />{/if}
+        {#if fresh}<SetUp bind:typing />{/if}
       {/if}
     </div>
   </div>
