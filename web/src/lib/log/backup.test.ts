@@ -71,6 +71,11 @@ describe('the backup', () => {
     expect(importText(p)).toBe('Imported 3 QSOs. 2 records could not be read.');
   });
 
+  it('sets the thousands of a large import apart, as the Log does', () => {
+    const p: ImportPlan = { kind: 'adif', qsos: Array.from({ length: 1800 }, () => A), activations: [], ledger: [], already: 1204, unreadable: 0 };
+    expect(importText(p)).toBe('Imported 1,800 QSOs. 1,204 were in the log already.');
+  });
+
   it('refuses a backup from a newer RR73, and a file that is no log', () => {
     const b = JSON.parse(backupText()) as Backup;
     expect(planImport(JSON.stringify({ ...b, version: 2, app: '1.2.0' }), { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'The backup is from a newer RR73 (1.2.0). Update RR73 to restore it.' });

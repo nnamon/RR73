@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte';
   import MapCard from './MapCard.svelte';
   import StationMap from './StationMap.svelte';
+  import { counted, whole } from '../lib/clock/format';
   import { openEditor } from '../lib/log/log.svelte';
   import { displayMode } from '../lib/log/qso';
   import { wordFor, type CountryOf } from '../lib/log/search';
@@ -39,8 +40,6 @@
   const narrow = (r: Count) => onword(wordFor(r.label, r.qsos, qsos, countryOf));
 
   const s = $derived(logStats(qsos, countries, settings.grid));
-  const number = (n: number) => n.toLocaleString('en-GB');
-  const plural = (n: number, one: string, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 
   const tiles = $derived([
     { label: 'QSOs', value: s.qsos },
@@ -84,7 +83,7 @@
     return {
       grid,
       place: placeOf(countries, here[0]?.call ?? '')?.name ?? '',
-      figures: [plural(here.length, 'QSO'), path ? `${kmText(path.km)} · ${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · '),
+      figures: [counted(here.length, 'QSO'), path ? `${kmText(path.km)} · ${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · '),
     };
   });
 
@@ -110,10 +109,10 @@
   <ul class="bars">
     {#each rows as r (r.label)}
       <li>
-        <button class="bar-row" aria-label="{r.label}: {plural(r.value, one, many)}. Show these QSOs" onclick={() => narrow(r)}>
+        <button class="bar-row" aria-label="{r.label}: {counted(r.value, one, many)}. Show these QSOs" onclick={() => narrow(r)}>
           <span class="name">{r.label}</span>
           <span class="track"><i style:width="{(r.value / most) * 100}%"></i></span>
-          <span class="value">{number(r.value)}</span>
+          <span class="value">{whole(r.value)}</span>
         </button>
       </li>
     {/each}
@@ -121,12 +120,12 @@
 {/snippet}
 
 {#if query.trim()}
-  <p class="for">{plural(s.qsos, 'QSO')} for {query.trim()}</p>
+  <p class="for">{counted(s.qsos, 'QSO')} for {query.trim()}</p>
 {/if}
 <div class="section">
   <dl class="group tiles" aria-label="Totals">
     {#each tiles as t (t.label)}
-      <div><dt>{t.label}</dt><dd>{number(t.value)}</dd></div>
+      <div><dt>{t.label}</dt><dd>{whole(t.value)}</dd></div>
     {/each}
   </dl>
 </div>
@@ -134,7 +133,7 @@
 {#if centre && dots.length}
   <div class="section">
     <div class="group map">
-      <StationMap {centre} {dots} label="Map of {plural(dots.length, 'grid')} worked" caption="{plural(dots.length, 'grid')} worked" selected={chosen?.grid ?? null} nowMs={null} still leastKm={2000} onselect={(id) => (grid = id === grid ? null : id)}>
+      <StationMap {centre} {dots} label="Map of {counted(dots.length, 'grid')} worked" caption="{counted(dots.length, 'grid')} worked" selected={chosen?.grid ?? null} nowMs={null} still leastKm={2000} onselect={(id) => (grid = id === grid ? null : id)}>
         {#if chosen}
           {@const c = chosen}
           <MapCard call={c.grid} place={c.place} figures={c.figures} onclick={() => onword(c.grid)} />
@@ -180,12 +179,12 @@
         <li>
           <button class="row country" onclick={() => narrow(c)}>
             <span class="row-main"><span class="row-title">{c.label}</span><span class="row-sub">{c.bands.join(' ')}</span></span>
-            <span class="row-value">{number(c.qsos)}</span>
+            <span class="row-value">{whole(c.qsos)}</span>
           </button>
         </li>
       {/each}
       {#if s.byCountry.length > FEW}
-        <li><button class="row more" onclick={() => (all = !all)}>{all ? `Show the first ${FEW}` : `Show all ${number(s.byCountry.length)}`}</button></li>
+        <li><button class="row more" onclick={() => (all = !all)}>{all ? `Show the first ${FEW}` : `Show all ${whole(s.byCountry.length)}`}</button></li>
       {/if}
     </ul>
   </div>

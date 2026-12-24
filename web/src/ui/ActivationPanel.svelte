@@ -8,7 +8,7 @@
   import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { href } from '../lib/app/router.svelte';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm, whole } from '../lib/clock/format';
   import { countsByBand, hoursMinutes, progress, refsLabel, utcDayLeftMs, utcDayStart } from '../lib/log/activation';
   import { endActivation, log, openEditor } from '../lib/log/log.svelte';
   import { displayMode } from '../lib/log/qso';
@@ -69,7 +69,7 @@
       <Icon name="cloudoff" size={22} class="notice-i" />
       <p>
         {advice.offline}{log.offlineSince ? ` since ${utcHm(log.offlineSince)} UTC` : ''}.
-        {qsos.length === 0 ? `QSOs you log are stored on this ${device}.` : qsos.length === 1 ? `The QSO is stored on this ${device}.` : `All ${qsos.length} QSOs are stored on this ${device}.`}
+        {qsos.length === 0 ? `QSOs you log are stored on this ${device}.` : qsos.length === 1 ? `The QSO is stored on this ${device}.` : `All ${whole(qsos.length)} QSOs are stored on this ${device}.`}
       </p>
     </div>
   {/if}
@@ -88,7 +88,7 @@
         </li>
       {/each}
     </ul>
-    {#if qsos.length > RECENT}<a class="text-button all" href={href('log', 'activations')}>Show all {qsos.length} QSOs</a>{/if}
+    {#if qsos.length > RECENT}<a class="text-button all" href={href('log', 'activations')}>Show all {whole(qsos.length)} QSOs</a>{/if}
   {:else}
     <div class="group"><p class="none">QSOs you log now appear here, newest first.</p></div>
   {/if}
@@ -112,7 +112,7 @@
 <ActivationSheet bind:open={editing} edit />
 
 <Sheet bind:open={ending} title="End activation?">
-  <p class="confirm-text">The {qsos.length} {qsos.length === 1 ? 'QSO stays' : 'QSOs stay'} on this {device}. Files and Wavelog still get them from the log.</p>
+  <p class="confirm-text">The {counted(qsos.length, 'QSO stays', 'QSOs stay')} on this {device}. Files and Wavelog still get them from the log.</p>
   <button class="btn tx wide" onclick={() => void end()}>End activation</button>
   <button class="btn wide keep" onclick={() => (ending = false)}>Keep operating</button>
 </Sheet>

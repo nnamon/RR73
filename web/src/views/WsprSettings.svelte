@@ -15,7 +15,7 @@
   import { codec } from '../lib/state/station.svelte';
   import { beaconTexts, setPowerDbm, setTxPct, setWsprTxHz, wspr } from '../lib/state/wspr.svelte';
   import { setWsprnet, wsprnet, wsprnetHold, wsprnetStatus } from '../lib/state/wsprnet.svelte';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm } from '../lib/clock/format';
 
   const w = $derived(settings.wspr);
   const limits = FREQ_LIMITS.WSPR;
@@ -98,7 +98,7 @@
     if (hold === 'web-sdr') return 'Paused while receiving from a web SDR';
     if (hold === 'mode') return 'Paused outside WSPR';
     if (wsprnetStatus.error) return wsprnetStatus.error;
-    if (wsprnetStatus.atMs !== null) return `Sent ${wsprnetStatus.spots} ${wsprnetStatus.spots === 1 ? 'spot' : 'spots'}, last at ${utcHm(wsprnetStatus.atMs)} UTC`;
+    if (wsprnetStatus.atMs !== null) return `Sent ${counted(wsprnetStatus.spots, 'spot')}, last at ${utcHm(wsprnetStatus.atMs)} UTC`;
     return 'Waiting for the next slot';
   });
 </script>

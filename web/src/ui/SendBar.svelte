@@ -7,7 +7,7 @@
    * with the reason under it, when Wavelog is not set up or the phone is offline.
    */
   import { href } from '../lib/app/router.svelte';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm, whole } from '../lib/clock/format';
   import { log, sendToWavelog, unsentForWavelog } from '../lib/log/log.svelte';
   import { clock } from '../lib/state/now.svelte';
   import { device } from '../lib/app/platform';
@@ -18,8 +18,7 @@
   const notSent = $derived(log.ledger.filter((e) => e.destinationId === 'wavelog' && e.state === 'not-sent').length);
   const sync = $derived(log.sync);
   const status = $derived(log.outbox.wavelog);
-  const qsos = (n: number) => `${n} ${n === 1 ? 'QSO' : 'QSOs'}`;
-  const sending = $derived(`Sending ${Math.min(sync.done + 1, sync.total)} of ${sync.total}`);
+  const sending = $derived(`Sending ${whole(Math.min(sync.done + 1, sync.total))} of ${whole(sync.total)}`);
 
   /** Why the button cannot send now, in plain words. */
   const reason = $derived.by(() => {
@@ -38,9 +37,9 @@
     if (recent && !count) return recent.text;
     if (!count) return '';
     const before = recent ? `${recent.text} ` : '';
-    if (notSent) return `${before}${qsos(notSent)} not sent to Wavelog.`;
+    if (notSent) return `${before}${counted(notSent, 'QSO')} not sent to Wavelog.`;
     const next = status?.pausedUntil && status.pausedUntil > clock.ms ? ` The next try is at ${utcHm(status.pausedUntil)} UTC.` : '';
-    return `${before}${qsos(count)} waiting for Wavelog.${next}`;
+    return `${before}${counted(count, 'QSO')} waiting for Wavelog.${next}`;
   });
 </script>
 
@@ -51,7 +50,7 @@
       {#if reason && count}<p class="reason" {id}>{reason}</p>{/if}
       {#if count || sync.running}
         <button class="btn primary send" disabled={!!reason || sync.running} aria-describedby={reason ? id : undefined} onclick={() => void sendToWavelog()}>
-          {sync.running ? sending : `Send ${qsos(count)} to Wavelog`}
+          {sync.running ? sending : `Send ${counted(count, 'QSO')} to Wavelog`}
         </button>
       {/if}
       {#if setup && count}<a class="text-button setup" href={href('settings', 'logging', 'wavelog')}>Set up Wavelog</a>{/if}

@@ -42,6 +42,12 @@ export function signed(n: number, digits = 0): string {
   return n < 0 && Number(s) !== 0 ? MINUS + s : s;
 }
 
+/** A whole number with its thousands apart: "1,800". */
+export const whole = (n: number): string => n.toLocaleString('en-GB');
+
+/** A count with its noun: "1 QSO", "1,800 QSOs". */
+export const counted = (n: number, one: string, many = `${one}s`): string => `${whole(n)} ${n === 1 ? one : many}`;
+
 /** Decode SNR as WSJT-X shows it: "−09", "+03". */
 export function snr(db: number): string {
   const v = Math.round(db);

@@ -9,7 +9,7 @@
   import BackLink from '../ui/BackLink.svelte';
   import Icon from '../ui/Icon.svelte';
   import { href } from '../lib/app/router.svelte';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm } from '../lib/clock/format';
   import { relay, relayName } from '../lib/state/relay.svelte';
   import { pskHold, pskReporter, pskStatus, updatePskReporter } from '../lib/state/pskreporter.svelte';
   import { qspAbout } from '../lib/relay/qsp';
@@ -51,7 +51,7 @@
     if (hold === 'web-sdr') return 'Paused while receiving from a web SDR';
     if (hold === 'mode') return 'Paused in WSPR and RTTY';
     if (pskStatus.error) return pskStatus.error;
-    if (pskStatus.atMs !== null) return `Sent ${pskStatus.spots} ${pskStatus.spots === 1 ? 'spot' : 'spots'}, last at ${utcHm(pskStatus.atMs)} UTC`;
+    if (pskStatus.atMs !== null) return `Sent ${counted(pskStatus.spots, 'spot')}, last at ${utcHm(pskStatus.atMs)} UTC`;
     return 'Waiting for decodes';
   });
 

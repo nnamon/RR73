@@ -9,7 +9,7 @@
   import StationMap from './StationMap.svelte';
   import { kmText, type MapDot } from '../lib/map/draw';
   import { inCountry } from '../lib/map/stations';
-  import { signed, utcHm } from '../lib/clock/format';
+  import { counted, signed, utcHm } from '../lib/clock/format';
   import { displayName, gridCentre } from '../lib/reference';
   import { countryFile } from '../lib/state/countries.svelte';
   import { clock } from '../lib/state/now.svelte';
@@ -52,7 +52,7 @@
   const chosen = $derived(selectedId === null ? null : (stations.find((s) => s.ids.has(selectedId)) ?? null));
 
   const farthest = $derived(stations.reduce((m, s) => Math.max(m, s.spot.km ?? 0), 0));
-  const count = $derived(`${stations.length} ${stations.length === 1 ? 'station' : 'stations'}`);
+  const count = $derived(counted(stations.length, 'station'));
   const caption = $derived(stations.length ? (farthest ? `${count}, farthest ${kmText(farthest)}` : count) : null);
 
   function place(s: HeardStation): string {

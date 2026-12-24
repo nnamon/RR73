@@ -9,6 +9,7 @@
   import { log, markFileHandled, markFileSubmitted } from '../lib/log/log.svelte';
   import { activationDirect, activationFiles, directText, fileText, shortDate, type FileRow } from '../lib/log/view';
   import type { Activation } from '../lib/log/types';
+  import { counted } from '../lib/clock/format';
   import { utcNow } from '../lib/clock/utc';
 
   let { activation }: { activation: Activation } = $props();
@@ -31,7 +32,7 @@
 <article class="act" aria-label="{refsLabel(activation.refs)}, {shortDate(activation.startedAt)}">
   <header class="act-h">
     <h3 class="t">{refsLabel(activation.refs)}</h3>
-    <p class="s">{shortDate(activation.startedAt)} · {count} {count === 1 ? 'QSO' : 'QSOs'}{running ? ' · running' : ''} · {activation.callsign}</p>
+    <p class="s">{shortDate(activation.startedAt)} · {counted(count, 'QSO')}{running ? ' · running' : ''} · {activation.callsign}</p>
   </header>
   {#each direct as d (d.destination)}
     {@const done = d.total > 0 && d.delivered === d.total}

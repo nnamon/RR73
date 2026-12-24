@@ -3,7 +3,7 @@
  * the status line. Times are UTC.
  */
 
-import { MINUS, signed as signedNum, utcTime } from '../clock/format';
+import { counted, MINUS, signed as signedNum, utcTime } from '../clock/format';
 import { parity as parityOf } from '../clock/slots';
 import { formatReport, bare, type TxNum } from './messages';
 import { formatsOn, messages, partnerFormat, type SeqState } from './sequencer';
@@ -142,7 +142,7 @@ export function huntText(st: SeqState): string | null {
   if (!st.hunt) return null;
   const p = st.partner;
   const n = st.huntQsos;
-  const tally = n ? ` · ${n} ${n === 1 ? 'QSO' : 'QSOs'}` : '';
+  const tally = n ? ` · ${counted(n, 'QSO')}` : '';
   let what = 'listening for CQs';
   if (p) {
     const call = bare(p.call);
@@ -198,5 +198,5 @@ export function watchdogText(st: SeqState, nowMs: number): string {
 /** Run's tally: "3 QSOs · 18/h". Null until Run has logged a QSO. */
 export function runTally(rate: { total: number; hour: number }): string | null {
   if (rate.total < 1) return null;
-  return `${rate.total} ${rate.total === 1 ? 'QSO' : 'QSOs'} · ${rate.hour}/h`;
+  return `${counted(rate.total, 'QSO')} · ${rate.hour}/h`;
 }

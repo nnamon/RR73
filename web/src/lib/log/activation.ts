@@ -1,6 +1,7 @@
 // Activations: reference formats, the counting rules shown while operating, the UTC day timer and
 // the grid from a GPS position.
 
+import { counted } from '../clock/format';
 import { displayMode } from './qso';
 import type { Activation, Programme, Qso, Reference } from './types';
 
@@ -138,7 +139,7 @@ export function progress(activation: Activation, qsos: readonly Qso[], activatio
     }
     const target = TARGETS[r.programme] ?? null;
     const qualified = target !== null && count >= target;
-    const qsosText = `${shown} ${shown === 1 ? 'QSO' : 'QSOs'}`;
+    const qsosText = counted(shown, 'QSO');
     let label: string;
     if (target === null || qualified) label = qualified ? `${qsosText} · Qualified` : qsosText;
     else label = `${count} of ${target}${r.programme === 'SOTA' ? ' stations' : ''} · ${target - count} more`;

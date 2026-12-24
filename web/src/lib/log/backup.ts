@@ -12,6 +12,7 @@
  * from another log.
  */
 
+import { counted } from '../clock/format';
 import { utcDayKey } from './activation';
 import { parseAdif } from './adif';
 import { safeName, type ExportFile, type FileOptions } from './files';
@@ -170,9 +171,8 @@ function planBackup(text: string, log: { qsos: readonly Qso[]; activations: read
 
 /** "Imported 132 QSOs. 4 were in the log already." */
 export function importText(p: ImportPlan): string {
-  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-  const parts = [p.qsos.length ? `Imported ${n(p.qsos.length, 'QSO', 'QSOs')}${p.activations.length ? ` and ${n(p.activations.length, 'activation', 'activations')}` : ''}.` : 'No QSOs to import.'];
-  if (p.already) parts.push(`${p.already} ${p.already === 1 ? 'was' : 'were'} in the log already.`);
-  if (p.unreadable) parts.push(`${n(p.unreadable, 'record', 'records')} could not be read.`);
+  const parts = [p.qsos.length ? `Imported ${counted(p.qsos.length, 'QSO')}${p.activations.length ? ` and ${counted(p.activations.length, 'activation')}` : ''}.` : 'No QSOs to import.'];
+  if (p.already) parts.push(`${counted(p.already, 'was', 'were')} in the log already.`);
+  if (p.unreadable) parts.push(`${counted(p.unreadable, 'record')} could not be read.`);
   return parts.join(' ');
 }

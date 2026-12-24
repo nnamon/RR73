@@ -4,6 +4,8 @@
    * scale. The column under the pointer or a finger keeps its colour while the others pale, and the
    * header gives its label and count. Screen readers get every column that is not empty.
    */
+  import { whole } from '../lib/clock/format';
+
   let {
     title,
     unit,
@@ -28,7 +30,6 @@
   let width = $state(0);
   let at = $state<number | null>(null);
 
-  const number = (n: number) => n.toLocaleString('en-GB');
   const most = $derived(Math.max(1, ...bars.map((b) => b.value)));
   /** The scale's top: 1, 2, 4, 6, 8 or 10 times a power of ten, so its half is a whole number from 2 up. */
   const top = $derived.by(() => {
@@ -55,20 +56,20 @@
     at = i >= 0 && i < bars.length ? i : null;
   }
 
-  const spoken = $derived(`${title}, ${unit}: ${bars.filter((b) => b.value).map((b) => `${b.label} ${number(b.value)}`).join(', ')}`);
+  const spoken = $derived(`${title}, ${unit}: ${bars.filter((b) => b.value).map((b) => `${b.label} ${whole(b.value)}`).join(', ')}`);
 </script>
 
 <figure class="group">
   <figcaption class="head">
     <span>{title}</span>
-    <span class="unit" data-testid="column-readout">{at === null || !bars[at] ? unit : `${bars[at].label}: ${number(bars[at].value)}`}</span>
+    <span class="unit" data-testid="column-readout">{at === null || !bars[at] ? unit : `${bars[at].label}: ${whole(bars[at].value)}`}</span>
   </figcaption>
   <div class="plot" bind:clientWidth={width}>
     {#if width}
       <svg {width} height={H} viewBox="0 0 {width} {H}" role="img" aria-label={spoken} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
         {#each lines as v (v)}
           <line class="grid" x1="0" x2={plot} y1={y(v)} y2={y(v)} />
-          <text class="yl" x={width} y={y(v) + 4}>{number(v)}</text>
+          <text class="yl" x={width} y={y(v) + 4}>{whole(v)}</text>
         {/each}
         {#each bars as b, i (b.key)}
           {#if b.value}<path class="col" class:pale={at !== null && at !== i} d={column(i, b.value)} />{/if}

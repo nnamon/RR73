@@ -9,7 +9,7 @@
   import Icon from '../ui/Icon.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import { href } from '../lib/app/router.svelte';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm } from '../lib/clock/format';
   import { forgetWavelog, log, setWavelog, testWavelog } from '../lib/log/log.svelte';
   import { checkAddress } from '../lib/log/wavelog';
   import { forgetWavelogRead, refreshFromWavelog, setReadWorked, wavelogWorked } from '../lib/log/wavelog-worked.svelte';
@@ -38,14 +38,13 @@
   // What the version says about reading, from the last full read or Test connection.
   const note = $derived(versionNote(read.version ?? test?.version));
 
-  const stations = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'station' : 'stations'}`;
   const today = (ms: number) => new Date(ms).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
   /** What was read and when: "2,431 stations · checked 13:20 UTC". */
   const readText = $derived.by(() => {
-    if (read.readingAll) return read.stations ? `${stations(read.stations)} so far` : 'Waiting for Wavelog';
+    if (read.readingAll) return read.stations ? `${counted(read.stations, 'station')} so far` : 'Waiting for Wavelog';
     if (read.checkedAt === null) return 'Not read yet';
     const at = today(read.checkedAt) ? `${utcHm(read.checkedAt)} UTC` : new Date(read.checkedAt).toISOString().slice(0, 10);
-    return `${stations(read.stations)} · checked ${at}`;
+    return `${counted(read.stations, 'station')} · checked ${at}`;
   });
 
   /** Stores the address in its normal form, or says what is wrong with it. Returns the stored address. */

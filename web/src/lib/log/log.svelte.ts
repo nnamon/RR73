@@ -10,6 +10,7 @@
  * and taps Send to Wavelog (`sendToWavelog`). With it on, the outbox sends by itself as in 0.5.0.
  */
 
+import { counted, whole } from '../clock/format';
 import { features } from '../state/features.svelte';
 import { settings } from '../state/settings.svelte';
 import { checkRefs } from './activation';
@@ -469,8 +470,7 @@ async function undoImport(p: ImportPlan): Promise<void> {
   } catch {
     log.storageError = STORAGE_FAILED;
   }
-  const n = p.qsos.length;
-  show({ kind: 'info', qsoId: null, text: `Removed the ${n} imported ${n === 1 ? 'QSO' : 'QSOs'}` });
+  show({ kind: 'info', qsoId: null, text: `Removed the ${counted(p.qsos.length, 'imported QSO')}` });
 }
 
 let seq = 0;
@@ -755,11 +755,11 @@ function summarise(ids: Set<string>, start: number): SyncSummary {
     else if (refused.length) parts.push(`Wavelog refused ${call}: see To do.`);
     else parts.push(failure ?? `${call} was not sent.`);
   } else {
-    if (delivered.length) parts.push(`${delivered.length} delivered.`);
-    if (refused.length) parts.push(`${refused.length} refused: see To do.`);
+    if (delivered.length) parts.push(`${whole(delivered.length)} delivered.`);
+    if (refused.length) parts.push(`${whole(refused.length)} refused: see To do.`);
     if (unsent.length) {
       if (failure) parts.push(failure);
-      parts.push(`${unsent.length} ${unsent.length === 1 ? 'QSO is' : 'QSOs are'} ${auto ? 'waiting' : 'not sent'}.`);
+      parts.push(`${counted(unsent.length, 'QSO is', 'QSOs are')} ${auto ? 'waiting' : 'not sent'}.`);
     }
   }
   return { at: now(), total: ids.size, delivered: delivered.length, refused: refused.length, unsent: unsent.length, text: parts.join(' '), ok: !refused.length && !unsent.length };

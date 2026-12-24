@@ -11,7 +11,7 @@
   import { inCountry, mapStations, type MapStation } from '../lib/map/stations';
   import { showsRow, type Facts, type Filter, type SlotDecodes } from '../lib/decode/list';
   import { baseCall } from '../lib/decode/marking';
-  import { signed, utcTime } from '../lib/clock/format';
+  import { counted, signed, utcTime } from '../lib/clock/format';
   import { log } from '../lib/log/log.svelte';
   import { bare } from '../lib/qso/messages';
   import { displayName, gridCentre, gridPath, type DxccIndex } from '../lib/reference';
@@ -96,7 +96,7 @@
   /** From the middle of the operator's grid to the middle of the station's, as on every screen. */
   const path = (s: MapStation) => (s.grid ? gridPath(settings.grid, s.grid) : null);
   const farthest = $derived(stations.reduce((m, s) => Math.max(m, path(s)?.km ?? 0), 0));
-  const count = $derived(`${stations.length} ${stations.length === 1 ? 'station' : 'stations'}`);
+  const count = $derived(counted(stations.length, 'station'));
   const caption = $derived(stations.length ? (farthest ? `${count}, farthest ${kmText(farthest)}` : count) : null);
 
   const asSelected = (s: MapStation): Selected => ({ decode: s.decode, slotStartMs: s.slotStartMs, id: s.id });

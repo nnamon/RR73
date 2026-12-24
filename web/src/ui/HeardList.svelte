@@ -8,7 +8,7 @@
   import StationMap from './StationMap.svelte';
   import { kmText, type MapDot } from '../lib/map/draw';
   import { inCountry, inGrid } from '../lib/map/stations';
-  import { utcHm } from '../lib/clock/format';
+  import { counted, utcHm } from '../lib/clock/format';
   import { gridCentre, gridPath, normaliseGrid } from '../lib/reference';
   import { countryFile } from '../lib/state/countries.svelte';
   import { heard } from '../lib/state/heard.svelte';
@@ -43,7 +43,7 @@
     return [...out.values()];
   });
   const farthest = $derived(heard.list.reduce((m, h) => Math.max(m, gridPath(settings.grid, h.locator)?.km ?? 0), 0));
-  const count = $derived(`${dots.length} ${dots.length === 1 ? 'receiver' : 'receivers'}`);
+  const count = $derived(counted(dots.length, 'receiver'));
 
   const empty = $derived.by(() => {
     if (!settings.callsign.trim()) return 'Set your callsign in Settings to see who hears you.';

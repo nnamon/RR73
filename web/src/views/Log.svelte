@@ -39,6 +39,7 @@
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { storageWaiting } from '../lib/state/storage.svelte';
+  import { counted, whole } from '../lib/clock/format';
   import { utcNow } from '../lib/clock/utc';
 
   type View = 'all' | 'todo' | 'activations';
@@ -115,8 +116,7 @@
   const opened = $derived(split() && log.editor.open ? log.editor.qsoId : undefined);
   const title = $derived(practice.on ? 'Practice log' : 'Log');
 
-  const number = (n: number) => n.toLocaleString('en-GB');
-  const count = $derived(query.trim() ? `${number(found.length)} of ${number(log.live.length)} QSOs` : `${number(log.live.length)} ${log.live.length === 1 ? 'QSO' : 'QSOs'}`);
+  const count = $derived(query.trim() ? `${whole(found.length)} of ${whole(log.live.length)} QSOs` : counted(log.live.length, 'QSO'));
 
   /** A tap in Statistics narrows the search and shows its QSOs. */
   function onword(word: string) {
@@ -216,9 +216,9 @@
         <div class="section">
           <div class="group">
             {#if split()}
-              <button class="row count" class:sel={!log.editor.open} aria-current={log.editor.open ? undefined : 'true'} onclick={closeEditor}>{@render counted()}</button>
+              <button class="row count" class:sel={!log.editor.open} aria-current={log.editor.open ? undefined : 'true'} onclick={closeEditor}>{@render countRow()}</button>
             {:else}
-              <a class="row count" href={href('log', 'stats')}>{@render counted()}</a>
+              <a class="row count" href={href('log', 'stats')}>{@render countRow()}</a>
             {/if}
             {#if !practice.on}<KeepLogRow />{/if}
           </div>
@@ -287,7 +287,7 @@
   <p class="visually-hidden" role="status">{query.trim() && log.ready ? count : ''}</p>
 {/snippet}
 
-{#snippet counted()}
+{#snippet countRow()}
   <Icon name="chart" size={20} />
   <span class="row-main row-title">{count}</span>
   <span class="row-value">Statistics</span>
