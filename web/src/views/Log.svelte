@@ -24,6 +24,7 @@
   import BackLink from '../ui/BackLink.svelte';
   import QsoRow from '../ui/QsoRow.svelte';
   import StationSheet from '../ui/StationSheet.svelte';
+  import SearchField from '../ui/SearchField.svelte';
   import { go, href, route } from '../lib/app/router.svelte';
   import { buildExport, shareFile } from '../lib/log/files';
   import SendBar from '../ui/SendBar.svelte';
@@ -186,11 +187,7 @@
   {/if}
 
   <div class="section">
-    <label class="search">
-      <Icon name="search" size={17} />
-      <span class="visually-hidden">Search the log</span>
-      <input type="search" bind:value={query} placeholder="Callsign, country, band or date" autocomplete="off" spellcheck="false" autocapitalize="characters" />
-    </label>
+    <SearchField bind:value={query} label="Search the log" placeholder="Callsign, country, band or date" capitals />
   </div>
 
   <div class="section">
@@ -341,39 +338,6 @@
     min-width: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-
-  .search {
-    display: flex;
-    gap: var(--rr-space-1-5);
-    align-items: center;
-    height: var(--rr-tap);
-    padding: 0 var(--rr-space-2);
-    border-radius: var(--rr-radius-l);
-    background: var(--rr-fill3);
-    color: var(--rr-label3);
-  }
-
-  .search:has(:focus-visible) {
-    outline: 2px solid var(--rr-accent);
-    outline-offset: 2px;
-  }
-
-  .search input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: 0;
-    background: transparent;
-    color: var(--rr-label);
-    font-size: var(--rr-text-body);
-    outline: none;
-    appearance: none;
-    text-overflow: ellipsis;
-  }
-
-  .search input::placeholder {
-    color: var(--rr-label2);
   }
 
   .seg .n {

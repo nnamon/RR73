@@ -28,6 +28,8 @@ export interface Screen {
   psk?: boolean;
   /** Heard you on, with the stand-in feed publishing 4 reports (feed-stand-in.ts). */
   heard?: boolean;
+  /** Typed into the screen's search field once it is open. */
+  typed?: string;
 }
 
 const ACTIVATIONS = { activations: true };
@@ -38,6 +40,7 @@ export const SCREENS: readonly Screen[] = [
   { name: 'spots', path: '#/spots', heading: 'Spots', features: ACTIVATIONS },
   { name: 'spots-sources', path: '#/spots', heading: 'Spots', features: { potaSpots: true, clusterSpots: true } },
   { name: 'settings', path: '#/settings', heading: 'Settings' },
+  { name: 'settings-found', path: '#/settings', heading: 'Settings', typed: 'watchdog' },
   { name: 'settings-features', path: '#/spots', heading: 'Settings' },
   { name: 'radio', path: '#/settings/radio', heading: 'Radio and audio' },
   { name: 'ft8-settings', path: '#/settings/ft8', heading: 'FT8 and FT4' },
@@ -77,7 +80,7 @@ export const SCREENS: readonly Screen[] = [
  * Opens a screen, after writing the seed and the features into the app's storage. The seed goes
  * in first: a path such as Spots leads elsewhere while its features are off.
  */
-export async function open(page: Page, path: string, theme: TestTheme, withSeed?: SeedName, features?: Partial<Features>, practice = false, relay = false, psk = false, heard = false) {
+export async function open(page: Page, path: string, theme: TestTheme, withSeed?: SeedName, features?: Partial<Features>, practice = false, relay = false, psk = false, heard = false, typed = '') {
   await useTheme(page, theme);
   await page.clock.setFixedTime(FIXED_TIME);
   if (relay) await routeRelay(page);
@@ -110,6 +113,7 @@ export async function open(page: Page, path: string, theme: TestTheme, withSeed?
   await page.locator('main h1').first().waitFor({ state: 'attached' });
   // The read from the mock Wavelog ends before the screen is measured.
   if (withSeed === 'wavelog-read' && path.endsWith('/wavelog')) await page.getByTestId('wavelog-read').filter({ hasText: /checked/ }).waitFor();
+  if (typed) await page.getByRole('searchbox').fill(typed);
   await page.waitForTimeout(300);
 }
 

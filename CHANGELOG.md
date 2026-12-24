@@ -27,6 +27,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - Log's search also finds countries, bands, modes and dates. With several words, it lists the QSOs that match them all.
 - Log shows how many QSOs match. Tap the number for Statistics: countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour.
 - On an iPad or a computer, Statistics fills the space beside the list while no QSO is open.
+- Settings has a search. It finds a setting by its name or another word for it, opens the screen at that row, and finds sections of the guide too.
 - The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.
 
 ## 0.29.0 · 2026-12-24

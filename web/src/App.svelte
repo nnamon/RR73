@@ -36,6 +36,7 @@
   import WavelogSettings from './views/WavelogSettings.svelte';
   import { go, redirectOf, replace, route, tabOf } from './lib/app/router.svelte';
   import { layout, split } from './lib/app/layout.svelte';
+  import { clearSearch, revealTarget } from './lib/app/settings-search.svelte';
   import { currentListKeys, focusKind, macroKeyOf, shortcutOf } from './lib/app/shortcuts';
   import { isFt, isKeyboard } from './lib/clock/slots';
   import { session, unmute } from './lib/state/keyboard.svelte';
@@ -97,7 +98,8 @@
   });
 
   // Each screen has its own title; after a change of screen, focus moves to its heading so a
-  // screen reader starts there. An update waiting to load is applied at this moment if nothing runs.
+  // screen reader starts there, or to the row a search in Settings found. An update waiting to load is
+  // applied at this moment if nothing runs.
   let first = true;
   $effect(() => {
     const path = route.path.join('/');
@@ -108,6 +110,7 @@
       document.title = `${h1?.textContent?.trim() || TITLES[tab]} · RR73`;
       if (initial) return;
       if (reloadIfIdle(busy())) return;
+      if (revealTarget()) return;
       if (h1 instanceof HTMLElement && !path.startsWith('settings/versions/') && !/^settings\/guide\/[^/]+\/./.test(path)) {
         h1.setAttribute('tabindex', '-1');
         h1.focus({ preventScroll: true });
@@ -137,6 +140,11 @@
     pane.scrollTop = back ? (scrolls.get(path) ?? 0) : 0;
     scrollNow = pane.scrollTop;
   });
+  // A search in Settings lasts until Settings is left.
+  $effect(() => {
+    if (tab !== 'settings') clearSearch();
+  });
+
   const track = (e: Event) => (scrollNow = (e.currentTarget as HTMLElement).scrollTop);
 
   onMount(() => {

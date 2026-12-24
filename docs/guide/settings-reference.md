@@ -2,6 +2,8 @@
 
 Every setting, grouped by the screen it's on, with its default and a link to the page that covers it.
 
+The search at the top of Settings finds a setting by its name or by another word for it, such as VOX or dark mode, and opens it. It finds sections of this guide too.
+
 ## Station
 
 | Setting | Default | Effect |

@@ -240,6 +240,18 @@ a {
   transform-origin: 0 0;
 }
 
+/* The row a search in Settings led to, for a moment (lib/app/settings-search.svelte.ts). */
+.found {
+  animation: rr-found 1.6s ease-in-out;
+}
+
+@keyframes rr-found {
+  0%,
+  60% {
+    background-color: var(--rr-sel-tint);
+  }
+}
+
 /* A row holding a 44 pt text field or picker is 44 pt, as an iOS form row. */
 .row:has(> input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), > select) {
   padding-block: 0;

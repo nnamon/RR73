@@ -8,6 +8,7 @@
   import type { Snippet } from 'svelte';
   import BackLink from './BackLink.svelte';
   import Icon from './Icon.svelte';
+  import SettingsSearch from './SettingsSearch.svelte';
   import type { IconName } from './icons';
   import { layout } from '../lib/app/layout.svelte';
   import { href, route } from '../lib/app/router.svelte';
@@ -84,19 +85,23 @@
   <div class="cols">
     <nav class="sections" aria-label="Settings sections">
       {#if layout.size === 'regular'}<p class="large-title" aria-hidden="true">Settings</p>{/if}
-      {#each groups as group, i (i)}
-        <ul class="group">
-          {#each group as item (item.id)}
-            <li>
-              <a class="it" class:on={current === item.id} href={href('settings', item.id)} aria-current={current === item.id ? 'page' : undefined}>
-                <span class="tile {item.tile}" aria-hidden="true"><Icon name={item.icon} size={19} /></span>
-                <span class="t">{item.title}</span>
-                {#if item.value}<span class="v">{item.value}</span>{/if}
-              </a>
-            </li>
-          {/each}
-        </ul>
-      {/each}
+      <SettingsSearch>
+        {#each groups as group, i (i)}
+          <div class="section">
+            <ul class="group">
+              {#each group as item (item.id)}
+                <li>
+                  <a class="it" class:on={current === item.id} href={href('settings', item.id)} aria-current={current === item.id ? 'page' : undefined}>
+                    <span class="tile {item.tile}" aria-hidden="true"><Icon name={item.icon} size={19} /></span>
+                    <span class="t">{item.title}</span>
+                    {#if item.value}<span class="v">{item.value}</span>{/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/each}
+      </SettingsSearch>
     </nav>
     <div class="detail" bind:this={detail}>
       {@render children()}
@@ -138,10 +143,6 @@
 
   .large-title {
     padding-top: var(--rr-space-3);
-  }
-
-  .group {
-    margin: 0 var(--rr-space-4) var(--rr-space-5);
   }
 
   .it {

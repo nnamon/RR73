@@ -2,6 +2,7 @@
   import { PALETTES, paletteSpec, stopTokens, type PaletteId } from '../lib/waterfall/colormap';
   import Icon from '../ui/Icon.svelte';
   import BackLink from '../ui/BackLink.svelte';
+  import SettingsSearch from '../ui/SettingsSearch.svelte';
   import StationFields, { type FieldMessage } from '../ui/StationFields.svelte';
   import { href } from '../lib/app/router.svelte';
   import { split } from '../lib/app/layout.svelte';
@@ -405,31 +406,33 @@
   <section class="screen" aria-labelledby="settings-title">
     <BackLink to={href('operate')} label="Operate" title="Settings" id="settings-title" />
 
-    <div class="section">
-      <div class="group">
-        <a class="row link" href={href('settings', 'guide')}>
-          <span class="ic" aria-hidden="true"><Icon name="openbook" size={20} /></span>
-          <span class="row-main"><span class="row-title">Guide</span></span>
-          <Icon name="chevright" size={13} class="row-chevron" />
-        </a>
+    <SettingsSearch>
+      <div class="section">
+        <div class="group">
+          <a class="row link" href={href('settings', 'guide')}>
+            <span class="ic" aria-hidden="true"><Icon name="openbook" size={20} /></span>
+            <span class="row-main"><span class="row-title">Guide</span></span>
+            <Icon name="chevright" size={13} class="row-chevron" />
+          </a>
+        </div>
       </div>
-    </div>
 
-    {@render stationSection()}
+      {@render stationSection()}
 
-    {@render modesSection()}
+      {@render modesSection()}
 
-    {@render radioSection()}
+      {@render radioSection()}
 
-    {@render logSection()}
+      {@render logSection()}
 
-    {@render practiceSection()}
+      {@render practiceSection()}
 
-    {@render featuresSection()}
+      {@render featuresSection()}
 
-    {@render appearanceSection()}
+      {@render appearanceSection()}
 
-    {@render aboutSection()}
+      {@render aboutSection()}
+    </SettingsSearch>
   </section>
 {/if}
 
