@@ -15,8 +15,8 @@ import { SPOT_SORTS, type SpotSort } from '../wspr/spots';
 import { RTTY_DEFAULTS, validateRtty, type RttySettings } from '../rtty/settings';
 import { keyboardDefaults, validateKeyboard, type KeyboardSettings } from '../keyboard/settings';
 import { fixShippedReport, normaliseMacros } from '../keyboard/macros';
-import type { CatRadioId } from '../cat/radios';
-import { IC705_BAUDS, IC705_DEFAULT_BAUD, KX2_BAUDS, KX2_DEFAULT_BAUD, type Ic705Baud, type Kx2Baud } from '../cat/serial';
+import { RADIOS, type CatRadioId } from '../cat/radios';
+import { IC705_BAUDS, IC705_DEFAULT_BAUD, KX2_BAUDS, KX2_DEFAULT_BAUD, YAESU_BAUDS, YAESU_DEFAULT_BAUD, type Ic705Baud, type Kx2Baud, type YaesuBaud } from '../cat/serial';
 
 /** Sun: light with the most contrast, for direct sunlight (tokens.css). */
 export type Theme = 'system' | 'light' | 'dark' | 'sun';
@@ -101,6 +101,9 @@ export interface CatSettings {
   kx2Baud: Kx2Baud;
   /** The IC-705's serial rate: any works over USB (Basic Manual p. 13-2). */
   ic705Baud: Ic705Baud;
+  /** Each Yaesu's serial rate: its menu item CAT RATE must match. */
+  ft991aBaud: YaesuBaud;
+  ft891Baud: YaesuBaud;
   /**
    * The KX2's MIC BTN as last read, as MP gives it; null before any read. RR73 opens a KX2's port
    * by itself (on starting, on the port coming back, on a new baud rate) only after it read 0, OFF.
@@ -112,7 +115,7 @@ export interface CatSettings {
   leftKeyed: boolean;
 }
 
-export const CAT_DEFAULTS: Readonly<CatSettings> = { enabled: false, radio: 'ic705', keyPtt: false, shiftDial: false, connect: false, usbVendorId: null, usbProductId: null, kx2Baud: KX2_DEFAULT_BAUD, ic705Baud: IC705_DEFAULT_BAUD, kx2MicBtn: null, kx2Link: 'digirig', leftKeyed: false };
+export const CAT_DEFAULTS: Readonly<CatSettings> = { enabled: false, radio: 'ic705', keyPtt: false, shiftDial: false, connect: false, usbVendorId: null, usbProductId: null, kx2Baud: KX2_DEFAULT_BAUD, ic705Baud: IC705_DEFAULT_BAUD, ft991aBaud: YAESU_DEFAULT_BAUD, ft891Baud: YAESU_DEFAULT_BAUD, kx2MicBtn: null, kx2Link: 'digirig', leftKeyed: false };
 
 export interface Settings {
   /** Operator callsign, upper case; empty until set. */
@@ -384,9 +387,10 @@ function validateCat(raw: unknown): CatSettings {
   for (const k of ['enabled', 'keyPtt', 'shiftDial', 'connect', 'leftKeyed'] as const) if (typeof r[k] === 'boolean') c[k] = r[k];
   if (r.kx2Link === 'digirig' || r.kx2Link === 'cable') c.kx2Link = r.kx2Link;
   if (typeof r.kx2MicBtn === 'number' && Number.isInteger(r.kx2MicBtn) && r.kx2MicBtn >= 0 && r.kx2MicBtn <= 255) c.kx2MicBtn = r.kx2MicBtn;
-  if (r.radio === 'ic705' || r.radio === 'kx2') c.radio = r.radio;
+  if (typeof r.radio === 'string' && Object.hasOwn(RADIOS, r.radio)) c.radio = r.radio as CatRadioId;
   if (KX2_BAUDS.includes(r.kx2Baud as Kx2Baud)) c.kx2Baud = r.kx2Baud as Kx2Baud;
   if (IC705_BAUDS.includes(r.ic705Baud as Ic705Baud)) c.ic705Baud = r.ic705Baud as Ic705Baud;
+  for (const k of ['ft991aBaud', 'ft891Baud'] as const) if (YAESU_BAUDS.includes(r[k] as YaesuBaud)) c[k] = r[k] as YaesuBaud;
   for (const k of ['usbVendorId', 'usbProductId'] as const) {
     const v = r[k];
     if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 0xffff) c[k] = v;

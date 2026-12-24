@@ -1,8 +1,9 @@
-// The CI-V exports of rr73-wasm (crates/rr73-wasm/src/cat.rs) and the KX2's
-// (crates/rr73-wasm/src/cat_kx2.rs) as the app calls them: JSON requests to bytes, bytes from the
-// port to JSON events. Frames follow Icom's IC-705 CI-V Reference Guide, A7560-8EX-6 (p. 2 layout,
+// The CI-V exports of rr73-wasm (crates/rr73-wasm/src/cat.rs), the KX2's
+// (crates/rr73-wasm/src/cat_kx2.rs) and the Yaesus' (crates/rr73-wasm/src/cat_yaesu.rs) as the app
+// calls them: JSON requests to bytes, bytes from the port to JSON events. Frames follow Icom's IC-705 CI-V Reference Guide, A7560-8EX-6 (p. 2 layout,
 // p. 3 split, p. 14 transmit, p. 15 RIT and ΔTX, p. 17 frequency, p. 27 the RIT frequency); the KX2's commands Elecraft's K3S/K3/KX3/KX2 Programmer's
-// Reference, Rev. G5 (p. 3 format and ?;, p. 11 FA, p. 27 TQ, p. 28 TX).
+// Reference, Rev. G5 (p. 3 format and ?;, p. 11 FA, p. 27 TQ, p. 28 TX); the Yaesus' the CAT books of
+// the FT-991A (1711-D) and the FT-891 (1909-C).
 import { describe, expect, it } from 'vitest';
 import { loadWasm } from '../../../e2e/wasm';
 
@@ -94,6 +95,69 @@ describe('The KX2’s commands through the WebAssembly exports', () => {
     expect(wasm.cat_kx2_accepts('{"type":"set_transmit","on":true}', JSON.stringify(events[2]))).toBe(true);
     expect(wasm.cat_kx2_accepts('{"type":"set_transmit","on":false}', JSON.stringify(events[2]))).toBe(false);
     expect(JSON.parse(parser.push(Uint8Array.from([0x80, 0x81, 0x3b])))).toEqual([{ type: 'noise', bytes: 3 }]);
+    parser.free();
+  });
+});
+
+describe('The Yaesus’ commands through the WebAssembly exports', () => {
+  const ascii = (b: Uint8Array) => new TextDecoder().decode(b);
+
+  it('turns requests into each model’s text, each set followed by the read that checks it', async () => {
+    const wasm = await loadWasm();
+    expect(wasm, 'the wasm package in src/wasm/pkg').not.toBeNull();
+    if (!wasm) return;
+    const both = (r: string) => [ascii(wasm.cat_yaesu_encode(r, 'ft991a')), ascii(wasm.cat_yaesu_encode(r, 'ft891'))];
+    expect(both('{"type":"read_id"}')).toEqual(['ID;', 'ID;']);
+    expect(both('{"type":"set_frequency","hz":14074000}')).toEqual(['FA014074000;FA;', 'FA014074000;FA;']);
+    expect(both('{"type":"set_mode","mode":"data-usb"}')).toEqual(['MD0C;MD0;', 'MD0C;MD0;']);
+    expect(both('{"type":"set_transmit","on":true}')).toEqual(['TX1;TX;', 'TX1;TX;']);
+    expect(both('{"type":"set_transmit","on":false}')).toEqual(['TX0;TX;', 'TX0;TX;']);
+    expect(both('{"type":"read_split"}')).toEqual(['FT;', 'ST;']);
+    expect(both('{"type":"set_width","code":17}')).toEqual(['SH017;SH0;', 'SH0117;SH0;']);
+    const items = (item: string) => both(JSON.stringify({ type: 'read_setting', item }));
+    expect(items('data_in')).toEqual(['EX070;', 'EX0809;']);
+    expect(items('data_scheme')).toEqual(['EX062;', 'EX0801;']);
+    expect(items('other_disp')).toEqual(['EX064;', 'EX0803;']);
+    expect(items('other_shift')).toEqual(['EX065;', 'EX0804;']);
+    expect(items('cat_tot')).toEqual(['EX032;', 'EX0507;']);
+    expect(ascii(wasm.cat_yaesu_encode('{"type":"set_frequency","hz":144174000}', 'ft991a'))).toBe('FA144174000;FA;');
+    expect(() => wasm.cat_yaesu_encode('{"type":"set_frequency","hz":144174000}', 'ft891')).toThrow();
+    expect(() => wasm.cat_yaesu_encode('{"type":"read_setting","item":"data_port"}', 'ft891')).toThrow();
+    expect(() => wasm.cat_yaesu_encode('{"type":"read_id"}', 'ft817')).toThrow();
+  });
+
+  it('reads answers in any chunks as the app’s events, and a read-back accepts only the set it matches', async () => {
+    const wasm = await loadWasm();
+    if (!wasm) return;
+    const parser = new wasm.CatYaesuParser('ft891');
+    const enc = new TextEncoder();
+    expect(JSON.parse(parser.push(enc.encode('ID0650;FA0140')))).toEqual([{ type: 'id', id: 650 }]);
+    const events = JSON.parse(parser.push(enc.encode('74000;?;TX1;MD0C;SH0117;NA00;ST0;VX0;EX08120;IF001014074000+000000C00000;'))) as unknown[];
+    expect(events).toEqual([
+      { type: 'frequency', hz: 14_074_000, transceive: false },
+      { type: 'busy' },
+      { type: 'transmit', on: true },
+      { type: 'mode', mode: 'data-usb', transceive: false },
+      { type: 'width', code: 17, on: true },
+      { type: 'narrow', on: false },
+      { type: 'split', split: 'off' },
+      { type: 'vox', on: false },
+      { type: 'setting', item: 'data_bfo', value: 0 },
+      { type: 'info', hz: 14_074_000, mode: 'data-usb', rit: false, xit: false, offset_hz: 0, memory: false },
+    ]);
+    const set = '{"type":"set_frequency","hz":14074000}';
+    expect(wasm.cat_yaesu_accepts(set, JSON.stringify(events[0]))).toBe(true);
+    expect(wasm.cat_yaesu_accepts('{"type":"set_frequency","hz":7074000}', JSON.stringify(events[0]))).toBe(false);
+    expect(wasm.cat_yaesu_answers(set, JSON.stringify(events[1]))).toBe(true);
+    expect(wasm.cat_yaesu_accepts(set, JSON.stringify(events[1]))).toBe(false);
+    expect(wasm.cat_yaesu_accepts('{"type":"set_transmit","on":true}', JSON.stringify(events[2]))).toBe(true);
+    expect(wasm.cat_yaesu_accepts('{"type":"set_transmit","on":false}', JSON.stringify(events[2]))).toBe(false);
+    expect(JSON.parse(parser.push(enc.encode('EX08011;EX0803-1500;EX0804+0000;EX05072;')))).toEqual([
+      { type: 'setting', item: 'data_scheme', value: 1 },
+      { type: 'setting', item: 'other_disp', value: -1500 },
+      { type: 'setting', item: 'other_shift', value: 0 },
+      { type: 'setting', item: 'cat_tot', value: 2 },
+    ]);
     parser.free();
   });
 });

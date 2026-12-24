@@ -4,7 +4,7 @@
 // stream, leaves `readable` null and fires `disconnect`; close() rejects while a stream is locked.
 import { describe, expect, it, vi } from 'vitest';
 import { loadWasm } from '../../../e2e/wasm';
-import { CIV_PORT, LinkClosedError, SerialLink, choosePort, grantedPorts, serialApi, type SerialApiLike, type SerialOptionsLike, type SerialPortLike } from './serial';
+import { CIV_PORT, LINES_RTS_HIGH, LinkClosedError, SerialLink, YAESU_BAUDS, choosePort, grantedPorts, serialApi, yaesuPort, type SerialApiLike, type SerialOptionsLike, type SerialPortLike } from './serial';
 
 class FakePort extends EventTarget implements SerialPortLike {
   opened: SerialOptionsLike | null = null;
@@ -204,6 +204,17 @@ describe('SerialLink', () => {
     expect(port.events).toEqual(['open', 'signals DTR low, RTS low', 'write with DTR low, RTS low']);
   });
 
+  it('sets the lines it is given in place of low ones: a Yaesu answers only with RTS high', async () => {
+    const port = new FakePort();
+    const link = new SerialLink(port, yaesuPort(38400), { lines: LINES_RTS_HIGH });
+    expect(await link.open()).toBeNull();
+    await link.write(Uint8Array.from([1]));
+    expect(port.opened).toEqual({ baudRate: 38400, dataBits: 8, stopBits: 2, parity: 'none', flowControl: 'none' });
+    expect(port.events).toEqual(['open', 'signals DTR low, RTS high', 'write with DTR low, RTS high']);
+    expect(link.linesSet).toBe(true);
+    expect(YAESU_BAUDS).toEqual([4800, 9600, 19200, 38400]);
+  });
+
   it('closes the port again when the lines cannot be lowered', async () => {
     const port = new FakePort();
     port.signalsError = new DOMException('Failed to set control signals.', 'NetworkError');
@@ -222,12 +233,12 @@ describe('SerialLink', () => {
     expect(await link.open()).toBeNull();
     expect(before).toBe(1);
     expect(link.state).toBe('open');
-    expect(link.linesLow).toBe(false);
+    expect(link.linesSet).toBe(false);
     expect(port.closes).toBe(0);
     await link.write(Uint8Array.from([1]));
     const ok = new SerialLink(new FakePort(), CIV_PORT, { keepOpenWithoutLines: true });
     expect(await ok.open()).toBeNull();
-    expect(ok.linesLow).toBe(true);
+    expect(ok.linesSet).toBe(true);
   });
 
   it('says why a port did not open', async () => {

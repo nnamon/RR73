@@ -109,7 +109,7 @@ Neither column gave a false decode in 5000 FT8 or 10000 FT4 noise-only slots, an
 - A cable between the phone's headset audio and the radio's audio in and out, through the headset jack or a USB-C or Lightning headset adapter.
 - The radio in USB, keyed by VOX.
 
-The iPhone has no CAT control, so set the band both on the radio and in Change band. In Chrome and Edge on a computer, Settings › Rig control reads and sets an Icom IC-705 over its USB cable or an Elecraft KX2 through a Digirig, and keys the radio once Key the radio with CAT is on (`docs/design/cat.md`).
+The iPhone has no CAT control, so set the band both on the radio and in Change band. In Chrome and Edge on a computer, Settings › Rig control reads and sets an Icom IC-705, Yaesu FT-991A or Yaesu FT-891 over its USB cable, or an Elecraft KX2 through a Digirig, and keys the radio once Key the radio with CAT is on (`docs/design/cat.md`).
 
 ## Getting started
 

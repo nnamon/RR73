@@ -1,21 +1,27 @@
 /**
  * One radio over one serial link (docs/design/cat.md): the requests in flight and their answers,
- * the dial polling, transceive frames, and PTT. The IC-705's CI-V frames and the KX2's Elecraft
- * commands come from rr73-wasm through a CatCodec, and what else differs between the radios from
- * its RadioTraits (lib/cat/radios.ts); the bytes go through a CatTransport (lib/cat/serial.ts in
- * the app, a fake port in tests).
+ * the dial polling, transceive frames, and PTT. The IC-705's CI-V frames, the KX2's Elecraft
+ * commands and the Yaesus' come from rr73-wasm through a CatCodec, and what else differs between the
+ * radios from its RadioTraits (lib/cat/radios.ts); the bytes go through a CatTransport
+ * (lib/cat/serial.ts in the app, a fake port in tests).
  *
  * Requests go out one at a time from a queue, and each waits at most REPLY_MS for its answer
- * (longer for the KX2's frequency set, which may change band). PTT and the read that confirms PTT
- * off jump the queue and go out at once, beside a request in flight. The radio answers in the order
- * requests arrive, so an answer goes to the oldest request it answers. OK, NG and the KX2's `?;`
- * carry no command, so a request that goes unanswered, and a `?;`, start a drain of DRAIN_MS: a
- * late answer may come in it. Nothing but PTT off goes out during a drain, and every answer that
- * arrives in it is dropped, so a late answer is never taken for the answer to a later request.
+ * (longer for the frequency set of a KX2 or a Yaesu, which may change band). PTT and the read that
+ * confirms PTT off jump the queue and go out at once, beside a request in flight. The radio answers
+ * in the order requests arrive, so an answer goes to the oldest request it answers. OK, NG and `?;`
+ * carry no command, so a request that goes unanswered, and a `?;`, start a drain of DRAIN_MS, or of
+ * deafMs where that is longer: a late answer may come in it. Nothing but PTT off goes out during a
+ * drain, and every answer that arrives in it is dropped, so a late answer is never taken for the
+ * answer to a later request.
  *
- * The KX2 answers no set: each set carries the read that checks it, and the read-back decides
- * (lib/cat/protocol.ts). PTT on is TX followed by TQ, and a TQ that says receive is read again,
- * PTT_READ_MS apart, until PTT_TIMEOUT_MS.
+ * The KX2 and the Yaesus answer no set: each set carries the read that checks it, and the read-back
+ * decides (lib/cat/protocol.ts). PTT on is TX followed by TQ, on a Yaesu TX1 followed by TX, and a
+ * read that says receive is read again, PTT_READ_MS apart, until PTT_TIMEOUT_MS. A Yaesu's read is a
+ * write of its own, a moment after the set (checkAfterMs), or before any other request that goes
+ * out meanwhile. Its dial, mode and filter sets go out once more when refused or unanswered.
+ *
+ * A radio whose traits ask it to identify itself gets that request alone until it answers
+ * (identify): `TX;` reads on a Yaesu, and keys another maker's radio left on the port.
  *
  * PTT off goes out up to UNKEY_TRIES times, UNKEY_ACK_MS apart, until the radio answers OK, and
  * is then confirmed by reading transmit or receive (`1C 00`). Until a read says receive, the radio
@@ -84,9 +90,9 @@ export const UNKEY_ACK_MS = 100;
 export const OFF_SETTLE_MS = 100;
 /** How long reads may keep saying transmit after PTT off's OK before PTT off counts as not confirmed, ms. */
 export const OFF_CONFIRM_MS = 500;
-/** After a request goes unanswered, or the KX2 answers `?;`, answers arriving this long are dropped as late, ms. */
+/** After a request goes unanswered, or the radio answers `?;`, answers arriving this long are dropped as late, ms. */
 export const DRAIN_MS = 250;
-/** A KX2 that says receive after TX is read again this often until PTT_TIMEOUT_MS, ms. Unverified on a device. */
+/** A KX2 or a Yaesu that says receive after PTT on is read again this often until PTT_TIMEOUT_MS, ms. Unverified on a device. */
 export const PTT_READ_MS = 50;
 
 export type RadioStatus = 'starting' | 'connected' | 'silent' | 'closed' | 'lost';
@@ -129,7 +135,7 @@ export interface RadioState {
 
 /**
  * `busy`: a dial or mode set refused while the radio transmits or may still transmit. `ng` carries
- * the answer that refused: NG, `?;`, or the KX2's read-back of something else.
+ * the answer that refused: NG, `?;`, or a read-back of something else.
  */
 export type CatResult = { ok: true; event: CatEvent } | { ok: false; why: 'ng' | 'timeout' | 'closed' | 'invalid' | 'busy'; event?: CatEvent };
 
@@ -138,6 +144,8 @@ interface InFlight {
   /** Jumped the queue: it does not hold back the next queued request. */
   now: boolean;
   timer: unknown;
+  /** The read that checks a set, while it waits for its time (checkAfterMs). */
+  check: { bytes: Uint8Array; timer: unknown } | null;
   resolve: (r: CatResult) => void;
 }
 
@@ -150,10 +158,10 @@ interface Waiting {
 /** The IC-705's split and duplex as the `split` setting holds them: 0 off, 1 on, 2 DUP−, 3 DUP+. */
 const SPLIT_CODE: Record<CatSplit, number> = { off: 0, on: 1, dup_minus: 2, dup_plus: 3 };
 
-/** Sets that change the dial or mode, which never go out while the radio transmits. */
-const TUNING = new Set<CatRequest['type']>(['set_frequency', 'set_mode', 'set_data_mode', 'set_data_sub_mode']);
+/** Sets that change the dial, mode or filter, which never go out while the radio transmits. */
+const TUNING = new Set<CatRequest['type']>(['set_frequency', 'set_mode', 'set_data_mode', 'set_data_sub_mode', 'set_width', 'set_narrow']);
 
-/** True for an event that may answer a request; transceive frames and the KX2's `IF` answer none. */
+/** True for an event that may answer a request; transceive frames and `IF`, whose data only shows, answer none. */
 function isAnswer(e: CatEvent): boolean {
   switch (e.type) {
     case 'frequency':
@@ -196,6 +204,8 @@ export class CatRadio implements Keyer {
     unkeyFailed: false,
   };
   private over = false;
+  /** The radio answered its `identify` request, or has none: other requests may go out. */
+  private identified: boolean;
   private lostInRow = 0;
   private heardFrame = false;
   private polls = 0;
@@ -214,6 +224,8 @@ export class CatRadio implements Keyer {
   private endedKeyedValue = false;
   /** Bumped by every PTT on and off, so an older PTT off and its confirmation stop. */
   private pttGen = 0;
+  /** Bumped by every tune, so an older one stops. */
+  private tuneGen = 0;
   private tailTimer: unknown = null;
   /** Waiting for PTT off to be confirmed (true) or reported unconfirmed (false). */
   private unkeyWaiters: ((confirmed: boolean) => void)[] = [];
@@ -233,6 +245,7 @@ export class CatRadio implements Keyer {
   constructor(opts: { codec: CatCodec; transport: CatTransport; timers?: CatTimers; traits?: RadioTraits }) {
     this.codec = opts.codec;
     this.traits = opts.traits ?? IC705;
+    this.identified = !this.traits.identify;
     this.transport = opts.transport;
     this.timers = opts.timers ?? realTimers;
     this.codec.reset();
@@ -292,6 +305,23 @@ export class CatRadio implements Keyer {
     if (!this.holder) return;
     this.unkeyAll();
     for (const l of this.faultListeners) l(f);
+  }
+
+  /**
+   * Asks the radio who it is, LOST_LIMIT times at most, before `start`: `yes` once it answers as its
+   * traits expect, `other` when what answers does not, `silent` when nothing does. Nothing but the
+   * question goes out before `yes`, PTT off included. `yes` at once for a radio with no question.
+   */
+  async identify(): Promise<'yes' | 'other' | 'silent'> {
+    const ask = this.traits.identify;
+    if (!ask) return 'yes';
+    let other = false;
+    for (let n = 0; n < LOST_LIMIT && !this.over; n++) {
+      const r = await this.request(ask);
+      if (r.ok) return 'yes';
+      if (r.why === 'ng') other = true;
+    }
+    return other ? 'other' : 'silent';
   }
 
   /**
@@ -441,24 +471,44 @@ export class CatRadio implements Keyer {
   }
 
   /**
-   * Sets the dial to `hz` and the data mode, USB-D, FIL1 on the IC-705 and DATA A on the KX2
-   * (docs/design/cat.md), then reads them back. Refused with `busy` while RR73 holds PTT or the
-   * radio reports transmitting (by VOX or its own PTT). Resolves with the first refusal or loss, or
-   * ok.
+   * Sets the dial to `hz` and the data mode, USB-D, FIL1 on the IC-705, DATA A on the KX2 and
+   * DATA-USB with a 3 kHz filter on a Yaesu (docs/design/cat.md), then reads them back. Refused with
+   * `busy` while RR73 holds PTT or the radio reports transmitting (by VOX or its own PTT), and once
+   * a later tune replaced this one. Resolves with the first refusal or loss of the dial and mode,
+   * or ok.
    */
   async tune(hz: number): Promise<CatResult> {
     if (this.tuningBlocked()) return { ok: false, why: 'busy' };
+    const gen = ++this.tuneGen;
     const now = await this.request({ type: 'read_transmit' });
     if (!now.ok) return now;
     if (now.event.type === 'transmit' && now.event.on) return { ok: false, why: 'busy' };
-    const steps: CatRequest[] = [{ type: 'set_frequency', hz }, ...this.traits.dataMode];
+    const { dataMode, dialAgain, filter } = this.traits;
+    const dial: CatRequest = { type: 'set_frequency', hz };
     let result: CatResult = { ok: false, why: 'closed' };
-    for (const s of steps) {
-      result = await this.request(s);
+    for (const s of [dial, ...dataMode, ...(dialAgain ? [dial] : [])]) {
+      result = await this.tuneSet(s, gen);
       if (!result.ok) break;
     }
-    void this.readDial(true);
+    if (result.ok && filter) void this.openFilter(filter, gen);
+    else void this.readDial(true);
     return result;
+  }
+
+  /** Opens the receive filter after the dial and mode, which stand whatever the radio says to it, then reads them all. */
+  private async openFilter(steps: readonly CatRequest[], gen: number) {
+    for (const s of steps) await this.tuneSet(s, gen);
+    void this.readDial(true);
+  }
+
+  /** One of a tune's sets, and once more when the radio's traits ask for it after a refusal or no answer. */
+  private async tuneSet(req: CatRequest, gen: number): Promise<CatResult> {
+    if (gen !== this.tuneGen) return { ok: false, why: 'busy' };
+    const r = await this.request(req);
+    const retryMs = this.traits.retryMs;
+    if (r.ok || retryMs === undefined || (r.why !== 'ng' && r.why !== 'timeout')) return r;
+    await new Promise<void>((resolve) => this.timers.set(resolve, retryMs));
+    return gen === this.tuneGen ? this.request(req) : { ok: false, why: 'busy' };
   }
 
   /** Queues a request; resolves with its answer, or why there was none. A dial or mode set while keyed is refused with `busy`. */
@@ -481,8 +531,11 @@ export class CatRadio implements Keyer {
    * on only after the radio's OK to it within DIAL_TIMEOUT_MS. Without that OK the result is
    * `dial` and PTT on never goes out; released before PTT on, it is `closed`. Either way the
    * receive dial is set back once PTT off is confirmed.
+   *
+   * Before the radio has said who it is (`identify`), nothing goes out and the result is `closed`.
    */
   key(maxMs: number, shiftHz = 0): Keying {
+    if (!this.identified) return { result: Promise.resolve('closed'), release: () => undefined, held: false };
     const token = {};
     const dialFirst = shiftHz !== 0 || this.shift !== null;
     this.holder = token;
@@ -550,20 +603,23 @@ export class CatRadio implements Keyer {
   }
 
   /**
-   * The KX2 answered PTT on with a read that says receive, or with `?;`. It may still be switching
+   * The radio answered PTT on with a read that says receive, or with `?;`. It may still be switching
    * over, or the `?;` may have answered TX alone with the read's answer behind it. Reads again until
    * it says transmit or `until` passes: PTT_READ_MS after a receive, and after a `?;` once its drain
-   * ends. No answer ends it.
+   * ends. When the last read runs out of time, what the radio said before it stands.
    */
   private async readUntilKeyed(first: CatResult, until: number, held: () => boolean): Promise<CatResult> {
     let r = first;
     while (!r.ok && r.why === 'ng' && (r.event?.type === 'transmit' || r.event?.type === 'busy') && held()) {
       if (r.event.type === 'transmit') {
-        if (until - this.timers.now() <= PTT_READ_MS) break;
+        // Time for the wait and as long again for the answer: a read lost at the end would start a
+        // drain, which drops the answers to PTT off.
+        if (until - this.timers.now() < 2 * PTT_READ_MS) break;
         await new Promise<void>((resolve) => this.timers.set(resolve, PTT_READ_MS));
         if (!held()) break;
       } else if (until <= this.timers.now()) break;
       const q = await this.sendNow({ type: 'read_transmit' }, () => until - this.timers.now(), held);
+      if (!q.ok && q.why === 'timeout') break;
       r = q.ok && q.event.type === 'transmit' && !q.event.on ? { ok: false, why: 'ng', event: q.event } : q;
     }
     return r;
@@ -660,6 +716,7 @@ export class CatRadio implements Keyer {
     for (const w of this.waiting.splice(0)) w.resolve({ ok: false, why: 'closed' });
     for (const f of this.inFlight.splice(0)) {
       this.timers.clear(f.timer);
+      this.dropCheck(f);
       f.resolve({ ok: false, why: 'closed' });
     }
     for (const u of this.unsubscribe.splice(0)) u();
@@ -740,7 +797,7 @@ export class CatRadio implements Keyer {
     this.patch({ mayBeKeyed: v });
   }
 
-  /** The KX2 from PTT on until a read confirms receive: only reads of transmit or receive go out. */
+  /** From PTT on until a read confirms receive, on the radios quietWhileKeyed names: only reads of transmit or receive go out. */
   private quiet(): boolean {
     return this.traits.quietWhileKeyed === true && (this.holder !== null || this.mayBeKeyed);
   }
@@ -775,8 +832,8 @@ export class CatRadio implements Keyer {
     return this.timers.now() < this.drainUntil;
   }
 
-  private drain() {
-    this.drainUntil = Math.max(this.drainUntil, this.timers.now() + DRAIN_MS);
+  private drain(ms = DRAIN_MS) {
+    this.drainUntil = Math.max(this.drainUntil, this.timers.now() + ms);
     if (this.drainTimer !== null) this.timers.clear(this.drainTimer);
     this.drainTimer = this.timers.set(() => {
       this.drainTimer = null;
@@ -805,31 +862,58 @@ export class CatRadio implements Keyer {
   }
 
   private send(req: CatRequest, timeoutMs: number, resolve: (r: CatResult) => void, now: boolean) {
+    // Until the radio has said who it is, only that question goes out, not even PTT off.
+    if (!this.identified && req.type !== this.traits.identify?.type) {
+      resolve({ ok: false, why: 'closed' });
+      this.pump();
+      return;
+    }
     // The last check before the wire: no dial or mode set while the radio may be keyed by RR73.
     if (TUNING.has(req.type) && this.mayBeKeyed) {
       resolve({ ok: false, why: 'busy' });
       this.pump();
       return;
     }
-    let bytes: Uint8Array;
+    let writes: Uint8Array[];
     try {
-      bytes = this.codec.encode(req);
+      writes = this.codec.encode(req);
     } catch {
       resolve({ ok: false, why: 'invalid' });
       this.pump();
       return;
     }
-    const entry: InFlight = { req, now, resolve, timer: null };
+    // The radio answers in the order it is asked, so a set's read still waiting goes ahead.
+    for (const f of this.inFlight) this.writeCheck(f);
+    const entry: InFlight = { req, now, resolve, timer: null, check: null };
     entry.timer = this.timers.set(() => this.lost(entry), timeoutMs);
     this.inFlight.push(entry);
-    // A failed write means the port is going: the link ends with `lost` and answers everything.
+    const [first, check] = writes;
+    this.write(first);
+    if (check) entry.check = { bytes: check, timer: this.timers.set(() => this.writeCheck(entry), this.traits.checkAfterMs?.(first.length) ?? 0) };
+  }
+
+  /** A failed write means the port is going: the link ends with `lost` and answers everything. */
+  private write(bytes: Uint8Array) {
     this.transport.write(bytes).catch(() => undefined);
+  }
+
+  private writeCheck(f: InFlight) {
+    const check = f.check;
+    if (!check) return;
+    this.dropCheck(f);
+    this.write(check.bytes);
+  }
+
+  private dropCheck(f: InFlight) {
+    if (f.check) this.timers.clear(f.check.timer);
+    f.check = null;
   }
 
   private lost(entry: InFlight) {
     const i = this.inFlight.indexOf(entry);
     if (i < 0) return;
     this.inFlight.splice(i, 1);
+    this.dropCheck(entry);
     // A partial answer cut short (a framing error, a lost byte) would join the next one and
     // swallow it: the parser starts afresh.
     this.codec.reset();
@@ -874,24 +958,28 @@ export class CatRadio implements Keyer {
       return;
     }
     this.note(e);
-    // The KX2 sends each dial or mode set with a read of the same command (FA…;FA;). A `?;` then
-    // answers the set half only: the read that follows decides, so the set stays in flight and no
-    // drain drops the read. Without a read, the set times out.
-    if (e.type === 'busy' && this.inFlight[0] && TUNING.has(this.inFlight[0].req.type)) return;
+    // The KX2 gets each dial or mode set in one write with a read of the same command (FA…;FA;). A
+    // `?;` then answers the set half only: the read that follows decides, so the set stays in flight
+    // and no drain drops the read. Without a read, the set times out. A Yaesu's read may not have
+    // gone out yet, so there a `?;` ends the set, and its retry follows the drain.
+    if (e.type === 'busy' && !this.traits.checkAfterMs && this.inFlight[0] && TUNING.has(this.inFlight[0].req.type)) return;
     const i = this.inFlight.findIndex((f) => this.codec.answers(f.req, e));
     if (i >= 0) {
       const [f] = this.inFlight.splice(i, 1);
       this.timers.clear(f.timer);
+      this.dropCheck(f);
       this.lostInRow = 0;
+      const ok = this.codec.accepts(f.req, e);
+      if (ok) this.identified = true;
       const answered: Partial<RadioState> = { noiseOnly: false };
-      if (this.stateValue.status === 'starting' || this.stateValue.status === 'silent') answered.status = 'connected';
+      if (this.identified && (this.stateValue.status === 'starting' || this.stateValue.status === 'silent')) answered.status = 'connected';
       this.patch(answered);
-      f.resolve(this.codec.accepts(f.req, e) ? { ok: true, event: e } : { ok: false, why: 'ng', event: e });
+      f.resolve(ok ? { ok: true, event: e } : { ok: false, why: 'ng', event: e });
       // The KX2 reports the new band's values by itself after a frequency set (p. 11, note 7).
       if (this.traits.drainAfter?.includes(f.req.type)) this.drain();
     }
-    // The KX2's `?;` may answer the set of a set and its read: the read's answer may follow.
-    if (this.codec.drains(e)) this.drain();
+    // A `?;` may answer the set of a set and its read: the read's answer may follow.
+    if (this.codec.drains(e)) this.drain(Math.max(DRAIN_MS, this.traits.deafMs?.(this.stateValue) ?? 0));
   }
 
   /** Takes what a frame says about the radio into the state. */
@@ -909,16 +997,20 @@ export class CatRadio implements Keyer {
         this.patch({ sub: e.sub });
         break;
       case 'info':
-        // The KX2's IF: VFO A, the mode, transmit, split and XIT. Its transmit flag shows, and is
-        // never taken as a confirmation: only TQ confirms PTT off.
-        if (!this.shift) this.patch({ hz: e.hz, heardAtMs: this.timers.now() });
-        this.patch({ transmitting: e.transmit, ...(e.mode !== null ? { mode: e.mode } : {}) });
-        this.setSetting('split', e.split ? 1 : 0);
+        // IF: VFO A, the mode, RIT and XIT; on the KX2 transmit and split too, on a Yaesu whether a
+        // memory channel is in use. The transmit flag shows, and is never taken as a confirmation:
+        // only TQ confirms PTT off. On a memory channel a Yaesu's IF may give the channel's
+        // frequency and FA the VFO's: the dial stays FA's, or RR73 would change band back and forth.
+        if (!this.shift && !e.memory) this.patch({ hz: e.hz, heardAtMs: this.timers.now() });
+        this.patch({ ...(e.transmit !== undefined ? { transmitting: e.transmit } : {}), ...(e.mode !== null ? { mode: e.mode } : {}) });
+        if (e.split !== undefined) this.setSetting('split', e.split ? 1 : 0);
+        if (e.memory !== undefined) this.setSetting('memory', e.memory ? 1 : 0);
         this.setSetting('rit', e.rit ? 1 : 0);
         this.setSetting('xit', e.xit ? 1 : 0);
         this.setSetting('offset_hz', e.offset_hz);
         break;
-      // The IC-705's `0F` and `21`: split or duplex, RIT, ΔTX and their shared offset.
+      // The IC-705's `0F` and `21`: split or duplex, RIT, ΔTX and their shared offset. A Yaesu's
+      // split, FT or ST.
       case 'split':
         this.setSetting('split', SPLIT_CODE[e.split]);
         break;
@@ -933,6 +1025,16 @@ export class CatRadio implements Keyer {
         break;
       case 'bandwidth':
         this.setSetting('bandwidth', e.hz);
+        break;
+      // A Yaesu's ID, SH and NA. WIDTH off is the mode's default width, code 0.
+      case 'id':
+        this.setSetting('product', e.id);
+        break;
+      case 'width':
+        this.setSetting('width', e.on ? e.code : 0);
+        break;
+      case 'narrow':
+        this.setSetting('narrow', e.on ? 1 : 0);
         break;
       case 'menu_entry':
         this.setSetting('menu_entry', e.entry);
@@ -989,7 +1091,7 @@ export class CatRadio implements Keyer {
       return;
     }
     if (this.stateValue.keyed) return;
-    // The KX2 transmitting by VOX or its own PTT: only transmit or receive is read until it receives.
+    // Transmitting by VOX or its own PTT: only transmit or receive is read until it receives.
     if (this.traits.quietWhileKeyed && this.stateValue.transmitting === true) {
       void this.request({ type: 'read_transmit' });
       return;

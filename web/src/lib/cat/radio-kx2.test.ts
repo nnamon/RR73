@@ -359,6 +359,19 @@ describe('CatRadio with a KX2', () => {
     expect(radio.holdsPtt).toBe(false);
   });
 
+  it('says refused, whatever time the radio takes to answer, once it has said receive', async () => {
+    for (const delayMs of [5, 10, 15, 20, 25, 30, 35, 40]) {
+      const { timers, sim, port, radio } = await started();
+      sim.press_mode('"data"');
+      sim.press_sub('"fsk_d"');
+      port.delayMs = delayMs;
+      const k = radio.key(15_000);
+      await timers.advance(PTT_TIMEOUT_MS + 100);
+      expect([delayMs, await k.result, port.ptt]).toEqual([delayMs, 'ng', ['TX', 'RX']]);
+      expect(await radio.unkeyed()).toBe(true);
+    }
+  });
+
   it('PTT on answered ?; reads TQ once the drain ends, and fails when the radio stays in receive; RX goes out and is confirmed', async () => {
     const { timers, port, radio } = await started();
     port.busyTx = true;

@@ -9,7 +9,7 @@ import { loadWasm, type Wasm } from '../../../e2e/wasm';
 import type { CatWasm } from '../cat/protocol';
 import type { SerialApiLike, SerialOptionsLike, SerialPortLike, SerialSignalsLike } from '../cat/serial';
 import { TxScheduler, type TxAudio, type TxReport } from '../tx/scheduler';
-import { chooseRadio, connectRadio, disconnectRadio, initCat, resetCat, setCatDeps, setKx2Baud, setRadioDial, testKeying, OPEN_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
+import { chooseRadio, connectRadio, disconnectRadio, initCat, resetCat, setCatDeps, setBaud, setRadioDial, testKeying, OPEN_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
 import { STATUS } from '../qso/status';
 import { dialNow, onRadioNotice, rig, rigGate, rigInDataMode, rigModeText, txKeyer, txShiftHz } from './radio.svelte';
 import { configNow } from './qso.svelte';
@@ -207,7 +207,7 @@ describe('connecting a KX2', () => {
     chosen.sim.mic_btn = 0;
     await connect();
     expect(settings.cat.kx2MicBtn).toBe(0);
-    const changed = setKx2Baud(38400);
+    const changed = setBaud(38400);
     await run(OPEN_SETTLE_MS + 400);
     await changed;
     expect(settings.cat.kx2Baud).toBe(38400);
@@ -221,7 +221,7 @@ describe('connecting a KX2', () => {
   it('with MIC BTN on PTT, a new baud rate closes the port and leaves opening it to Connect radio', async () => {
     await connect();
     expect(settings.cat.kx2MicBtn).toBe(5);
-    const changed = setKx2Baud(9600);
+    const changed = setBaud(9600);
     await run(OPEN_SETTLE_MS + 400);
     await changed;
     expect(chosen.log.at(-1)).toBe('close');
@@ -532,7 +532,7 @@ describe('keying a KX2', () => {
     const { done, played } = await transmit();
     await run(2200);
     await done;
-    expect(notices).toEqual([STATUS.radioMode('USB')]);
+    expect(notices).toEqual([STATUS.radioMode('USB', 'DATA A')]);
     expect(played).toHaveLength(1);
     expect(chosen.ptt).toEqual(['TX']);
     off();

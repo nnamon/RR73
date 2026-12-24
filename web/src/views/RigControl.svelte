@@ -2,20 +2,20 @@
   /**
    * Settings › Rig control (docs/design/cat.md): the radio, Connect radio and its state, keying by
    * CAT, Keep Tx audio centred (the IC-705 only) and Test keying, and the radio's settings with
-   * what to change, and the baud rate. Shown only where the browser has Web Serial (desktop
-   * Chrome and Edge). Keying by CAT is off until the operator turns it on; until then the radio
-   * keys by VOX and RR73 only reads and sets its dial and mode. Keep Tx audio centred needs keying
-   * by CAT and is off by default.
+   * what to change (a Yaesu's from lib/cat/yaesu.ts), and the baud rate. Shown only where the
+   * browser has Web Serial (desktop Chrome and Edge). Keying by CAT is off until the operator turns
+   * it on; until then the radio keys by VOX and RR73 only reads and sets its dial and mode. Keep Tx
+   * audio centred needs keying by CAT and is off by default.
    */
   import { onMount } from 'svelte';
   import BackLink from '../ui/BackLink.svelte';
   import Icon from '../ui/Icon.svelte';
   import { href } from '../lib/app/router.svelte';
   import { mhz } from '../lib/clock/format';
-  import { IC705_BAUDS, KX2_BAUDS, type Ic705Baud, type Kx2Baud } from '../lib/cat/serial';
-  import { KX2_PRODUCT, KX3_PRODUCT } from '../lib/cat/radios';
+  import { KX2_PRODUCT, KX3_PRODUCT, yaesuId } from '../lib/cat/radios';
+  import { CAT_RATE, PORT_NOT_OPEN, noAnswerText, settingAdvice, settingRows, type Advice, type SettingRow } from '../lib/cat/yaesu';
   import { connectLogText, lastAttempt } from '../lib/cat/connect-log';
-  import { chooseRadio, connectRadio, disconnectRadio, reconnectRadio, rereadMicBtn, setIc705Baud, setKx2Baud, setRigEnabled, testKeying, unkeyFailedText } from '../lib/state/cat.svelte';
+  import { chooseRadio, connectRadio, disconnectRadio, radioBaud, reconnectRadio, rereadMicBtn, setBaud, setRigEnabled, testKeying, unkeyFailedText } from '../lib/state/cat.svelte';
   import { catKeys, radioName, radioTraits, rig, rigBand, rigConnected, rigInDataMode, rigModeText, txOutput, usbSendOn } from '../lib/state/radio.svelte';
   import { settings, updateSettings } from '../lib/state/settings.svelte';
   import { audio } from '../lib/state/station.svelte';
@@ -29,6 +29,8 @@
    */
   const reconnectable = $derived(settings.cat.connect && !linked && rig.status !== 'choosing' && rig.error !== 'no-wasm');
   const kx2 = $derived(settings.cat.radio === 'kx2');
+  const yaesu = $derived(yaesuId(settings.cat.radio));
+  const name = $derived(radioName());
 
   // Once on opening: the operator may have changed MIC BTN at the radio since the last read.
   onMount(() => rereadMicBtn());
@@ -59,16 +61,16 @@
     }
   });
 
-  /** The port to choose in the browser's chooser: the IC-705's CI-V port, or the Digirig's serial port. */
+  /** The port to choose in the browser's chooser: the IC-705's CI-V port, the Digirig's serial port, or a Yaesu's port for CAT. */
   const digirig = $derived(kx2 && settings.cat.kx2Link === 'digirig');
-  const port = $derived(kx2 ? (digirig ? 'the Digirig’s CP210x serial port' : 'the KX2 cable’s serial port') : 'IC-705 Serial Port A (CI-V)');
+  const port = $derived(kx2 ? (digirig ? 'the Digirig’s CP210x serial port' : 'the KX2 cable’s serial port') : yaesu ? `the ${name}’s Enhanced COM port` : 'IC-705 Serial Port A (CI-V)');
 
   /** What is wrong with the connection and what to do, or how to start. */
   const connectionText = $derived.by((): { text: string; bad: boolean } | null => {
     if (rig.unkeyFailed) return { text: unkeyFailedText(), bad: true };
     switch (rig.status) {
       case 'off':
-        return { text: kx2 ? `Plug in the ${digirig ? 'Digirig' : 'KX2 cable'} by USB, tap Connect radio, then choose ${port}.` : `Plug in the IC-705 by USB, tap Connect radio, then choose ${port}.`, bad: false };
+        return { text: `Plug in the ${digirig ? 'Digirig' : kx2 ? 'KX2 cable' : name} by USB, tap Connect radio, then choose ${yaesu ? 'its Enhanced COM port' : port}.`, bad: false };
       case 'choosing':
         return { text: `Choose ${port}.`, bad: false };
       case 'silent':
@@ -76,17 +78,18 @@
           return rig.noiseOnly
             ? { text: digirig ? 'Data arrives with no answer from the KX2. Set Baud rate to the KX2’s MENU › RS232, and check that the Digirig is set for RS-232.' : 'Data arrives with no answer from the KX2. Set Baud rate to the KX2’s MENU › RS232.', bad: true }
             : { text: 'No reply from the KX2. Check that it is on, that the serial cable is in its ACC jack, and that Baud rate matches MENU › RS232.', bad: true };
+        if (yaesu) return { text: `No reply from the ${name}. Check that it is on, and that Baud rate matches its menu ${CAT_RATE[yaesu]}.`, bad: true };
         return rig.noiseOnly
           ? { text: `This port sends data that is not CI-V. Tap Connect radio and choose ${port}.`, bad: true }
           : { text: `No reply from the IC-705. Check that it is on, that you chose ${port}, and that SET › Connectors › CI-V › CI-V Address is A4.`, bad: true };
       case 'lost':
         return kx2
           ? { text: 'The KX2’s port closed, and Tx went off. Check the USB cable, then tap Reconnect radio.', bad: true }
-          : { text: 'The IC-705’s port closed, and Tx went off. Check the cable and the radio, then tap Reconnect radio.', bad: true };
+          : { text: `The ${name}’s port closed, and Tx went off. Check the cable and the radio, then tap Reconnect radio.`, bad: true };
       case 'failed':
         switch (rig.error) {
           case 'busy':
-            return { text: 'Another program has the port open. Close it, then tap Reconnect radio.', bad: true };
+            return { text: yaesu ? PORT_NOT_OPEN : 'Another program has the port open. Close it, then tap Reconnect radio.', bad: true };
           case 'signals':
             return kx2
               ? { text: 'The port’s DTR and RTS lines could not be set low, so the port was closed. RTS keys the Digirig’s PTT. Set MENU › MIC BTN on the KX2 to OFF, then tap Reconnect radio.', bad: true }
@@ -96,15 +99,18 @@
           case 'gone':
             return kx2
               ? { text: 'The KX2’s cable is not plugged in, or the browser no longer allows its port. Plug it in, then tap Connect radio.', bad: true }
-              : { text: 'The IC-705 is not plugged in, or the browser no longer allows its port. Plug it in, then tap Connect radio.', bad: true };
+              : { text: `The ${name} is not plugged in, or the browser no longer allows its port. Plug it in, then tap Connect radio.`, bad: true };
           case 'choose':
             return { text: `The browser allows more than one port of this kind. Tap Connect radio and choose ${port}.`, bad: true };
+          case 'no-reply':
+          case 'other-radio':
+            return yaesu ? { text: noAnswerText(yaesu, rig.error, rig.noiseOnly), bad: true } : null;
           default:
-            return { text: 'The port did not open. Unplug the USB cable, plug it in again, then tap Reconnect radio.', bad: true };
+            return { text: yaesu ? PORT_NOT_OPEN : 'The port did not open. Unplug the USB cable, plug it in again, then tap Reconnect radio.', bad: true };
         }
       case 'connected':
         if (usbSendOn()) return { text: 'Tx stays off until USB SEND is OFF. The menu path is under Radio settings below.', bad: true };
-        return transmittingAlone ? { text: `The ${radioName()} is transmitting, but not by PTT from RR73. VOX, its own PTT or another program is keying it.`, bad: false } : null;
+        return transmittingAlone ? { text: `The ${name} is transmitting, but not by PTT from RR73. VOX, its own PTT or another program is keying it.`, bad: false } : null;
       default:
         return rig.error === 'refused' ? { text: 'The browser did not allow the port. Tap Connect radio again.', bad: true } : null;
     }
@@ -131,9 +137,6 @@
   const dataModValues = ['MIC', 'USB', 'MIC,USB', 'WLAN'];
   const totValues = ['OFF', '3 min', '5 min', '10 min', '20 min', '30 min'];
 
-  /** `bad`: a setting that can make the radio transmit unasked, shown as an error. */
-  type Row = { title: string; value: string; ok: boolean | null; bad?: boolean };
-
   /**
    * Before the KX2's port opens: MIC BTN with PTT lets the Digirig key the radio while the browser
    * opens the port (Owner's Manual pp. 8, 48). An error once a read found PTT there.
@@ -147,22 +150,19 @@
   });
 
   /**
-   * The radio outside the data mode RR73 sets, USB-D or DATA A: a transmission goes out in the mode
-   * it is in, and Operate's radio badge is amber.
+   * The radio outside the data mode RR73 sets (USB-D, DATA A or DATA-USB): a transmission goes out
+   * in the mode it is in, and Operate's radio badge is amber.
    */
-  const notDataMode = $derived.by(() => {
-    if (!connected || rigInDataMode() !== false) return null;
-    return kx2
-      ? `The KX2 is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set DATA A.`
-      : `The IC-705 is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set USB-D.`;
-  });
+  const notDataMode = $derived(
+    connected && rigInDataMode() === false ? `The ${name} is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set ${radioTraits().dataModeName}.` : null,
+  );
 
   /** The radio's dial on another band than RR73's, or outside them all: transmissions are refused, and the badge is amber. */
   const offBand = $derived.by(() => {
     if (!connected || rig.hz === null) return null;
     const b = rigBand();
     if (b === settings.band) return null;
-    return `The ${radioName()} is on ${mhz(rig.hz)}, ${b === null ? 'outside every band' : `outside ${settings.band}`}, so transmissions are refused. Choose a band to set it.`;
+    return `The ${name} is on ${mhz(rig.hz)}, ${b === null ? 'outside every band' : `outside ${settings.band}`}, so transmissions are refused. Choose a band to set it.`;
   });
 
   /**
@@ -191,9 +191,10 @@
   const micBtnText = (v: number) => (v & 1 ? (v & 4 ? 'PTT UP.DN' : 'PTT') : v & 4 ? 'UP.DN' : 'OFF');
 
   /** The settings read on connecting, each with whether it suits RR73. */
-  const menu = $derived.by((): Row[] => {
+  const menu = $derived.by((): SettingRow[] => {
     const m = rig.menu;
-    const row = (title: string, values: string[], v: number | undefined, ok: (v: number) => boolean): Row => ({ title, value: v === undefined ? 'Reading' : (values[v] ?? String(v)), ok: v === undefined ? null : ok(v) });
+    if (yaesu) return settingRows(yaesu, { menu: m, mode: rig.mode, keyPtt: settings.cat.keyPtt });
+    const row = (title: string, values: string[], v: number | undefined, ok: (v: number) => boolean): SettingRow => ({ title, value: v === undefined ? 'Reading' : (values[v] ?? String(v)), ok: v === undefined ? null : ok(v) });
     if (kx2) {
       const product = m.product;
       const isKx2 = product === KX2_PRODUCT;
@@ -230,9 +231,10 @@
   });
 
   /** What to change on the radio, with its menu path; `bad` where Tx cannot work until it changes. */
-  const advice = $derived.by(() => {
+  const advice = $derived.by((): Advice[] => {
     const m = rig.menu;
-    const out: { text: string; bad: boolean }[] = [];
+    if (yaesu) return settingAdvice(yaesu, { menu: m, mode: rig.mode, keyPtt: settings.cat.keyPtt });
+    const out: Advice[] = [];
     if (kx2) {
       const mic = m.mic_btn;
       if (m.product !== undefined && m.product !== KX2_PRODUCT && m.product !== KX3_PRODUCT)
@@ -307,6 +309,8 @@
   const radios = [
     { id: 'ic705', title: 'Icom IC-705' },
     { id: 'kx2', title: 'Elecraft KX2' },
+    { id: 'ft991a', title: 'Yaesu FT-991A' },
+    { id: 'ft891', title: 'Yaesu FT-891' },
   ] as const;
 </script>
 
@@ -347,24 +351,18 @@
       {/if}
       <label class="row">
         <span class="row-title">Baud rate</span>
-        {#if kx2}
-          <select class="select" value={settings.cat.kx2Baud} onchange={(e) => void setKx2Baud(Number(e.currentTarget.value) as Kx2Baud)}>
-            {#each KX2_BAUDS as b (b)}
-              <option value={b}>{b}</option>
-            {/each}
-          </select>
-        {:else}
-          <select class="select" value={settings.cat.ic705Baud} onchange={(e) => void setIc705Baud(Number(e.currentTarget.value) as Ic705Baud)}>
-            {#each IC705_BAUDS as b (b)}
-              <option value={b}>{b}</option>
-            {/each}
-          </select>
-        {/if}
+        <select class="select" value={radioBaud()} onchange={(e) => void setBaud(Number(e.currentTarget.value))}>
+          {#each radioTraits().bauds as b (b)}
+            <option value={b}>{b}</option>
+          {/each}
+        </select>
         <Icon name="updown" size={13} class="row-chevron" />
       </label>
     </div>
     {#if kx2}
       <p class="section-foot">Baud rate must match the KX2’s MENU › RS232, which is 4800 by default.</p>
+    {:else if yaesu}
+      <p class="section-foot" data-testid="rig-baud">Baud rate must match the {name}’s menu {CAT_RATE[yaesu]}, which is 4800 by default.</p>
     {:else}
       <p class="section-foot" data-testid="rig-baud">The IC-705 answers at any baud rate over USB and has no setting for it.</p>
     {/if}
@@ -435,7 +433,7 @@
     {#if kx2}<p class="section-foot" data-testid="rig-risk">{digirig ? KX2_RISK : KX2_RISK_CABLE}</p>{/if}
   </div>
 
-  {#if !kx2}
+  {#if settings.cat.radio === 'ic705'}
     <div class="section">
       <div class="group">
         <label class="row" class:off={!settings.cat.keyPtt}>
@@ -505,8 +503,11 @@
     color: var(--rr-ok);
   }
 
+  /* One line at 375 pt: "14.074 MHz DATA-USB" would break at its hyphen. */
   .dial {
+    max-width: none;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .report {

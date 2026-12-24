@@ -4,12 +4,13 @@ This page records where RR73 stands, so that anyone picking the project up (a pe
 
 ## Where it stands
 
-The latest release is 0.28.7 (24 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release. Nothing is in progress: `main` is the release commit, and no branch carries unreleased work.
+The latest release is 0.29.0 (24 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release. Nothing is in progress: `main` is the release commit, and no branch carries unreleased work.
 
 The last releases, newest first:
 
 | Version | Change |
 | --- | --- |
+| 0.29.0 | Rig control for the Yaesu FT-991A and FT-891, built from Yaesu's documents; Connect radio keeps the permission of a cable with 2 serial ports on macOS and Linux |
 | 0.28.7 | iPhone and iPad follow a microphone that appears after audio starts; a chosen input that returns starts again; Radio and audio shows the input in use |
 | 0.28.6 | On-screen text, the guide, the README and Version history rewritten to the style guide; the copy lint stops forcing fragments |
 | 0.28.5 | Desktop app shows when a newer release exists; tauri-driver smoke tests run against the Linux build in CI |
@@ -23,6 +24,7 @@ The last releases, newest first:
 These need the owner's radio or devices, and nothing that depends on them should be built first:
 
 - **IC-705 on Windows.** Rig control opens the port and the radio never answers. Since 0.24.9, Copy connection log records the first 96 bytes each way, and that log is the next step.
+- **FT-991A and FT-891.** Neither radio has been connected to RR73, and the owner has neither. The first operator who has one follows the First session under Yaesu FT-991A and FT-891 in `docs/design/cat.md`, and what that section marks Unverified stays open until then.
 - **Desktop app.** Rig control through the native serial bridge, the time server and the update notice on real machines. Whether the guide's links to other websites open from the desktop app is unverified.
 - **Bluetooth receive audio.** Following a late microphone (0.28.7) is not tested on a device. A FiiO BTR5 on an iPhone sends audio, but Voice Recorder hears nothing from the cable either; the BTR5's own microphone may be the one in use. The owner's BTR13 works.
 - **Timing on the air.** Correct Tx timing, decode timing on a phone, and the Tx delay through Bluetooth audio on iOS.

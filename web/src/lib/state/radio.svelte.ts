@@ -6,7 +6,8 @@
  */
 
 import type { CatFilter, CatMode, DataSub, SettingId } from '../cat/protocol';
-import { RADIOS, type RadioTraits } from '../cat/radios';
+import { RADIOS, yaesuId, type RadioTraits } from '../cat/radios';
+import { FILTER_MIN_HZ, readFilterHz } from '../cat/yaesu';
 import { bandOfHz } from '../log/bandplan';
 import { STATUS } from '../qso/status';
 import { dialHz, isBand, type BandId } from '../radio/bands';
@@ -26,7 +27,7 @@ import { settings } from './settings.svelte';
 export type RigStatus = 'off' | 'choosing' | 'connecting' | 'connected' | 'silent' | 'failed' | 'lost';
 
 /** Why rig control is not connected, for the Rig control screen. */
-export type RigError = 'refused' | 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'lost' | 'no-reply';
+export type RigError = 'refused' | 'busy' | 'signals' | 'failed' | 'no-wasm' | 'gone' | 'choose' | 'lost' | 'no-reply' | 'other-radio';
 
 /** The last dial RR73 set on the radio, and how it went. */
 export interface RigTuning {
@@ -51,7 +52,7 @@ export const rig = $state({
   data: null as boolean | null,
   /** The data sub-mode, once read; valid only in DATA and DATA-REV. The KX2's. */
   sub: null as DataSub | null,
-  /** The settings read on connecting: the IC-705's menu codes; the KX2's product number, MIC BTN and VOX. */
+  /** The settings read on connecting, as lib/cat/protocol.ts lists them for each radio (SettingId). */
   menu: {} as Partial<Record<SettingId, number>>,
   /** RR73 holds PTT on. */
   keyed: false,
@@ -74,7 +75,7 @@ export function radioTraits(): RadioTraits {
   return RADIOS[settings.cat.radio] ?? RADIOS.ic705;
 }
 
-/** The chosen radio's name on screen: "IC-705", "KX2". */
+/** The chosen radio's name on screen: "IC-705", "KX2", "FT-991A". */
 export function radioName(): string {
   return radioTraits().name;
 }
@@ -83,7 +84,7 @@ const SUB_TEXT: Record<DataSub, string> = { data_a: 'DATA A', afsk_a: 'AFSK A', 
 
 /**
  * The radio's mode as its screen shows it: "USB-D", "LSB", "CW-R" on the IC-705; "DATA A",
- * "AFSK A REV", "USB" on the KX2. Empty before the first read.
+ * "AFSK A REV", "USB" on the KX2; "DATA-USB", "CW-U" on a Yaesu. Empty before the first read.
  */
 export function modeText(mode: CatMode | null, data: boolean | null, sub: DataSub | null = null): string {
   if (mode === null) return '';
@@ -97,16 +98,20 @@ export function rigModeText(): string {
 }
 
 /**
- * True when the radio reads the data mode RR73 sets (USB-D on the IC-705, DATA A on the KX2),
- * false when it reads another mode, null before it has read enough to say.
+ * True when the radio reads the data mode RR73 sets (USB-D on the IC-705, DATA A on the KX2,
+ * DATA-USB on a Yaesu), false when it reads another mode, null before it has read enough to say.
  */
 export function rigInDataMode(): boolean | null {
   if (rig.mode === null) return null;
-  if (settings.cat.radio === 'kx2') {
-    if (rig.mode !== 'data') return false;
-    return rig.sub === null ? null : rig.sub === 'data_a';
+  switch (settings.cat.radio) {
+    case 'ic705':
+      return rig.data === null ? null : rig.mode === 'usb' && rig.data;
+    case 'kx2':
+      if (rig.mode !== 'data') return false;
+      return rig.sub === null ? null : rig.sub === 'data_a';
+    default:
+      return rig.mode === 'data-usb';
   }
-  return rig.data === null ? null : rig.mode === 'usb' && rig.data;
 }
 
 /** The Rig control row's value in Settings: "Connected", "No reply", or Off with no radio chosen. */
@@ -192,9 +197,10 @@ export interface RigBadge {
  * operator connected gone; null with rig control off. Green "Connected" while all is well. Amber
  * names what is wrong, the most serious first: "Transmitting" while the radio transmits with no
  * PTT from RR73, the mode it is in ("USB", "AFSK A") outside the data mode RR73 sets (USB-D, DATA
- * A), "Off band" while its dial is on another band than RR73's, and "Connecting" until its mode is
- * read. Red while the link is down or PTT off went unconfirmed. The label for screen readers says
- * the whole.
+ * A, DATA-USB), a receive filter that cuts most of the FT8 range ("FIL2" on the IC-705, "500 Hz" on
+ * a Yaesu), "Off band" while its dial is on another band than RR73's, and "Connecting" until its
+ * mode is read. Red while the link is down or PTT off went unconfirmed. The label for screen readers
+ * says the whole.
  */
 export function rigBadge(): RigBadge | null {
   if (!settings.cat.enabled || (!settings.cat.connect && rig.status === 'off')) return null;
@@ -211,6 +217,8 @@ export function rigBadge(): RigBadge | null {
       if (data === false) return { text: rigModeText(), tone: 'warn', label: `${name} connected, in ${rigModeText()}. ${open}` };
       // The IC-705 on FIL2 or FIL3 (1.2 kHz and 500 Hz by default in USB-D) cuts most of the FT8 range.
       if (settings.cat.radio === 'ic705' && data === true && rig.filter !== null && rig.filter !== 1) return { text: `FIL${rig.filter}`, tone: 'warn', label: `${name} connected, on FIL${rig.filter}, a narrow filter. ${open}` };
+      const filterHz = yaesuId(settings.cat.radio) && data === true ? readFilterHz(rig) : null;
+      if (filterHz !== null && filterHz < FILTER_MIN_HZ) return { text: `${filterHz} Hz`, tone: 'warn', label: `${name} connected, on a ${filterHz} Hz filter. ${open}` };
       if (rig.hz !== null && band !== settings.band) return { text: 'Off band', tone: 'warn', label: `${name} connected, ${band === null ? 'outside the bands' : `on ${band}`}. ${open}` };
       // Green only once the mode is read: after a spell without answers it is read again within 5 s.
       if (data === null) return { text: 'Connecting', tone: 'warn', label: `${name} connected, reading its mode. ${open}` };

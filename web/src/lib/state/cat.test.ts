@@ -8,7 +8,7 @@ import type { CatWasm } from '../cat/protocol';
 import { lastAttempt } from '../cat/connect-log';
 import type { SerialApiLike, SerialOptionsLike, SerialPortLike, SerialSignalsLike } from '../cat/serial';
 import { TxScheduler, type TxAudio, type TxReport } from '../tx/scheduler';
-import { connectRadio, disconnectRadio, initCat, reconnectRadio, resetCat, setCatDeps, setIc705Baud, setRadioDial, testKeying, OPEN_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
+import { connectRadio, disconnectRadio, initCat, reconnectRadio, resetCat, setCatDeps, setBaud, setRadioDial, testKeying, OPEN_SETTLE_MS, PLUG_SETTLE_MS, TEST_KEY_MS } from './cat.svelte';
 import { dialNow, onRadioNotice, rig, rigBadge, rigDialInUse, rigGate, tuneGate, txKeyer, txShiftHz } from './radio.svelte';
 import { configNow } from './qso.svelte';
 import { practice, txLevel } from './practice.svelte';
@@ -204,7 +204,7 @@ describe('connecting', () => {
     expect(settings.cat.ic705Baud).toBe(115200);
     await connect();
     expect(chosen.bauds).toEqual([115200]);
-    const changed = setIc705Baud(9600);
+    const changed = setBaud(9600);
     await run(OPEN_SETTLE_MS + 400);
     await changed;
     expect(settings.cat.ic705Baud).toBe(9600);
@@ -221,6 +221,83 @@ describe('connecting', () => {
     await connect();
     expect(portB.forgotten).toBe(true);
     expect(portB.log).toEqual([]);
+  });
+
+  /**
+   * Chromium on macOS and Linux: a USB device's ports share one permission, so both are allowed
+   * once one is chosen, forgetting either forgets both, and a port without it does not open.
+   */
+  function sharePermission(ports: SimSerialPort[]) {
+    let allowed = false;
+    for (const p of ports) {
+      const open = p.open.bind(p);
+      p.open = async (o) => {
+        if (!allowed) throw new DOMException('Failed to open serial port.', 'NetworkError');
+        return open(o);
+      };
+      p.forget = async () => void (allowed = false);
+    }
+    api.requestPort = async () => {
+      allowed = true;
+      return chosen;
+    };
+    api.getPorts = async () => (allowed ? ports : []);
+  }
+
+  it('opens a port that shares its permission with the cable’s other port, as on macOS and Linux', async () => {
+    const portB = new SimSerialPort();
+    sharePermission([portB, chosen]);
+    await connect();
+    expect(rig.status).toBe('connected');
+    expect(portB.log).toEqual([]);
+    // Chosen again while connected: still allowed, and still open.
+    const again = connectRadio();
+    await run(OPEN_SETTLE_MS + 300);
+    await again;
+    expect(rig.status).toBe('connected');
+    // The port closes with the cable in: Reconnect radio opens the one chosen of the 2 allowed.
+    chosen.unplug();
+    await run(50);
+    const reopened = reconnectRadio();
+    await run(OPEN_SETTLE_MS + 300);
+    await reopened;
+    expect(rig.status).toBe('connected');
+    // The next start cannot tell the 2 apart, and opens neither.
+    resetCat();
+    for (const p of [chosen, portB]) p.log = [];
+    await initCat();
+    await run(OPEN_SETTLE_MS + 300);
+    expect([rig.status, rig.error]).toEqual(['failed', 'choose']);
+    expect([...chosen.log, ...portB.log]).toEqual([]);
+    // Disconnect radio takes the permission back from both.
+    await connect();
+    await disconnectRadio();
+    expect(await api.getPorts()).toEqual([]);
+  });
+
+  it('counts a cable’s ports only once both are there again after it is plugged in', async () => {
+    const events = new EventTarget();
+    api.addEventListener = (type, fn) => events.addEventListener(type, fn);
+    await connect();
+    chosen.unplug();
+    await run(50);
+    chosen.log = [];
+    // A cable's 2 ports appear one after the other, and neither is an object from before.
+    const [a, b] = [new SimSerialPort(), new SimSerialPort()];
+    granted = [b];
+    events.dispatchEvent(new Event('connect'));
+    await run(100);
+    granted = [b, a];
+    events.dispatchEvent(new Event('connect'));
+    await run(PLUG_SETTLE_MS + OPEN_SETTLE_MS + 300);
+    expect([...a.log, ...b.log]).toEqual([]);
+    expect(rig.error).toBe('choose');
+    // With one port allowed, as on Windows, it opens by itself.
+    granted = [a];
+    events.dispatchEvent(new Event('connect'));
+    await run(PLUG_SETTLE_MS + OPEN_SETTLE_MS + 300);
+    expect(a.log[0]).toBe('open');
+    expect(rig.status).toBe('connected');
   });
 
   it('opens the chosen port again on opening the app, and never tries ports to see', async () => {
@@ -266,7 +343,7 @@ describe('connecting', () => {
     expect(rig.status).toBe('off');
     // The port coming back opens nothing either.
     events.dispatchEvent(new Event('connect'));
-    await run(OPEN_SETTLE_MS + 300);
+    await run(PLUG_SETTLE_MS + OPEN_SETTLE_MS + 300);
     expect(chosen.log).toEqual([]);
     // A tap still opens it.
     const tapped = reconnectRadio();
@@ -1112,7 +1189,7 @@ describe('keying', () => {
     const t = testKeying();
     await run(2000);
     await t;
-    expect(rig.test).toMatchObject({ state: 'done', ok: false, text: 'No reply to PTT from the IC-705 within 0.3 s. RR73 sent PTT off and the radio confirmed it.' });
+    expect(rig.test).toMatchObject({ state: 'done', ok: false, text: 'No reply to PTT from the IC-705. RR73 sent PTT off and the radio confirmed it.' });
     expect(chosen.ptt[0]).toBe('01');
     expect(chosen.ptt.slice(1).every((p) => p === '00')).toBe(true);
     // The read after PTT off said receive.

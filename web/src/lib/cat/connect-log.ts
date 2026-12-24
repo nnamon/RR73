@@ -8,7 +8,7 @@
  * control then connects without a log.
  */
 
-import type { CatRadioId } from './radios';
+import { RADIOS, yaesuId, type CatRadioId } from './radios';
 import type { SerialOptionsLike } from './serial';
 import { utcNow } from '../clock/utc';
 
@@ -82,7 +82,7 @@ export function lastAttempt(): ConnectAttempt | null {
   if (!raw) return null;
   try {
     const a = JSON.parse(raw) as Partial<ConnectAttempt>;
-    if ((a.radio !== 'ic705' && a.radio !== 'kx2') || !Array.isArray(a.steps) || !a.steps.every(isStep)) return null;
+    if (!a.radio || !Object.hasOwn(RADIOS, a.radio) || !Array.isArray(a.steps) || !a.steps.every(isStep)) return null;
     const via = a.via === 'connect' || a.via === 'reconnect' ? a.via : 'auto';
     return {
       radio: a.radio,
@@ -155,8 +155,6 @@ export function restoreAttempt(before: ConnectAttempt | null) {
   save(before);
 }
 
-const NAMES: Record<CatRadioId, string> = { ic705: 'IC-705', kx2: 'KX2' };
-
 /** Where the attempt stopped, as the rest of a sentence: "while opening the port at 115200 baud". */
 function stoppedAt(a: ConnectAttempt): string {
   const last = a.steps.at(-1);
@@ -170,11 +168,11 @@ function stoppedAt(a: ConnectAttempt): string {
     case 'open':
       return `while opening the port at ${last.options.baudRate} baud`;
     case 'signals':
-      return 'while setting the port’s DTR and RTS lines low';
+      return yaesuId(a.radio) ? 'while setting the port’s DTR and RTS lines' : 'while setting the port’s DTR and RTS lines low';
     case 'usb-send':
       return 'while reading USB SEND';
     default:
-      return `while waiting for the ${NAMES[a.radio]}’s first reply`;
+      return `while waiting for the ${RADIOS[a.radio].name}’s first reply`;
   }
 }
 
@@ -203,6 +201,10 @@ function failureText(why: string, radio: CatRadioId): string {
       return 'Rig control did not load';
     case 'lost':
       return 'The port closed';
+    case 'no-reply':
+      return 'No answer came';
+    case 'other-radio':
+      return 'The answer was not a Yaesu’s';
     default:
       return why;
   }
@@ -222,10 +224,11 @@ function stepText(e: ConnectEntry, a: ConnectAttempt): string {
       return `Forgetting ${e.ports} other allowed port${e.ports === 1 ? '' : 's'}`;
     case 'open': {
       const o = e.options;
-      return `Opening at ${o.baudRate} baud, ${o.dataBits ?? 8} data bits, parity ${o.parity ?? 'none'}, ${o.stopBits ?? 1} stop bit, flow control ${o.flowControl ?? 'none'}`;
+      const stop = o.stopBits ?? 1;
+      return `Opening at ${o.baudRate} baud, ${o.dataBits ?? 8} data bits, parity ${o.parity ?? 'none'}, ${stop} stop bit${stop === 1 ? '' : 's'}, flow control ${o.flowControl ?? 'none'}`;
     }
     case 'signals':
-      return 'Setting DTR and RTS low';
+      return yaesuId(a.radio) ? 'Setting DTR low and RTS high' : 'Setting DTR and RTS low';
     case 'usb-send':
       return 'DTR and RTS refused, reading USB SEND';
     case 'reply':
@@ -242,7 +245,7 @@ export function connectLogText(a: ConnectAttempt | null, version: string, browse
   const head = [`RR73 ${version} connection log`, `Browser: ${browser}`];
   if (!a) return [...head, 'No connection attempt stored.'].join('\n');
   const started = new Date(a.steps[0]?.atMs ?? 0).toISOString();
-  const lines = [...head, `Radio: ${NAMES[a.radio]}, ${VIA[a.via]}, ${started.slice(0, 10)}`];
+  const lines = [...head, `Radio: ${RADIOS[a.radio].name}, ${VIA[a.via]}, ${started.slice(0, 10)}`];
   for (const e of a.steps) lines.push(`${new Date(e.atMs).toISOString().slice(11, 23)} UTC  ${stepText(e, a)}`);
   if (a.failed) lines.push(`Failed: ${failureText(a.failed, a.radio)}`);
   else if (!reachedConnected(a)) lines.push('No further step recorded');

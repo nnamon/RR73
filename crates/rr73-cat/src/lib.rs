@@ -1,5 +1,6 @@
-//! Rig control for RR73: Icom's CI-V protocol and the IC-705 commands the app uses, and Elecraft's
-//! text protocol and the KX2 commands it uses.
+//! Rig control for RR73: Icom's CI-V protocol and the IC-705 commands the app uses, Elecraft's text
+//! protocol and the KX2 commands it uses, and Yaesu's text protocol and the FT-991A and FT-891
+//! commands it uses.
 //!
 //! - [`frame`] writes and reads CI-V frames: the preamble `FE FE`, the receiving and sending
 //!   addresses, the command, the sub-command and data, and the end code `FD`.
@@ -13,6 +14,10 @@
 //!   and receive, the option modules, VOX and a menu setting) into Elecraft's semicolon-terminated
 //!   commands, and the radio's answers into events.
 //! - [`sim_kx2`] is a simulated KX2 behind a Digirig, for tests.
+//! - [`yaesu`] turns typed requests for the FT-991A and the FT-891 (the model's number, VFO-A, the
+//!   mode, transmit and receive, the filter width, split, the clarifier, VOX and menu items) into
+//!   Yaesu's semicolon-terminated commands, and the radio's answers into events.
+//! - [`sim_yaesu`] is a simulated FT-991A or FT-891, for tests.
 //!
 //! A request and its answer, against the simulated radio:
 //!
@@ -45,6 +50,9 @@
 //!
 //! The Digirig's PTT line comes from Digirig's documentation (digirig.net).
 //!
+//! The FT-991A's and the FT-891's facts come from Yaesu's published documents, listed with their
+//! codes in [`yaesu`] and cited by printed page.
+//!
 //! Where the documents are silent, the code says so and `docs/design/cat.md` lists the point as
 //! unverified. No other rig-control program's source was read.
 
@@ -54,6 +62,8 @@ pub mod frame;
 pub mod ic705;
 pub mod sim;
 pub mod sim_kx2;
+pub mod sim_yaesu;
+pub mod yaesu;
 
 pub use frame::{Decoded, Frame, FrameDecoder, FrameError};
 pub use ic705::{Addresses, Event, Fault, Filter, MenuItem, Mode, Parser, Request, RequestError, Split, Vfo};

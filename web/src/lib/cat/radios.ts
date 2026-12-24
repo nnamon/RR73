@@ -5,10 +5,14 @@
  * protocol itself is the codec's (lib/cat/protocol.ts).
  */
 
-import type { CatEvent, CatRequest, SettingId } from './protocol';
+import type { CatEvent, CatRequest, MenuItemId, SettingId } from './protocol';
 import type { RadioState } from './radio';
+import { IC705_BAUDS, KX2_BAUDS, YAESU_BAUDS } from './serial';
 
-export type CatRadioId = 'ic705' | 'kx2';
+export type CatRadioId = 'ic705' | 'kx2' | YaesuId;
+
+/** The Yaesus, by the name their codec takes (crates/rr73-wasm/src/cat_yaesu.rs). */
+export type YaesuId = 'ft991a' | 'ft891';
 
 /** One setting read on connecting, and again every 5 s until the radio answers or refuses it. */
 export interface SettingRead {
@@ -20,22 +24,39 @@ export interface SettingRead {
   when?(s: RadioState): boolean;
   /** Read first, and the setting only when it says yes: the KX2's menu must not be in use. Not a refusal when it says no. */
   guard?: { request: CatRequest; ok(e: CatEvent): boolean };
-  /** The value the setting takes when the radio refuses the read, so the screen can say so; without it a refused setting stays unread. */
+  /** The value the setting takes when the radio refuses the read (NOT_READ), so the screen can say so; without it a refused setting stays unread. */
   refused?: number;
   /** After the read, whatever its answer: `check` must say `ok`, or `fix` goes out. The KX2's menu read must leave the menu. */
   after?: { check: CatRequest; ok(e: CatEvent): boolean; fix: CatRequest };
 }
 
+/** The value of a setting whose read the radio refused. No setting read has it: the offsets that go below 0 are in steps of 10 Hz. */
+export const NOT_READ = -1;
+
 export interface RadioTraits {
   id: CatRadioId;
-  /** The radio's name on screen: "IC-705", "KX2". */
+  /** The radio's name on screen: "IC-705", "KX2", "FT-991A". */
   name: string;
-  /** The data mode RR73 sets, as the radio's screen names it: "USB-D", "DATA A". */
+  /** The data mode RR73 sets, as the radio's screen names it: "USB-D", "DATA A", "DATA-USB". */
   dataModeName: string;
   /** The audio device to choose as the Tx output, as Rig control and Radio and audio name it. */
   audioDevice: string;
-  /** After the frequency, the requests that set the data mode: USB-D, or DATA A. */
+  /** The baud rates Rig control offers. */
+  bauds: readonly number[];
+  /**
+   * Asked before anything else, and nothing else goes out until the radio answers it: a Yaesu's
+   * `ID;`. Its `TX;` reads transmit or receive, and keys other makers' radios.
+   */
+  identify?: CatRequest;
+  /** After the frequency, the requests that set the data mode: USB-D, DATA A, or DATA-USB. */
   dataMode: readonly CatRequest[];
+  /** The data mode may move the dial, so the frequency is set again after it. */
+  dialAgain?: boolean;
+  /**
+   * After the data mode, the requests that open the receive filter to 3 kHz, where the mode does not
+   * bring a filter with it. The dial and mode stand when the radio refuses one.
+   */
+  filter?: readonly CatRequest[];
   /** The reads of the mode, on connecting and every 5 s after the frequency. */
   modeReads: readonly CatRequest[];
   /** Read after the mode, and only when it reads DATA or DATA-REV: the KX2's data sub-mode (Programmer's Reference p. 11). */
@@ -43,18 +64,29 @@ export interface RadioTraits {
   settings: readonly SettingRead[];
   /** Requests whose answer takes longer than the link's REPLY_MS, ms. */
   slow: Partial<Record<CatRequest['type'], number>>;
+  /**
+   * How long after a set of this many bytes the read that checks it goes out, ms. A `?;` that comes
+   * meanwhile refuses the set. Without it the two go out in one write, and the read decides.
+   */
+  checkAfterMs?(bytes: number): number;
+  /** A dial, mode or filter set refused or unanswered goes out once more, this long after, ms. */
+  retryMs?: number;
+  /** How long the radio takes no commands after `?;`, ms, when that may exceed the link's DRAIN_MS. */
+  deafMs?(s: RadioState): number;
   /** Requests after whose answer the link drains: answers the radio sends by itself may follow. */
   drainAfter?: readonly CatRequest['type'][];
   /**
    * From PTT on until a read confirms PTT off, only reads of transmit or receive go out, besides
-   * PTT itself: the Programmer's Reference advises against polling during transmit (p. 3).
+   * PTT itself: Elecraft's Programmer's Reference advises against polling during transmit (p. 3),
+   * and Yaesu's books do not say what a radio answers then.
    */
   quietWhileKeyed?: boolean;
   /** How long the radio has to confirm PTT on, ms; PTT_TIMEOUT_MS without. */
   pttTimeoutMs?: number;
   /**
    * PTT on is confirmed by the read that follows it, and a read that says receive is read again
-   * until PTT_TIMEOUT_MS: the KX2's TX has no answer of its own (Programmer's Reference p. 28).
+   * until PTT_TIMEOUT_MS: the KX2's TX has no answer of its own (Programmer's Reference p. 28), nor
+   * has a Yaesu's (CAT books p. 2).
    */
   readsPtt: boolean;
 }
@@ -67,6 +99,7 @@ export const IC705: RadioTraits = {
   name: 'IC-705',
   dataModeName: 'USB-D',
   audioDevice: 'the IC-705’s USB audio',
+  bauds: IC705_BAUDS,
   dataMode: [
     { type: 'set_mode', mode: 'usb', filter: 1 },
     { type: 'set_data_mode', on: true, filter: 1 },
@@ -97,6 +130,7 @@ export const KX2: RadioTraits = {
   name: 'KX2',
   dataModeName: 'DATA A',
   audioDevice: 'the Digirig’s sound card',
+  bauds: KX2_BAUDS,
   // The frequency first, then the mode, so the mode applies on the new band (p. 5, note 2).
   // MD6 again after DT0: DATA's normal or reverse sideband is held per pair of sub-modes (p. 16,
   // note 2), so DT0 may bring DATA A on the reverse sideband, and MD6 then sets DATA A's pair to
@@ -124,7 +158,7 @@ export const KX2: RadioTraits = {
       // Reading a menu setting opens its entry on the radio and leaves the menu after (p. 17). Not
       // while the operator has a menu entry open, and the menu must be left after.
       guard: { request: { type: 'read_menu_entry' }, ok: (e) => e.type === 'menu_entry' && e.entry === 255 },
-      refused: -1,
+      refused: NOT_READ,
       after: { check: { type: 'read_menu_entry' }, ok: (e) => e.type === 'menu_entry' && e.entry === 255, fix: { type: 'leave_menu' } },
     },
   ],
@@ -136,4 +170,83 @@ export const KX2: RadioTraits = {
   readsPtt: true,
 };
 
-export const RADIOS: Record<CatRadioId, RadioTraits> = { ic705: IC705, kx2: KX2 };
+/**
+ * The Yaesus' read of a set goes out this long after the set's last character, ms, so the radio has
+ * taken the set. Yaesu's books give no times. Unverified on a device.
+ */
+export const YAESU_CHECK_GAP_MS = 20;
+/** One character at 4800 baud, the slowest CAT RATE, ms: 1 start, 8 data and 2 stop bits. */
+const YAESU_CHAR_MS = 11_000 / 4800;
+
+/** Before a set the radio refused or did not answer goes out once more, ms: it may have been changing band. */
+export const YAESU_RETRY_MS = 100;
+
+/**
+ * CAT TOT's values, ms (991A OM p. 131, 891 AM p. 78). After `?;` an FT-891 may take no command for
+ * that long. Unverified on a device.
+ */
+export const CAT_TOT_MS = [10, 100, 1000, 3000];
+
+/** The numbers `ID;` answers (CAT books p. 10). */
+export const YAESU_ID: Record<YaesuId, number> = { ft991a: 670, ft891: 650 };
+
+/** SH's code for 3000 Hz in RTTY and DATA, the widest (991A CAT p. 16, 891 CAT p. 17). */
+export const YAESU_WIDE = 17;
+
+/**
+ * How long the read-back of a frequency set may take, ms: a set may change band, and Yaesu's books
+ * give no times. Unverified on a device.
+ */
+export const YAESU_BAND_CHANGE_MS = 1000;
+
+/** What DATA mode does with the dial and the filter: DATA MODE, then OTHERS' offsets. */
+const DATA_ITEMS = ['data_in', 'data_scheme', 'other_disp', 'other_shift'] as const;
+
+/**
+ * A Yaesu over its Enhanced COM port (docs/design/cat.md, Yaesu FT-991A and FT-891). The two differ
+ * in their menu items, in the split command and in the filter width's format, which the codec holds.
+ */
+function yaesu(id: YaesuId, name: string, audioDevice: string, items: readonly MenuItemId[]): RadioTraits {
+  return {
+    id,
+    name,
+    dataModeName: 'DATA-USB',
+    audioDevice,
+    bauds: YAESU_BAUDS,
+    identify: { type: 'read_id' },
+    dataMode: [{ type: 'set_mode', mode: 'data-usb' }],
+    // Out of CW the dial moves by the pitch: CW FREQ DISPLAY as delivered (991A OM p. 133, 891 AM p. 84).
+    dialAgain: true,
+    // DATA starts at 500 Hz (991A OM p. 52, 891 AM p. 30). NARROW off first: its table ends at 500 Hz.
+    filter: [
+      { type: 'set_narrow', on: false },
+      { type: 'set_width', code: YAESU_WIDE },
+    ],
+    // IF carries the clarifier and whether the radio is on a memory channel (p. 10).
+    modeReads: [{ type: 'read_mode' }, { type: 'read_info' }, { type: 'read_split' }, { type: 'read_narrow' }, { type: 'read_width' }, { type: 'read_vox' }],
+    // The answer to `identify` gives the model. Another one numbers its menu items its own way.
+    settings: items.map((item) => ({ id: item, request: { type: 'read_setting', item }, value: setting, when: (s) => s.settings.product === YAESU_ID[id], refused: NOT_READ })),
+    slow: { set_frequency: YAESU_BAND_CHANGE_MS },
+    checkAfterMs: (bytes) => Math.ceil(YAESU_CHECK_GAP_MS + bytes * YAESU_CHAR_MS),
+    retryMs: YAESU_RETRY_MS,
+    deafMs: (s) => CAT_TOT_MS[s.settings.cat_tot ?? 0] ?? 0,
+    quietWhileKeyed: true,
+    readsPtt: true,
+  };
+}
+
+/** The FT-991A, whose USB cable carries CAT and audio. */
+export const FT991A = yaesu('ft991a', 'FT-991A', 'the FT-991A’s USB audio', ['data_port', ...DATA_ITEMS, 'time_out_timer', 'vox_select']);
+
+/**
+ * The FT-891, whose USB cable carries CAT only (USB driver manual p. 1): audio goes through an
+ * interface on its RTTY/DATA jack. Its IF says the clarifier is on, and CLAR SELECT what it moves.
+ */
+export const FT891 = yaesu('ft891', 'FT-891', 'the audio interface on the FT-891’s RTTY/DATA jack', ['cat_tot', 'data_bfo', ...DATA_ITEMS, 'time_out_timer', 'vox_select', 'clar_select']);
+
+export const RADIOS: Record<CatRadioId, RadioTraits> = { ic705: IC705, kx2: KX2, ft991a: FT991A, ft891: FT891 };
+
+/** The radio when it is a Yaesu, else null. */
+export function yaesuId(id: CatRadioId): YaesuId | null {
+  return id === 'ft991a' || id === 'ft891' ? id : null;
+}

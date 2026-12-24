@@ -1,8 +1,8 @@
 # Rig control
 
-RR73 controls the radio over Web Serial in desktop Chrome and Edge, inside the same app. The Icom IC-705 comes first, over its USB cable; the Elecraft KX2 follows, through a Digirig (Elecraft KX2, below). The iPhone keeps VOX: Safari has no Web Serial, so the rig control settings never show there.
+RR73 controls the radio over Web Serial in desktop Chrome and Edge, inside the same app. The Icom IC-705 comes first, over its USB cable; the Elecraft KX2 follows, through a Digirig (Elecraft KX2, below), and then the Yaesu FT-991A and FT-891 over theirs (Yaesu FT-991A and FT-891, below). The iPhone keeps VOX: Safari has no Web Serial, so the rig control settings never show there.
 
-Four branches built it. The first (0.21.7) added the protocol and the pieces under it: the CI-V crate (`crates/rr73-cat`), its WebAssembly exports (`crates/rr73-wasm/src/cat.rs`), the serial link (`web/src/lib/cat/serial.ts`) and the choice of audio output. The second added Settings › Rig control, the link to the radio (`web/src/lib/cat/radio.ts`, `web/src/lib/state/cat.svelte.ts`), PTT for every transmission, the band sheet and the dial QSOs log, and the input device remembered by name. A third added Keep Tx audio centred, the dial shift that keeps FT8 and FT4 transmit audio in the middle of the transmit passband (Passband shift, below). A fourth added the KX2: Elecraft's text commands in the same crate, and the radio's traits that the one link takes (`web/src/lib/cat/radios.ts`).
+Five branches built it. The first (0.21.7) added the protocol and the pieces under it: the CI-V crate (`crates/rr73-cat`), its WebAssembly exports (`crates/rr73-wasm/src/cat.rs`), the serial link (`web/src/lib/cat/serial.ts`) and the choice of audio output. The second added Settings › Rig control, the link to the radio (`web/src/lib/cat/radio.ts`, `web/src/lib/state/cat.svelte.ts`), PTT for every transmission, the band sheet and the dial QSOs log, and the input device remembered by name. A third added Keep Tx audio centred, the dial shift that keeps FT8 and FT4 transmit audio in the middle of the transmit passband (Passband shift, below). A fourth added the KX2: Elecraft's text commands in the same crate, and the radio's traits that the one link takes (`web/src/lib/cat/radios.ts`). A fifth added the 2 Yaesus: their text commands, more traits, and a question that has to be answered before anything else goes out.
 
 ## Decision
 
@@ -65,10 +65,11 @@ On the Windows tablet, before stage 1:
 ### Permission
 
 - The first time, a tap on Connect radio calls `navigator.serial.requestPort()`, which needs the tap. Chromium shows its port chooser and the operator picks IC-705 Serial Port A (CI-V). The chooser also lists Serial Port B, which carries decoded RTTY, DV data, weather data or GPS sentences, and nothing with its function off, the default (Basic Manual p. 8-16). A port that sends only bytes that are not CI-V frames is that port, and Rig control says to choose port A.
-- RR73 opens only the port the operator chose. Connect radio takes back the browser's permission for every other port it was allowed (`SerialPort.forget()`), so on later visits `navigator.serial.getPorts()` lists the chosen port alone, and RR73 opens it without the chooser. With none listed, Rig control says to plug the radio in and connect it. With more than one of the chosen port's USB IDs listed, as where the browser cannot forget a port, RR73 opens none and asks the operator to choose: it never opens a port to see whether the radio answers.
-- `navigator.serial` fires `connect` when an allowed port is plugged in again, and RR73 opens it then.
+- RR73 opens only the port the operator chose. Connect radio takes back the browser's permission for the others (`SerialPort.forget()`), so on later visits `navigator.serial.getPorts()` lists the chosen port alone, and RR73 opens it without the chooser. With none listed, Rig control says to plug the radio in and connect it. With more than one of the chosen port's USB IDs listed, RR73 opens the one chosen since the app opened. After a reload it can't tell them apart, so it opens none and asks the operator to choose: it never opens a port to see whether the radio answers.
+- On macOS and Linux, a cable with 2 serial ports, such as the IC-705's or a Yaesu's, keeps both allowed. Chromium stores one permission there for all ports with the same USB vendor ID, product ID and serial number, and on Windows one for each port (`HasPortPermission` in Chromium's `chrome/browser/serial/serial_chooser_context.cc`). Choosing either port on macOS or Linux allows both, and forgetting the second one took the chosen port's permission away before RR73 opened it. Connect radio therefore keeps a port with the same USB IDs that became allowed together with the chosen one (`portsToForget` in `lib/state/cat.svelte.ts`). The price is a tap on Connect radio after each reload on those systems. Not tested on a device.
+- `navigator.serial` fires `connect` when an allowed port is plugged in again. RR73 waits 0.5 s, in which the cable's other port appears as well (`PLUG_SETTLE_MS`), and then opens the port by the rule above.
 - RR73 opens no port by itself (on opening the app, on `connect`, on a new baud rate) when its last attempt on the chosen radio did not reach connected (`lastAttemptStopped` in `lib/cat/connect-log.ts`). On Windows 10, Chrome closed while connecting to the IC-705, and reopening the port on every start would close it again on every start. Connect radio and Reconnect radio still open it when tapped, and an attempt that connects lets RR73 open the port by itself again.
-- A port can close with the cable still in (the driver or the USB link dropping it), and then no `connect` event comes. Rig control then offers Reconnect radio, which opens the port the browser allows (`getPorts()`) without the chooser, by the rule RR73 uses on opening the app: exactly one of the chosen port's USB IDs allowed, or Rig control asks the operator to choose (`reconnectRadio` in `lib/state/cat.svelte.ts`). It shows while the radio the operator connected is not open: the port closed or did not open. Connect radio stays below it, with "Choose another port". The lost link lets the port go before Reconnect radio opens it again. Unverified: whether Chromium on Windows opens a port again after it closed that way, with the cable still in.
+- A port can close with the cable still in (the driver or the USB link dropping it), and then no `connect` event comes. Rig control then offers Reconnect radio, which opens the port the browser allows (`getPorts()`) without the chooser, by the rule above: the port chosen since the app opened, or the only one with its USB IDs, and otherwise Rig control asks the operator to choose (`reconnectRadio` in `lib/state/cat.svelte.ts`). It shows while the radio the operator connected is not open: the port closed or did not open. Connect radio stays below it, with "Choose another port". The lost link lets the port go before Reconnect radio opens it again. Unverified: whether Chromium on Windows opens a port again after it closed that way, with the cable still in.
 - Disconnect radio, shown while a radio is connected, closes the port and takes back its permission. Transmissions key by VOX again.
 - Rig control has its own switch, off by default (settings.cat.enabled). Off, RR73 closes the port with PTT off confirmed, opens no port by itself or on a tap, keys transmissions by VOX and shows no radio badge; the permission and Connect radio's choice stay, so turning it on opens that port again by itself. This replaced a Disconnect radio offered while the port was closed (0.24.6), as the operator asked for one switch to go back to VOX operating.
 - A KX2 connects through a Digirig or a KX2 cable (settings.cat.kx2Link, Connection under the KX2). Only the Digirig's KX cable wires RTS to the mic jack, so only through a Digirig does a port that cannot lower its lines close, and only then does RR73 wait for MIC BTN OFF before opening the port by itself.
@@ -192,15 +193,16 @@ While rig control is on (a radio connected or connecting, or the one the operato
 | --- | --- | --- |
 | Connected | Green | The radio answers, its mode read, in the data mode RR73 sets, on RR73's band, and not transmitting by itself |
 | Transmitting | Amber | The radio transmits while RR73 holds no PTT: VOX, its own PTT, another program |
-| The radio's mode, such as USB, LSB or AFSK A | Amber | Not in USB-D (IC-705) or DATA A (KX2); the KX2's mode in its own terms (DATA A REV, AFSK A, USB) |
+| The radio's mode, such as USB, LSB or AFSK A | Amber | Not in USB-D (IC-705), DATA A (KX2) or DATA-USB (Yaesu); the KX2's mode in its own terms (DATA A REV, AFSK A, USB) |
+| The receive filter: FIL2 or FIL3, or a width such as 500 Hz | Amber | The IC-705 on a filter other than FIL1, or a Yaesu's filter under 2700 Hz |
 | Off band | Amber | Its dial is on another band than RR73's, or outside every band |
 | Connecting | Amber | The port is opening, the chooser is open, or the mode is not read yet |
 | No reply | Red | 3 requests in a row went unanswered |
 | Port closed | Red | The port went away |
-| Not connected | Red | The port did not open, or a KX2's port waits for Connect radio |
+| Not connected | Red | The port did not open, a KX2's port waits for Connect radio, or no Yaesu answered on the port |
 | Transmitting | Red | PTT off went unconfirmed |
 
-When more than one amber condition holds, the badge names the most serious: transmitting, then the mode, then off band. RR73's own keying counts until a read confirms receive, so the end of a transmission keyed by CAT shows no amber. The label for screen readers says the whole ("IC-705 connected, in USB. Open Rig control"), and Rig control says what to do. The badge shows only where the browser has Web Serial, so never on the iPhone.
+When more than one amber condition holds, the badge names the most serious: transmitting, then the mode, the filter and off band. RR73's own keying counts until a read confirms receive, so the end of a transmission keyed by CAT shows no amber. The label for screen readers says the whole ("IC-705 connected, in USB. Open Rig control"), and Rig control says what to do. The badge shows only where the browser has Web Serial, so never on the iPhone.
 
 Short of room the band button's chevron and dial give way first, as for the Practice and Clock badges. Then the badge shows Rig control's plug glyph in its tint in place of the text, in a 44 pt target; then the mode tag gives way, so the glyph, the radio's state, keeps its room while the band does; with less room none of the badge shows (`fitRadio` in `TopBar.svelte` measures the row on every resize and change). With Apple's fonts at 375 x 667: the text with nothing else in the bar, the glyph and the band alone with Spots shown, the glyph beside the Practice badge, and none of it with both. Measured in Chromium with its test fonts (`rig.spec.ts`): "Connected" whole at 393 x 852 and wider, the glyph alone at 350 and 375 pt; with Spots shown and the practice band on, none of it below 700 pt, and whole in compact height and regular width. The renders with Apple's fonts in WebKit show what fits there. At 350 x 667, 375 x 667, 393 x 852, 852 x 393, 1024 x 768 and 1440 x 900, with and without Spots and the practice band: everything in the bar left to right with no overlap, the band button and the badge 44 pt targets or more whenever the badge shows, the bar's buttons 44 pt, no sideways scroll, and the right edge unchanged by the badge. The last glyph's ink ends 16 pt from the edge in both bars, the clock's in the regular one and the Settings icon's in the compact one, with or without the badge (`layout.spec.ts` checks the compact bar from 350 to 393 pt).
 - While a shifted transmission has the radio on its Tx dial, everything above keeps the receive dial (Passband shift, below).
@@ -214,9 +216,9 @@ Keying by CAT, a transmission goes only to the output chosen in Settings › Rad
 The practice band keys the radio only with its Play Tx audio on, the switch that lets practice key a connected radio ("Can key a connected radio" in Settings › Practice band; `catKeys` in `lib/state/radio.svelte.ts`). It is how the operator tests Tx. With it on and Key the radio with CAT on, practice transmissions, Tune and Test keying key the radio by CAT as real ones do: PTT before the audio and off after it, every safety path below, and the check that the output is the chosen device. With it on and Key the radio with CAT off, the audio plays through the Tx output, where a radio with VOX on transmits it. With it off, practice plays no Tx audio and keys nothing: no PTT, no dial shift, no refusal for a radio that is not connected, and Test keying says why it did not key. Turning the practice band on or off runs Halt first, so no keying carries on from one into the other. Settings › Practice band says in one line that with Play Tx audio on, practice transmissions key a connected radio.
 
 1. The transmit scheduler (FT8, FT4 and WSPR, `lib/tx/scheduler.ts`) keys the radio at its pre-roll, 500 ms before the audio: the slot edge in FT8 and FT4, slot + 0.5 s in WSPR.
-2. The audio goes to the output only after the radio's OK, and starts 100 ms or more after it. The OK has 300 ms, so the audio starts on time at slot + 0.5 s (slot + 1 s in WSPR) whenever it comes: with an OK after 10 ms, the audio starts 490 ms after it. A late start keys at once and starts the audio 100 ms after the OK.
+2. The audio goes to the output only after the radio's OK, and starts 100 ms or more after it. The OK has 400 ms, so the audio starts on time at slot + 0.5 s (slot + 1 s in WSPR) whenever it comes: with an OK after 10 ms, the audio starts 490 ms after it. A late start keys at once and starts the audio 100 ms after the OK.
    The sequencer decides most messages on the last slot's decodes, after the slot has begun: a repeated CQ, each reply in a QSO. It plans them 0.2 s after the decision at the earliest (`LEAD_S`, docs/design/sequencer.md). These key at once, and the audio starts at the planned time or 100 ms after the OK, whichever is later. With the fake radio, a repeated CQ decided 0.19 s into its slot keyed at 0.27 s and started on time at 0.5 s.
-3. Without an OK within 300 ms, or with NG, no audio plays: PTT off goes out at once and is confirmed (PTT off, below), the status line says "Radio did not answer PTT" or "Radio refused PTT", and Tx stays as when audio is refused. FT8 and FT4 try again in the next slot; the WSPR beacon stops.
+3. Without an OK within 400 ms, or with NG, no audio plays: PTT off goes out at once and is confirmed (PTT off, below), the status line says "Radio did not answer PTT" or "Radio refused PTT", and Tx stays as when audio is refused. FT8 and FT4 try again in the next slot; the WSPR beacon stops.
 4. Audio starts only while the keying still holds PTT (`Keying.held`). PTT taken back between PTT on and the audio, by Halt, a fault or another keying, leaves the transmission silent.
 5. PTT off goes 100 ms after the last sample is heard: the audio thread ends a sound before its last sample leaves the output, so RR73 adds the context's output latency (`outputLatency` in Chromium, `baseLatency` elsewhere) to the 100 ms.
 6. Each keying carries a limit: PTT goes off by itself when a transmission should long be over (the lead, the timeout, the settling time, the audio, the tail and 1 s: about 14.7 s for FT8), and the transmission's audio stops with it, so no audio reaches a radio in receive, where its VOX could key it. Tune's is about 11.5 s, and Tune's own limit stops the tone. An RTTY stream has no set length, so it has none: RTTY's own watchdog and the radio's Time-Out Timer limit it.
@@ -248,8 +250,8 @@ Settings › Rig control › Test keying stops any transmission, keys the radio 
 
 - "Keyed and released at 13:14:30 UTC."
 - "The IC-705 answered OK but stayed in receive. Check that SET › Function › PTT Lock is off." (PTT Lock "inhibits all transmissions", Basic Manual p. 8-4.)
-- "No reply to PTT from the IC-705 within 0.3 s. PTT off was sent and confirmed.", or "The IC-705 refused PTT. PTT off was sent and confirmed."
-- "No reply from the IC-705 to PTT on or off." or "Keyed. PTT off was not confirmed.", with Connection's footer saying what to do (PTT off, above).
+- "No reply to PTT from the IC-705. RR73 sent PTT off and the radio confirmed it.", or "The IC-705 refused PTT. RR73 sent PTT off and the radio confirmed it."
+- "No reply from the IC-705 to PTT on or off." or "The radio keyed, but PTT off was not confirmed.", with Connection's footer saying what to do (PTT off, above).
 
 It works with Key the radio with CAT on or off and needs a radio connected. With the practice band on, it keys only with Play Tx audio on. It is refused while USB SEND reads a line or an earlier PTT off is unconfirmed. Halt, a lost port, a fault and the page going stop it with PTT off.
 
@@ -268,7 +270,7 @@ The radio must never stay keyed by RR73. Each path below has a test.
 | The practice band on, with Key the radio with CAT on | Play Tx audio on: keyed as a real transmission, every path in this table holding. Off: no Tx audio, no PTT and no dial shift for any transmission or Tune, and Test keying refused. Turning the practice band on or off runs Halt first | `cat.test.ts`, `rig-practice.spec.ts` (PTT before and after a practice CQ's audio with the switch on; no PTT and no audio with it off) |
 | Halt, and Esc | Stops all output; PTT off at once while Key the radio with CAT is on or RR73 may hold PTT | `scheduler.test.ts`, `cat.test.ts`, `rig.spec.ts` (Halt during a CQ: PTT off within 50 ms; during Tune) |
 | End of a transmission, Tune or Test keying | PTT off the output latency and 100 ms after the audio ends, confirmed by a read | `scheduler.test.ts`, `cat.test.ts`, `rig.spec.ts` (CQ, RTTY, Tune, Test keying) |
-| No OK within 300 ms, NG, no link | No audio; PTT off at once, confirmed; the radio counts as keyed until a read says receive | `scheduler.test.ts`, `radio.test.ts`, `cat.test.ts` (Test keying) |
+| No OK within 400 ms, NG, no link | No audio; PTT off at once, confirmed; the radio counts as keyed until a read says receive | `scheduler.test.ts`, `radio.test.ts`, `cat.test.ts` (Test keying) |
 | PTT taken back before the audio starts | No audio: FT8, FT4, WSPR, RTTY and Tune check that the keying still holds PTT | `scheduler.test.ts`, `radio.test.ts` |
 | A PTT off without OK | Sent again, 100 ms apart, 4 times at most, then confirmed by a read | `radio.test.ts` |
 | PTT off unconfirmed | Status line in every mode, Tx off, Tx refused, Rig control's error; read every 1 s and PTT off again while the radio transmits | `radio.test.ts`, `cat.test.ts` |
@@ -386,7 +388,7 @@ Changing the output halts Tune and any transmission, so no transmission moves be
 - `web/src/lib/cat/radio.test.ts`: the link against a fake port answered by the simulator on a fake clock: the queue, PTT ahead of it, polling, split, RIT and ΔTX read every 5 s and never while keyed, transceive, menu settings read again, lost requests and the drain, PTT and its confirmation, the keying limit and whether a keying still holds PTT, sets refused while keyed, faults while keyed and the 100 ms after the OK, the lost port and the recovery. With a dial shift: the Tx dial before PTT on and the receive dial after PTT off is confirmed, the state on the receive dial through reports of the Tx dial, a refused and an unanswered Tx dial, Halt, a release before PTT on, PTT off for an earlier keying first, the band sheet held back, a refused restore, and the receive dial set back after a lost port.
 - `web/src/lib/cat/passband.test.ts`: every FT8 and FT4 Tx frequency lands in the window in whole steps, with the RF unchanged.
 - `web/src/lib/tx/scheduler.test.ts`: keying around FT8, FT4 and WSPR on a fake audio clock, its timing, refusals, Halt, cancel, late starts, PTT taken back before the audio, and the audio stopped at the keying's limit. With a shift: the synthesis at the Tx frequency less the shift, the keying with it, no shift inside the window or with the switch off, a shift changed before the pre-roll, and a refused Tx dial.
-- `web/src/lib/state/cat.test.ts` (jsdom): Settings › Rig control's actions against a fake Web Serial and the simulator: connecting, the port chosen and the others forgotten, opening again, USB SEND on a line, Disconnect (and Disconnect while keyed), the dial followed by transceive and by polling, the dial QSOs log, the dial set, the keying switch off and on for FT8 and WSPR, Halt, page hide, the lost port and Reconnect radio, faults, PTT off unconfirmed, and Test keying with each of its answers. Keep Tx audio centred: off by default, a CQ at 2800 Hz with its frames and timing and the RF it goes out on, no shift with the switch off, inside the window or without CAT keying, USB only, a refused Tx dial, Halt, a lost port, a refused restore and Disconnect radio.
+- `web/src/lib/state/cat.test.ts` (jsdom): Settings › Rig control's actions against a fake Web Serial and the simulator: connecting, the port chosen and the others forgotten, a cable whose 2 ports share one permission, opening again, USB SEND on a line, Disconnect (and Disconnect while keyed), the dial followed by transceive and by polling, the dial QSOs log, the dial set, the keying switch off and on for FT8 and WSPR, Halt, page hide, the lost port and Reconnect radio, faults, PTT off unconfirmed, and Test keying with each of its answers. Keep Tx audio centred: off by default, a CQ at 2800 Hz with its frames and timing and the RF it goes out on, no shift with the switch off, inside the window or without CAT keying, USB only, a refused Tx dial, Halt, a lost port, a refused restore and Disconnect radio.
 - `web/e2e/rig.spec.ts` (Playwright `chromium`): `navigator.serial` replaced by a fake IC-705 in the page (`e2e/fake-ic705.ts`): connecting, the dial shown, a band change setting the radio, the radio's dial followed, split, duplex, RIT and ΔTX shown with their advice, opening again after a reload, Test keying with a radio that answers and one that keeps transmitting, and Keep Tx audio centred off by default and usable only with CAT keying on.
 - `web/src/lib/state/cat.test.ts` also checks Operate's radio badge in each state, and `rig.spec.ts` the badge on Operate: amber in USB, green in USB-D, amber while the radio transmits by itself, red with the dial in the warning tint once the port closes, a tap opening Rig control, and the top bar's geometry at six window sizes.
 - `web/e2e/rig-practice.spec.ts` (Playwright `practice`): the fake IC-705 connected, a fake output chosen and Key the radio with CAT on. With Play Tx audio on, a practice CQ sends PTT on before its audio and off after it, on the audio clock; with it off, the CQ plays no audio and sends no PTT.
@@ -416,13 +418,13 @@ Not tested on a device: everything above ran against the simulator and a fake ra
 - Unverified: whether the IC-705 keys on asserted or de-asserted lines with USB SEND on a line. Icom's documents name the setting (Advanced Manual p. 9-2) and not the line level. Were it de-asserted, lowering the lines would key the radio. USB SEND OFF (First session, stage 1) leaves the lines out of keying either way.
 - Unverified: whether `1C 00 00` releases a transmitter held by a line. RR73 refuses to transmit while USB SEND reads a line, so it never relies on it.
 - Unverified: whether the IC-705 stops transmitting by itself when the USB port closes while keyed by `1C 00 01`. Icom's documents do not say. With the audio stopped nothing modulates the transmitter, and the Time-Out Timer ends the transmission after 5 min by default (Basic Manual p. 8-4).
-- Unverified: how long the IC-705 takes to answer `05` and `06` with OK, and `1C 00 01` with OK. The 500 ms and 300 ms limits are starting values; a radio slower than 300 ms to PTT on gets "Radio did not answer PTT" on every transmission.
+- Unverified: how long the IC-705 takes to answer `05` and `06` with OK, and `1C 00 01` with OK. The 500 ms and 400 ms limits are starting values; a radio slower than 400 ms to PTT on gets "Radio did not answer PTT" on every transmission.
 - Unverified: the gap between Chromium asserting DTR and RTS in `open()` and `setSignals` lowering them. With USB SEND on a line, the radio may transmit for that long on every connection. Not measured.
 - Unverified: whether USB Keying (CW) and USB Keying (RTTY) on a line act on the lines RR73 lowers (RR73 does not read them).
 - The tablet's processor: Icom's driver does not support Windows on ARM (driver guide p. 1). On such a tablet the CI-V port does not appear.
 - Web Serial through Icom's driver on Windows, `setSignals` on that driver, and the USB audio codec's sample rate through Chromium.
 - Every other Unverified point above: the read form, OK for every set, the transceive address, a one-byte data mode answer, the time to RF, memory mode.
-- Whether ports A and B report the same USB IDs. If they do and the browser cannot forget the other port, RR73 asks the operator to choose on every visit.
+- Whether ports A and B report the same USB IDs. If they do, RR73 asks the operator to choose after every reload on macOS and Linux (Permission, above), and wherever the browser cannot forget the other port.
 - The answer to PTT on with PTT Lock on: Test keying reports what `1C 00` reads.
 - The output and input choices were measured in headless Chromium on Linux.
 - Port B in the chooser: an operator who picks it gets no answer from the radio until they pick port A.
@@ -439,7 +441,7 @@ Settings › Rig control › Radio offers the Elecraft KX2 beside the IC-705, wh
 
 ### Decision
 
-- One link drives both radios. `CatRadio` (`lib/cat/radio.ts`) takes a codec and the radio's traits (`lib/cat/radios.ts`): the requests that set the data mode, the reads of the mode, the settings read on connecting, the answers that take longer, and how PTT on is confirmed. The safety paths above hold for the KX2, with its commands in place of CI-V's. Two have no KX2 counterpart: USB SEND, and the dial shift (Passband shift, below).
+- One link drives every radio. `CatRadio` (`lib/cat/radio.ts`) takes a codec and the radio's traits (`lib/cat/radios.ts`): the requests that set the data mode, the reads of the mode, the settings read on connecting, the answers that take longer, and how PTT on is confirmed. The safety paths above hold for the KX2, with its commands in place of CI-V's. Two have no KX2 counterpart: USB SEND, and the dial shift (Passband shift, below).
 - Elecraft's text protocol in `crates/rr73-cat/src/elecraft.rs`, a simulated KX2 behind a Digirig in `sim_kx2.rs`, and their WebAssembly exports in `crates/rr73-wasm/src/cat_kx2.rs` (`cat_kx2_encode`, `cat_kx2_answers`, `cat_kx2_accepts`, `CatKx2Parser`, `CatKx2SimForTests`).
 - Transmit keyed by `TX;` and released by `RX;`, each followed by `TQ;`, and only with Key the radio with CAT on, off by default as for the IC-705. Audio both ways through the Digirig's sound card.
 - RR73 never keys the KX2 through the Digirig's RTS line, and holds RTS low. It opens a KX2's port by itself (on starting, when the port comes back, on a new baud rate) only after its last read of MIC BTN was OFF.
@@ -550,9 +552,9 @@ With Key the radio with CAT off, the KX2 keys by VOX, as without rig control: VO
 
 With it on:
 
-1. At the pre-roll, 500 ms before the audio, `TX;TQ;`. `TQ1` is the KX2's OK. A `TQ0` may come while the radio switches over: RR73 reads `TQ;` again, 50 ms apart (`PTT_READ_MS`), until `TQ1` or 300 ms after `TX;`.
+1. At the pre-roll, 500 ms before the audio, `TX;TQ;`. `TQ1` is the KX2's OK. A `TQ0` may come while the radio switches over: RR73 reads `TQ;` again, 50 ms apart (`PTT_READ_MS`), until `TQ1` or 300 ms after `TX;`. Each read gets 50 ms or more of that for its answer, so a radio that stays in receive is reported as refusing PTT however long it takes to answer.
 2. The audio starts 100 ms or more after `TQ1`, as for the IC-705.
-3. `TQ0` for 300 ms, or `?;` and then no `TQ1` before 300 ms: PTT on failed ("Radio refused PTT"), `RX;TQ;` at once, confirmed. No answer within 300 ms: "Radio did not answer PTT", the same.
+3. `TQ0` up to the last read, or `?;` and then no `TQ1` before 300 ms: PTT on failed ("Radio refused PTT"), `RX;TQ;` at once, confirmed. No answer within 300 ms: "Radio did not answer PTT", the same.
 4. PTT off: `RX;TQ;`. `TQ0` takes it; `TQ1` or no answer, `RX;TQ;` again, 100 ms apart, 4 times at most, then a `TQ;` that must say receive. Until a read says receive the radio counts as keyed, as for the IC-705: the status line, the badge, Tx refused, and `RX;` again every 1 s while `TQ` says transmit.
 
 Measured with the fake KX2 (5 ms answers) in headless Chromium on 2026-10-16 (`e2e/rig-kx2-tx.spec.ts`, on the audio clock): a CQ started 1 ms early against slot + 0.5 s, with `TX;` 498 ms before its audio and `RX;` 133 ms after it.
@@ -569,9 +571,9 @@ As for the IC-705: 1 s on `TX;`, a `TQ;` while keyed, `RX;`, and the result once
 
 - "Keyed and released at 13:14:30 UTC."
 - "Keyed and released at 13:14:30 UTC, in CW. The KX2 was not in DATA A: choose a band to set it." when the KX2 read another mode.
-- "The KX2 did not key on TX. PTT off was sent and confirmed. It ignores TX in FSK D and PSK D: choose a band to set DATA A." (`TX`, p. 28.)
+- "The KX2 did not key on TX because it ignores TX in FSK D and PSK D. RR73 sent PTT off and the radio confirmed it. Choose a band to set DATA A." (`TX`, p. 28.)
 - "The KX2 keyed, then returned to receive. Check its screen for a warning, such as high SWR or temperature." The KX2 drops out of transmit by itself at a high PA temperature or a load it cannot drive (Owner's Manual p. 56).
-- "No reply to PTT from the KX2 within 0.3 s. PTT off was sent and confirmed.", "No reply from the KX2 to PTT on or off." and "Keyed. PTT off was not confirmed." as for the IC-705.
+- "No reply to PTT from the KX2. RR73 sent PTT off and the radio confirmed it.", "No reply from the KX2 to PTT on or off." and "The radio keyed, but PTT off was not confirmed." as for the IC-705.
 
 ### Safety paths
 
@@ -585,7 +587,7 @@ Each path of the IC-705's table holds for the KX2. Their tests against the simul
 | PTT on held back by a drain | Goes out only while its keying holds and no PTT off has gone since | `radio-kx2.test.ts`, `radio.test.ts` (IC-705) |
 | Keyed | From PTT on until PTT off is confirmed, only `TQ;`, `TX;` and `RX;` go out; the menu read waits | `radio-kx2.test.ts` |
 | PTT on | `TX;TQ;` confirmed by `TQ1`; `TQ0` read again 50 ms apart until 300 ms | `radio-kx2.test.ts` |
-| PTT on fails: `TQ0` for 300 ms (FSK D), `?;` and no `TQ1` after its drain, or no answer | No audio; `RX;TQ;` at once, confirmed; a `?;` or a lost answer starts the drain | `radio-kx2.test.ts`, `cat-kx2.test.ts` (Test keying in FSK D) |
+| PTT on fails: `TQ0` up to the last read (FSK D), `?;` and no `TQ1` after its drain, or no answer | No audio; `RX;TQ;` at once, confirmed; a `?;` or a lost answer starts the drain | `radio-kx2.test.ts`, `cat-kx2.test.ts` (Test keying in FSK D) |
 | A `?;` to `TX;TQ;` with the radio keyed | `TQ;` after the drain; `TQ1` within 0.3 s keys | `radio-kx2.test.ts` |
 | PTT off | `RX;TQ;` until `TQ0`, 100 ms apart, 4 times at most, then a `TQ;` that must say receive | `radio-kx2.test.ts`, `cat-kx2.test.ts` |
 | PTT off unconfirmed | Status line, badge, Tx refused; `TQ;` every 1 s and `RX;` again while it says transmit | `radio-kx2.test.ts`, `cat-kx2.test.ts`, `rig-kx2.spec.ts` |
@@ -689,3 +691,226 @@ Not tested on a device: everything above ran against the simulated KX2 and a fak
 - Unverified: the name Chromium's port chooser gives the Digirig's serial port, and its USB IDs.
 - Unverified: Web Serial through the Silicon Labs driver at 4800 baud.
 - `MN082;MP;MN255;` opens MIC BTN in the radio's menu for a moment, on connecting and each time Rig control opens. A link lost between `MN082` and `MN255` leaves the radio in its menu: RR73 sends `MN255` again when it can, and otherwise says to tap DISP.
+
+## Yaesu FT-991A and FT-891
+
+Settings › Rig control › Radio offers the Yaesu FT-991A and FT-891 beside the IC-705 and the KX2. Each has a USB jack that a computer sees as 2 serial ports, and the FT-991A's carries USB audio as well. Neither radio has been connected to RR73. The commands, menu items and page numbers below come from Yaesu's documents, and whatever those leave open is marked Unverified.
+
+### Decision
+
+- The one link drives these radios too. `CatRadio` takes Yaesu's codec (`yaesuCodec` in `lib/cat/protocol.ts`) and the traits of the model chosen (`FT991A` or `FT891` in `lib/cat/radios.ts`). The safety paths above hold with Yaesu's commands in place of CI-V's, except the 2 that the KX2 lacks as well: USB SEND and the dial shift.
+- One codec covers both models (`crates/rr73-cat/src/yaesu.rs`). They share the command format and differ in their menu numbers, the split command, the format of the filter width and the frequencies they cover. The simulated radio is `sim_yaesu.rs`, and the WebAssembly exports are in `crates/rr73-wasm/src/cat_yaesu.rs` (`cat_yaesu_encode`, `cat_yaesu_answers`, `cat_yaesu_accepts`, `CatYaesuParser`, `CatYaesuSimForTests`).
+- CAT uses the cable's Enhanced COM port. The Standard COM port carries the keying lines, and RR73 has no use for it.
+- `ID;` goes out first on every connection, and nothing else follows until the radio answers it (Identification, below).
+- RTS stays high while the port is open, because the radios watch it (Port settings, below).
+- Transmit is keyed by `TX1;` and released by `TX0;`, each followed by `TX;`, and only with Key the radio with CAT on. The switch is off by default, as for the other radios.
+- The band sheet sets VFO-A, DATA-USB and a 3000 Hz receive filter.
+- Connecting sends no PTT and no set, and changes no menu item. RR73 reads the items that affect FT8 and says what to change.
+- Keep Tx audio centred stays with the IC-705 (Alternatives rejected, below).
+
+### Reason
+
+- `TX;` reads transmit or receive on these radios, so each keying is confirmed as on the IC-705 and the KX2.
+- The same `TX;` keys a KX2, and the browser's chooser lists every serial port on the computer. `ID;` only reads, so asking it first keeps RR73 from keying another radio on a port chosen by mistake.
+- DATA mode starts with a 500 Hz receive filter on both models (991A OM p. 52, 891 AM p. 30). A band change that set only the dial and the mode would leave most of the FT8 range unheard.
+- A radio as delivered needs several menu items changed before FT8 works, and they carry different numbers on each model. Reading them lets Rig control name the exact item.
+
+### Sources
+
+Downloaded on 24 December 2026. Page numbers are the printed numbers, and the short names are the ones used below.
+
+| Short name | Document, code | Where | Used for |
+| --- | --- | --- | --- |
+| 991A CAT | FT-991A CAT Operation Reference Manual, 1711-D | yaesu.com | Commands, the filter width table, menu numbers |
+| 991A OM | FT-991A Operating Manual, 2111A-KS-1 | yaesu.com | Menu items and defaults, DATA mode, front panel, coverage |
+| 891 CAT | FT-891 CAT Operation Reference Book, 1909-C | yaesu.com | As 991A CAT |
+| 891 OM | FT-891 Operating Manual, 1611A-BO-2 | yaesu.com | Front panel, bands and modes |
+| 891 AM | FT-891 Advance Manual, 1806-F | yaesu.com | Menu items and defaults, DATA mode |
+| Driver manual | USB Driver Installation Manual, 2205-E | yaesu.com | The 2 ports and what each is for, which radios have USB audio |
+| CP2105 data sheet | CP2105 single-chip USB to dual UART bridge, Rev. 1.2 | Silicon Labs | The stop bits each port takes |
+
+"CAT books" means 991A CAT and 891 CAT where the page is the same in both.
+
+### Connection
+
+- Windows lists the 2 ports as "Silicon Labs Dual CP210x USB to UART Bridge : Enhanced COM Port" and "... : Standard COM Port" (driver manual p. 6). The Enhanced port carries CAT, and the Standard port "TX Controls (PTT control, CW Keying, Digital Mode Operation)" (p. 7). macOS and Linux name both after the same product, so the chooser doesn't show which is which. Unverified on each system.
+- On Windows, Yaesu's driver goes in before the cable does: connecting first "may result in the wrong driver being installed" (p. 1).
+- The FT-891's USB jack carries no audio (p. 1). Its audio goes through an interface on the RTTY/DATA jack. The FT-991A's goes through its own USB audio device, USB AUDIO CODEC (991A OM p. 123).
+- On the wrong port nothing answers. RR73 asks 3 times and closes the port about 2 s after opening it, then says to check the radio and the baud rate and to try the cable's other port. RTS is high for those 2 s, which keys a radio whose DATA PTT SELECT (menu 071, 08-10) is at RTS. It is at DAKY as delivered (991A OM p. 134, 891 AM p. 86).
+
+### Port settings
+
+- CAT RATE (menu 031, 05-06) is 4800, 9600, 19200 or 38400 baud, and 4800 as delivered (991A OM p. 125, 891 AM p. 70). Rig control's Baud rate offers the same rates and starts at 4800. Each model keeps its own (`ft991aBaud`, `ft891Baud`). A new rate closes the port, PTT off confirmed first, and opens it again.
+- 8 data bits, no parity, 2 stop bits, no flow control (`yaesuPort` in `lib/cat/serial.ts`). Yaesu's documents give no character format. A receiver that expects 1 stop bit takes the second as idle time, so 2 suit a radio that expects either. Unverified.
+- The CP2105's Enhanced port takes 1, 1.5 or 2 stop bits and its Standard port only 1 (data sheet table 10). The Standard port may therefore refuse to open, and the message for a Yaesu's port that doesn't open names the cable's other port too.
+- CAT RTS (menu 033, 05-08) is ENABLE as delivered and "monitors the computer status using the RTS signal" (991A OM p. 131, 891 AM p. 79). RR73 takes this to mean that the radio answers only while RTS is high. `SerialLink` sets RTS high and DTR low as soon as `open()` resolves (`LINES_RTS_HIGH`). Where the driver refuses, the port stays open: Chromium raised RTS while opening it (the IC-705's Port settings, above), and the radio has to answer `ID;` next in any case.
+
+### Identification
+
+1. After the port opens and the 100 ms wait, `CatRadio.identify` sends `ID;` and waits 500 ms, up to 3 times. Until an answer comes, `send` refuses every other request, PTT off included.
+2. A 4-digit answer names a Yaesu: 0670 is the FT-991A and 0650 the FT-891 (CAT books p. 10). RR73 then reads the radio as it reads the others.
+3. Another 4-digit number connects as well, and gets the chosen model's commands for the dial, the mode, the filter and PTT. Its menu may be numbered differently, so RR73 reads no menu item. Rig control gives the number and says what to check at the radio. When it is the other of the 2 models, Rig control says to choose it under Radio.
+4. Any other answer comes from another maker's radio, and a stream of noise usually from a radio at another baud rate. Each closes the port with its own message, as silence does.
+5. After an attempt that didn't connect, RR73 doesn't open the port by itself again (Permission, above).
+
+### Commands
+
+| Purpose | Sent | Answer | Page |
+| --- | --- | --- | --- |
+| Read the model | `ID;` | `ID0670;` or `ID0650;` | CAT books p. 10 |
+| Read VFO-A | `FA;` | `FA` and 9 digits, Hz | CAT books p. 9 |
+| Set VFO-A | `FA014074000;` then `FA;` | as the read | CAT books p. 9 |
+| Read the mode | `MD0;` | `MD0` and a code: 1 LSB, 2 USB, 3 CW-U, 4 FM, 5 AM, 6 RTTY-LSB, 7 CW-L, 8 DATA-LSB, 9 RTTY-USB, A DATA-FM, B FM-N, C DATA-USB, D AM-N, E C4FM. The FT-891 has no A and no E | CAT books p. 11 |
+| Set the mode | `MD0C;` then `MD0;` | as the read | CAT books p. 11 |
+| Read transmit or receive | `TX;` | `TX0;` receive, `TX1;` keyed by CAT, `TX2;` keyed at the radio | 991A CAT p. 17, 891 CAT p. 18 |
+| Transmit, receive | `TX1;` or `TX0;`, then `TX;` | as the read | 991A CAT p. 17, 891 CAT p. 18 |
+| Read general information | `IF;` | `IF` and 25 characters, with VFO-A, the clarifier, the mode, and VFO or memory | CAT books p. 10 |
+| Read split | `FT;` (FT-991A), `ST;` (FT-891) | `FT0;` or `FT1;`, `ST0;` to `ST2;` | 991A CAT p. 9, 891 CAT p. 17 |
+| Read NARROW | `NA0;` | `NA00;` or `NA01;` | CAT books p. 13 |
+| Turn NARROW off | `NA00;` then `NA0;` | as the read | CAT books p. 13 |
+| Read the filter width | `SH0;` | `SH0` and a 2-digit code, after a digit for WIDTH on or off on the FT-891 | 991A CAT p. 16, 891 CAT pp. 16, 17 |
+| Set the filter width | `SH017;` or `SH0117;`, then `SH0;` | as the read | 991A CAT p. 16, 891 CAT pp. 16, 17 |
+| Read VOX | `VX;` | `VX0;` or `VX1;` | CAT books p. 18 |
+| Read a menu item | `EX072;`, `EX0812;` | the same with the item's value | CAT books pp. 7 to 9 |
+
+- A command is 2 letters, parameters of a fixed length and a semicolon (CAT books p. 2). The books give no answer to a set, so RR73 follows each set with the read of the same command, and the read-back decides (`accepted_by` in `yaesu.rs`). VFO-A counts as taken when it reads back less than 10 Hz away: the dials move in steps of 5 or 10 Hz (991A OM p. 23, 891 OM p. 17), and the books don't say what the radio does with the digits below.
+- The books list no error answer. RR73 takes `?;` as the refusal of the oldest request in flight. Unverified.
+- `TX2` counts as transmitting, so only `TX0` confirms receive.
+- The CAT book gives DATA PORT SELECT (menu 072) the values 1 and 2, where AM PORT SELECT and SSB PORT SELECT have 0 and 1 (991A CAT p. 8). RR73 takes 0 as DATA, and both 1 and 2 as USB. Unverified.
+- RR73 never sends `AI`. Auto information that another program left on makes the radio send `FA`, `MD0` and `TX` by itself, and they update the dial as answers do. It returns to off when the radio is turned off (CAT books p. 4).
+
+### The link
+
+- A set and its read go out as 2 writes. The read waits until the set's last character has left at 4800 baud and 20 ms more (`checkAfterMs`, `YAESU_CHECK_GAP_MS`), so that the radio has carried out the set. PTT jumps the queue as on the other radios, and a read still waiting is written just before it, which keeps the answers in the order of the requests.
+- A dial, mode or filter set that is refused or goes unanswered goes out once more, 100 ms later (`YAESU_RETRY_MS`), since the radio may have been changing band. The read-back of a frequency set has 1 s (`YAESU_BAND_CHANGE_MS`) and every other answer 500 ms. Yaesu gives no times for any of this. Unverified.
+- After `?;` the link drains for 250 ms, or for the FT-891's CAT TOT where that is longer (`deafMs`). CAT TOT (menu 05-07) is the "Time-Out Timer countdown time for a CAT command input", 10, 100, 1000 or 3000 ms (891 AM p. 78), and RR73 allows for a radio that takes no command for that long after one it refused. Unverified.
+- RR73 reads `FA;` every 1 s, and `TX;`, `MD0;`, `IF;`, split, NARROW, the filter width and VOX every 5 s. At 4800 baud that is 34 ms and 0.18 s on the wire. While RR73 may hold PTT only `TX;` goes out, as the books don't say what a transmitting radio answers to the rest.
+
+### The dial
+
+- The band sheet sends VFO-A, DATA-USB, VFO-A again, NARROW off and the filter width. With the reads this takes about 0.35 s at 4800 baud, plus the radio's own time. RR73 reads `TX;` first and sets nothing while the radio transmits.
+- The frequency goes first because the radio keeps a mode for each band (991A OM p. 39, 891 OM p. 29), so the mode has to be set on the new one. It goes again after the mode because the dial moves by the CW pitch when the radio leaves CW: CW FREQ DISPLAY (menu 059, 07-11) adds the pitch as delivered (991A OM p. 133, 891 AM p. 84).
+- Width code 17 is 3000 Hz, the widest in DATA. NARROW goes off before it, as the table for NARROW ends at 500 Hz (991A CAT p. 16, 891 CAT p. 17). If the radio refuses either, the dial and the mode stand, and Rig control and the radio badge show the width it reads back.
+- A band change ends an earlier one that is still going (`tuneGen`). A frequency outside the range `FA` carries is never sent: 30 kHz to 470 MHz on the FT-991A, 30 kHz to 56 MHz on the FT-891 (CAT books p. 9).
+- DATA-USB is the FT-991A's name for the mode. On the FT-891 the mode is DATA, and DATA BFO (menu 08-12) sets its sideband. That item is LSB as delivered (891 AM p. 86), and Rig control shows it as an error until it is USB. Unverified: whether mode code C changes the sideband by itself.
+- On a memory channel `IF` says so (CAT books p. 10). RR73 then keeps the dial that `FA` reads, leaves the frequency in `IF` alone, and says to press V/M. Unverified: which frequency each of the 2 gives on a memory channel, and whether an `FA` set leaves it.
+
+DATA MODE (menu 062, 08-01) "selects the operating scheme" and is PSK as delivered. Its other value, OTHERS, brings in OTHER SHIFT, "the carrier point in DATA mode", and OTHER DISP, "the displayed frequency offset", each from −3000 to 3000 Hz and 0 as delivered (991A OM p. 134, 891 AM p. 85). RR73 takes them this way: the receive filter is centred on OTHER SHIFT, and the dial is wrong by OTHER SHIFT less OTHER DISP. With both at 1500 Hz a 3000 Hz filter covers 0 to 3000 Hz of audio and the dial reads right, so that is what Rig control asks for. Two offsets that differ are an error, because every QSO would log the wrong frequency. An equal pair more than 200 Hz from 1500 is a warning, and so is PSK. All of this is Unverified, and stage 4 of the first session checks it.
+
+### Transmit
+
+With Key the radio with CAT on:
+
+1. At the pre-roll, 500 ms before the audio, `TX1;`, and `TX;` 30 ms later. `TX1` or `TX2` is the radio's OK, and the audio starts 100 ms or more after it.
+2. A `TX0` may come while the radio switches over. RR73 reads again every 50 ms until 400 ms after `TX1;` (`PTT_TIMEOUT_MS`), and each read has 50 ms or more of that for its answer.
+3. A radio still in receive then has refused PTT ("Radio refused PTT"), and one that never answered gets "Radio did not answer PTT". Either way no audio plays, and `TX0;` goes out at once and is confirmed.
+4. PTT off is `TX0;` and `TX;`, repeated and confirmed as for the KX2.
+
+`TX1;` keys the radio in the mode it is in. A transmission outside DATA-USB says so in the status line ("Radio in USB · set DATA-USB"), and Rig control and Test keying name the mode as well. Frequencies outside the amateur bands "may only be received" (891 OM p. 27).
+
+TX TOT (menu 036, 05-14) is the only limit on the radio's side. It is OFF as delivered, and 10 min on European radios (991A OM p. 125, 891 AM p. 70). Rig control asks for 5 min while it is OFF.
+
+With Key the radio with CAT off, VOX keys the radio only when it is on and VOX SELECT (menu 142, 16-16) is DATA. As delivered it listens to the microphone (991A OM p. 127, 891 AM p. 99), and Rig control says what to change.
+
+### Test keying
+
+As for the KX2, with these answers of its own:
+
+- "The FT-991A stayed in receive. It transmits only on the amateur bands, so check its dial. RR73 sent PTT off and the radio confirmed it."
+- "The FT-991A keyed, then returned to receive. Check its screen for a warning, such as HI-SWR." (991A OM p. 24.)
+- "Keyed and released at 13:14:30 UTC, in USB. The FT-991A was not in DATA-USB: choose a band to set it."
+
+### Safety paths
+
+Each path of the IC-705's table holds. The rows below are the ones that differ, or that have tests of their own against the simulated radio and the fake radio in the page (`e2e/fake-yaesu.ts`).
+
+| Path | What RR73 does | Tests |
+| --- | --- | --- |
+| The port opens | RTS high and DTR low before any write, a 100 ms wait with its input dropped, then `ID;` alone | `cat-yaesu.test.ts`, `rig-yaesu.spec.ts` |
+| Nothing answers `ID;`, or another maker's radio does | The port closes with nothing but `ID;` sent, and doesn't open by itself again | `radio-yaesu.test.ts`, `cat-yaesu.test.ts`, `rig-yaesu.spec.ts` (the Standard port) |
+| The driver refuses the lines | The port stays open, and the radio still has to answer `ID;` | `cat-yaesu.test.ts` |
+| A radio transmitting at connecting | After `ID;`, `TX0;` and its confirmation when RR73 may have left it keyed or CAT keying is on. Otherwise it is shown as Transmitting and left alone | `cat-yaesu.test.ts`, `radio-yaesu.test.ts` |
+| PTT on | `TX1;` at once beside a request in flight, confirmed by `TX;`, read again 50 ms apart until 400 ms | `radio-yaesu.test.ts`, `cat-yaesu.test.ts` |
+| PTT on fails | No audio; `TX0;` at once, confirmed | `radio-yaesu.test.ts`, `cat-yaesu.test.ts` |
+| PTT off | `TX0;` until `TX;` reads 0, 100 ms apart, 4 times at most, then every 1 s while the radio still says transmit | `radio-yaesu.test.ts` |
+| Keyed | Only `TX;` goes out, and a `TX0` is a fault: PTT off, Tx off | `radio-yaesu.test.ts` |
+| Dial, mode and filter sets while the radio transmits | Refused; the simulated radio keeps any that arrive, and the tests expect none | `radio-yaesu.test.ts`, `cat-yaesu.test.ts` |
+| The keying's limit | `TX0;` at the limit, whatever else happens | `radio-yaesu.test.ts` |
+| The port is lost while keyed | Tx off; the next connection asks `ID;`, then sends `TX0;` if the radio still transmits | `radio-yaesu.test.ts`, `cat-yaesu.test.ts` |
+| Key the radio with CAT | Off by default: no `TX1;` with it off | `cat-yaesu.test.ts` |
+
+### Radio settings
+
+On connecting, and every 5 s for those not in the menu, RR73 reads what follows. `lib/cat/yaesu.ts` holds the rows and the advice.
+
+| Row | Read | Suits RR73 | Otherwise |
+| --- | --- | --- | --- |
+| Model | `ID` | The model chosen | An error for the other of these 2 models: choose it under Radio. A warning for any other ID: check the settings at the radio |
+| DATA PORT SELECT (FT-991A) | `EX072` | USB | A warning: DATA takes transmit audio from the RTTY/DATA jack, which suits an interface there |
+| DATA BFO (FT-891) | `EX0812` | USB | An error: LSB is the wrong sideband for FT8 |
+| DATA IN SELECT | `EX070`, `EX0809` | REAR | An error: MIC transmits the microphone's audio |
+| DATA MODE | `EX062`, `EX0801` | OTHERS | A warning (The dial, above) |
+| OTHER DISP, OTHER SHIFT | `EX064` and `EX065`, `EX0803` and `EX0804` | 1500 Hz, both | An error where they differ, else a warning. Shown with DATA MODE at OTHERS |
+| TX TOT | `EX036`, `EX0514` | Any limit | A warning: OFF puts no limit on a transmission |
+| Filter | `MD0`, `NA0`, `SH0` | 2700 Hz or more | A warning, and the radio badge shows the width |
+| Split | `FT`, `ST` | Off | An error: the radio transmits on VFO-B |
+| Clarifier | `IF`, with CLAR SELECT (`EX0518`) on the FT-891 | Off | An error with an offset: it moves the receiver, the transmitter or both away from the dial |
+| VOX | `VX`, with VOX SELECT (`EX142`, `EX1616`) | On from DATA, or anything with CAT keying | An error with CAT keying off: nothing keys the radio |
+
+- A menu item the radio refuses reads Not read, and RR73 doesn't ask for it again.
+- The FT-991A's `IF` has a flag for the RX clarifier and one for the TX clarifier (991A CAT p. 10). The FT-891's has one flag, and CLAR SELECT says what the clarifier moves (891 CAT p. 10, 891 AM p. 80).
+- The tables in both manuals' DATA set-up give DATA IN SELECT as MIC (991A OM p. 123, 891 AM p. 67), while the item's description has MIC as the front jack and REAR as the rear ones (991A OM p. 134, 891 AM p. 86). RR73 follows the description.
+
+### First session
+
+For the first operator who connects either radio. Key the radio with CAT stays off until stage 7, and Copy connection log in Rig control records what went each way if a stage fails.
+
+1. On Windows, install Yaesu's USB driver, then connect the cable. On the radio, set TX TOT to 5 min and check that DATA PTT SELECT is at DAKY, so that no line keys the radio.
+2. In Settings › Rig control choose the radio, tap Connect radio and choose the Enhanced COM port. Check that the Dial row and Operate's top bar show the radio's frequency and mode, that Model shows the radio, and that no menu row says Not read. Set the menu items Rig control asks for.
+3. Change band from the band sheet. The radio should show the dial of the band sheet and DATA-USB (DATA on the FT-891), and the Filter row 3000 Hz. Put the radio in CW and change band again: the dial must match this time too. Turn the radio's dial into another band and check that RR73 follows within about 1 s.
+4. Check the dial against a known signal. With Input set to the radio's audio, compare the audio frequency of one FT8 station with what a web SDR gives for it on the same dial. They agree within about 20 Hz when OTHER DISP and OTHER SHIFT work the way RR73 takes them.
+5. In Settings › Radio and audio, set Output to the radio's audio device. At low power into a dummy load, tap Tune and set Output level by the ALC meter (Audio, below).
+6. Tap Test keying. The radio transmits for 1 s with no audio, and the screen says "Keyed and released at 13:14:30 UTC."
+7. Turn on Key the radio with CAT and call CQ. Halt (or Esc) sends `TX0;` at once.
+
+### Audio
+
+- FT-991A: Input and Output are its USB audio device, with DATA PORT SELECT at USB and DATA IN SELECT at REAR. DATA OUT LEVEL (menu 073, 50 as delivered) sets the receive level (991A OM p. 135).
+- FT-891: Input and Output are the interface on its RTTY/DATA jack. DATA OUT LEVEL (menu 08-11) sets the receive level (891 AM p. 86), and DATA DATA GAIN (menu 16-14) the transmit level (p. 98).
+- ALC: the FT-991A's manual asks that "the ALC meter stays within the ALC zone of the meter (up to half scale deflection)", for SSB (991A OM p. 61). The FT-891's manuals show an ALC meter and give no level, so RR73 asks for one that barely moves (`lib/radio/alc.ts`).
+- DATA LCUT FREQ (menu 066, 08-05) cuts receive audio below 300 Hz as delivered, and DATA HCUT FREQ (menu 068, 08-07) above 3000 Hz (991A OM p. 126, 891 AM p. 71). RR73 decodes from 200 Hz, so signals at the bottom of the range arrive weaker until DATA LCUT FREQ is OFF. The guide says so. RR73 doesn't read either item.
+
+### Testing
+
+- `crates/rr73-cat/tests/yaesu_reference.rs`: commands and answers from the CAT books, with their pages, for both models.
+- `crates/rr73-cat/tests/sim_yaesu.rs`: each request against the simulated radio: reads, sets and their read-back, RTS and CAT RTS, the menu's defaults, the clarifier and a memory channel, the width in each model's format, sets while transmitting, a band that brings its own mode, the pitch on leaving CW, and auto information.
+- `crates/rr73-cat/tests/yaesu_fuzz.rs`: random bytes in any chunks against the parser and the simulator, answer-shaped input, frequencies through the format, and random requests answered once in any state.
+- `crates/rr73-wasm/src/cat_yaesu.rs` and `web/src/lib/cat/wasm.test.ts`: the JSON through the WebAssembly exports.
+- `web/src/lib/cat/radio-yaesu.test.ts`: `CatRadio` with both models' traits against the simulator on a fake clock: identification, polling, the dial's sets with their gap, retry and order, the wait after `?;`, and keying.
+- `web/src/lib/cat/yaesu.test.ts`: every width of the filter table, and each row and line of advice.
+- `web/src/lib/state/cat-yaesu.test.ts` (jsdom): Rig control's actions with a Yaesu: the lines, a silent port, noise, another maker's radio, the baud rates, the band sheet, the badge, keying, a lost port and Test keying's answers.
+- `web/e2e/rig-yaesu.spec.ts` (Playwright `chromium`) with `e2e/fake-yaesu.ts`: connecting, the settings and their advice, a band change, the dial followed, a reload, the Standard port, another baud rate and Test keying.
+
+The simulator's choices where Yaesu's documents are silent are listed in `crates/rr73-cat/src/sim_yaesu.rs`.
+
+### Alternatives rejected
+
+- Asking for transmit or receive first, as on the other radios: here that is `TX;`, and on a port chosen by mistake it could key another maker's radio.
+- Setting the menu items for the operator: `EX` can write them, but RR73 changes no radio setting on any radio, and the changes would outlast it.
+- One write for a set and its read, as for the KX2. Elecraft says that commands wait while a band change is going on (Programmer's Reference p. 11). Yaesu's books say nothing about a command that arrives while another is being carried out.
+- PSK for DATA MODE, which both manuals use with PSK TONE adjusted "for desired center frequency" (991A OM p. 123, 891 AM p. 67). PSK TONE at 1500 Hz may centre the filter as well. The manuals don't say whether the dial then reads right, where OTHER DISP exists to correct it.
+- Keying by RTS on the Standard port: a second port to open, a menu change, and no confirmation.
+- Keep Tx audio centred for these radios: the manuals give the transmit passband for SSB (SSB TX BPF, 300 to 2700 Hz as delivered, 991A OM p. 138, 891 AM p. 91) and none for DATA. Each shift would also add a dial set of about 80 ms at 4800 baud to the 500 ms before the audio.
+
+### Open risks
+
+Not tested on a device: everything above ran against the simulated radio and a fake one.
+
+- Unverified: that the radio withholds its answers while RTS is low with CAT RTS at ENABLE, and that RTS held high on the Enhanced port never keys it, whatever DATA PTT SELECT and PC KEYING say.
+- Unverified: the character format. If no connection works at the right rate and port, 1 stop bit is the first thing to try.
+- Unverified: the 20 ms before a read, the retry after 100 ms and the 1 s for a band change. On a radio that needs longer, Rig control and the band sheet would call the dial refused although the radio takes it a moment later.
+- Unverified: how DATA MODE, OTHER DISP and OTHER SHIFT move the filter and the dial. If RR73 has them wrong, QSOs log a frequency up to 1500 Hz off, which stage 4 of the first session would show.
+- Unverified: whether `TX;` says transmit within 400 ms of `TX1;`, and whether the FT-891 stays keyed on `TX1;` through a transmission. A radio that drops out ends it with "Radio stopped transmitting · Tx off".
+- Unverified: whether a lost port or a closed app leaves the radio keyed by `TX1;`. TX TOT is then the only limit, and it is OFF as delivered.
+- Unverified: whether CAT TOT at its default of 10 ms cuts off a command when the computer pauses between characters. Requests that go unanswered now and then are the sign, and CAT TOT at 100 ms the first thing to try.
+- Unverified: the 2 ports' names in Chromium's chooser on each system, and one permission for both on macOS and Linux (Permission, above), which was read in Chromium's source.

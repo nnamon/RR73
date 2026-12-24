@@ -21,7 +21,8 @@
 //! RTTY, a continuous mode, has its own streaming exports in [`rtty`].
 //!
 //! Rig control has its own exports in [`cat`]: CI-V requests to bytes, and bytes from the radio
-//! to events. [`cat_kx2`] does the same with Elecraft's text commands for the KX2.
+//! to events. [`cat_kx2`] does the same with Elecraft's text commands for the KX2, and
+//! [`cat_yaesu`] with Yaesu's for the FT-991A and the FT-891.
 
 use std::cell::RefCell;
 
@@ -34,6 +35,7 @@ use wasm_bindgen::prelude::*;
 
 pub mod cat;
 pub mod cat_kx2;
+pub mod cat_yaesu;
 pub mod rtty;
 
 thread_local! {

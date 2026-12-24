@@ -13,8 +13,9 @@
  * MIC jack, which MIC BTN reads as PTT by default: that keys the KX2. So a link lowers both lines
  * first thing after open() resolves, before any write, and closes the port if it cannot
  * (docs/design/cat.md, Port settings). Web Serial cannot close the few milliseconds between the
- * two. A link made with `keepOpenWithoutLines` stays open instead and reports `linesLow` false: the
- * IC-705's, whose USB SEND OFF leaves the lines out of keying, and which RR73 reads next.
+ * two. A link made with `keepOpenWithoutLines` stays open instead and reports `linesSet` false: the
+ * IC-705's, whose USB SEND OFF leaves the lines out of keying, and which RR73 reads next. A link
+ * made with `lines` sets those instead: a Yaesu sends its answers only while RTS is high.
  *
  * TypeScript's DOM types have no Web Serial, so the parts used are declared here.
  */
@@ -106,6 +107,24 @@ export function kx2Port(baud: Kx2Baud): SerialOptionsLike {
   return { baudRate: baud, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' };
 }
 
+/**
+ * The rates of CAT RATE, menu 031 on the FT-991A and 05-06 on the FT-891 (FT-991A Operating Manual
+ * p. 125, FT-891 Advance Manual p. 70).
+ */
+export const YAESU_BAUDS = [4800, 9600, 19200, 38400] as const;
+export type YaesuBaud = (typeof YAESU_BAUDS)[number];
+/** CAT RATE as delivered, on both radios. */
+export const YAESU_DEFAULT_BAUD: YaesuBaud = 4800;
+
+/**
+ * The FT-991A's or the FT-891's Enhanced COM port. Yaesu's documents give the rate and no character
+ * format. 2 stop bits suit a radio that expects 1 or 2, as the second is only a pause to a receiver
+ * that expects 1. Unverified on a device.
+ */
+export function yaesuPort(baud: YaesuBaud): SerialOptionsLike {
+  return { baudRate: baud, dataBits: 8, stopBits: 2, parity: 'none', flowControl: 'none' };
+}
+
 const errorName = (e: unknown): string => (e && typeof e === 'object' && 'name' in e ? String((e as { name: unknown }).name) : '');
 
 /** The outcome of the browser's port chooser. */
@@ -139,13 +158,19 @@ export type LinkEnd = 'closed' | 'lost';
 
 /**
  * Why a port did not open: `busy` when the system refused it (Windows does when another program
- * has the port open), `signals` when DTR and RTS could not be lowered (the port is closed again),
+ * has the port open), `signals` when DTR and RTS could not be set (the port is closed again),
  * `failed` otherwise.
  */
 export type OpenError = 'busy' | 'signals' | 'failed';
 
 /** DTR and RTS low: no USB SEND setting keys the IC-705 through them, and the Digirig's PTT is off. */
 export const LINES_LOW: Readonly<SerialSignalsLike> = { dataTerminalReady: false, requestToSend: false };
+
+/**
+ * DTR low and RTS high: with CAT RTS at ENABLE, as delivered, a Yaesu "monitors the computer status
+ * using the RTS signal" (FT-991A Operating Manual p. 131, FT-891 Advance Manual p. 79).
+ */
+export const LINES_RTS_HIGH: Readonly<SerialSignalsLike> = { dataTerminalReady: false, requestToSend: true };
 
 /** A write to a link that is not open. */
 export class LinkClosedError extends Error {
@@ -162,8 +187,9 @@ export class SerialLink {
   readonly port: SerialPortLike;
   private readonly options: SerialOptionsLike;
   private readonly keepOpenWithoutLines: boolean;
+  private readonly lines: Readonly<SerialSignalsLike>;
   private readonly steps: { signals?(): void };
-  private linesLowValue = false;
+  private linesSetValue = false;
   private stateValue: LinkState = 'closed';
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
@@ -174,13 +200,15 @@ export class SerialLink {
   private readonly onDisconnect = () => this.lose();
 
   /**
-   * `steps.signals` runs just before DTR and RTS are lowered, for the connection log. With
-   * `keepOpenWithoutLines`, a port whose lines cannot be lowered stays open.
+   * `steps.signals` runs just before DTR and RTS are set, for the connection log. `lines` is what
+   * they are set to, low without it. With `keepOpenWithoutLines`, a port whose lines cannot be set
+   * stays open.
    */
-  constructor(port: SerialPortLike, options: SerialOptionsLike = CIV_PORT, opts: { keepOpenWithoutLines?: boolean; steps?: { signals?(): void } } = {}) {
+  constructor(port: SerialPortLike, options: SerialOptionsLike = CIV_PORT, opts: { keepOpenWithoutLines?: boolean; lines?: Readonly<SerialSignalsLike>; steps?: { signals?(): void } } = {}) {
     this.port = port;
     this.options = options;
     this.keepOpenWithoutLines = opts.keepOpenWithoutLines ?? false;
+    this.lines = opts.lines ?? LINES_LOW;
     this.steps = opts.steps ?? {};
   }
 
@@ -188,9 +216,9 @@ export class SerialLink {
     return this.stateValue;
   }
 
-  /** DTR and RTS were lowered at the last open. False before it, and when the driver refused them. */
-  get linesLow(): boolean {
-    return this.linesLowValue;
+  /** DTR and RTS were set at the last open. False before it, and when the driver refused them. */
+  get linesSet(): boolean {
+    return this.linesSetValue;
   }
 
   /** Listens to the bytes the port delivers, chunk by chunk as they arrive. */
@@ -211,7 +239,7 @@ export class SerialLink {
     if (this.stateValue === 'open') return null;
     if (this.stateValue !== 'closed') return 'failed';
     this.stateValue = 'opening';
-    this.linesLowValue = false;
+    this.linesSetValue = false;
     try {
       await this.port.open(this.options);
     } catch (e) {
@@ -221,8 +249,8 @@ export class SerialLink {
     // Before anything else: Chromium raised DTR and RTS while opening.
     this.steps.signals?.();
     try {
-      await this.port.setSignals(LINES_LOW);
-      this.linesLowValue = true;
+      await this.port.setSignals(this.lines);
+      this.linesSetValue = true;
     } catch {
       if (this.keepOpenWithoutLines) return this.ready();
       try {

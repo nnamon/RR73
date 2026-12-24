@@ -21,7 +21,7 @@ Phase 1 covers the shell, the serial ports, the clock and unsigned installers bu
 
 ## Serial ports
 
-`Ports::open` (`crates/rr73-desktop/src/serial.rs`) opens the port and lowers DTR and RTS before it returns and before any write, for the same reason as the web app (`docs/design/cat.md`, Port settings): an IC-705 with USB SEND on a line of the port, and a Digirig whose PTT follows RTS, key while either is raised. The `serialport` crate opens with DTR off on Windows (its DCB sets DTR and, with no flow control, RTS disabled) and sets DTR off right after the open on Linux and macOS; `Ports::open` then lowers both lines again. The web side still calls `setSignals` with both lines low, as on Web Serial, and closes a port whose lines it cannot lower unless the link keeps it open.
+`Ports::open` (`crates/rr73-desktop/src/serial.rs`) opens the port and lowers DTR and RTS before it returns and before any write, for the same reason as the web app (`docs/design/cat.md`, Port settings): an IC-705 with USB SEND on a line of the port, and a Digirig whose PTT follows RTS, key while either is raised. The `serialport` crate opens with DTR off on Windows (its DCB sets DTR and, with no flow control, RTS disabled) and sets DTR off right after the open on Linux and macOS; `Ports::open` then lowers both lines again. The web side still calls `setSignals`, as on Web Serial, with both lines low or, for a Yaesu, with RTS high. It closes a port whose lines it cannot set unless the link keeps it open.
 
 Each open port has a reader thread that reads with a 50 ms timeout and sends each chunk to the web app over a Tauri channel. A read that fails or returns end of file ends the port with one `lost` event: the web side errors the readable stream and fires `disconnect`, and `SerialLink` ends the link with `lost` as on Web Serial. Writes go out in order. Close lets written bytes go out, stops the reader and closes the port.
 
@@ -94,7 +94,7 @@ WebKitWebDriver exists only for WebKitGTK, so the Windows (WebView2) and macOS (
 - Unsigned installers. Windows SmartScreen warns about an unrecognised app, and macOS Gatekeeper refuses to open an app from an unidentified developer until the operator allows it (README, Desktop app). A signing certificate would remove both.
 - Microphone capture in each WebView is Unverified: WebView2 on Windows, WKWebView on macOS and WebKitGTK on Linux. Not tested on a device.
 - AudioWorklet timing, output timestamps and the audio clock mapping in each WebView are Unverified. The browser-specific checks in `lib/clock/mapping.ts` were measured in Chromium and Safari only.
-- Rig control over native ports is Unverified with a radio: the IC-705 and the KX2 have not been connected to the desktop app. Whether the operating system raises DTR or RTS for a moment while it opens the port, before `serialport` lowers them, is Unverified on each system.
+- Rig control over native ports is Unverified with a radio: none has been connected to the desktop app. Whether the operating system raises DTR or RTS for a moment while it opens the port, before `serialport` lowers them, is Unverified on each system.
 - Port loss when a cable is pulled is Unverified on each system: the reader expects a failed read or end of file. On Linux a test opens a pseudo-terminal as the radio through the same code (`desktop/src/system.rs`): bytes go both ways, and closing the other end gives `lost`.
 - Fetches from the app's origin (`tauri://localhost` on macOS and Linux, `http://tauri.localhost` on Windows) meet the same CORS rules as the PWA's origin, with a different origin. Services that allow only the PWA's origin refuse them. Unverified for Wavelog, PSK Reporter and the relay.
 - The Linux build links the system's GTK and WebKitGTK (LGPL) and, through `serialport`, libudev (LGPL), all dynamically. The AppImage bundles GTK and WebKitGTK. No LGPL code is read or copied into the repository.
@@ -106,4 +106,4 @@ WebKitWebDriver exists only for WebKitGTK, so the Windows (WebView2) and macOS (
 ## Later
 
 - Signing and notarisation once certificates exist. The Tauri updater could then install a new version in place; it needs its own update signing key, held as a CI secret, and a manifest published with each release.
-- Smoke tests on Windows through Microsoft Edge Driver, and a device check on each system with an IC-705 and a KX2.
+- Smoke tests on Windows through Microsoft Edge Driver, and a device check on each system with every radio Rig control offers.

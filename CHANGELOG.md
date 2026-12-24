@@ -2,6 +2,14 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
+## Unreleased
+
+- Settings › Rig control connects a Yaesu FT-991A or FT-891 over its USB cable (not tested with either radio).
+- RR73 reads and sets the Yaesu's dial, DATA-USB and receive filter, and keys it once Key the radio with CAT is on.
+- Radio settings names the Yaesu menu items to change for FT8, each with its number.
+- Connect radio opens a cable with 2 serial ports, such as the IC-705's, in Chrome and Edge on macOS and Linux (choosing one port took away the browser's permission for both).
+- Test keying says when a KX2 stays in receive (it could say that the radio had not replied).
+
 ## 0.28.7 · 2026-12-24
 
 - On iPhone and iPad, receive audio moves to a microphone that appears after audio starts, such as a Bluetooth headset's, when Input is System default.

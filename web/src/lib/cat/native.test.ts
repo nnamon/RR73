@@ -134,7 +134,7 @@ describe('SerialLink over a native port', () => {
     const { link, result } = await openLink(d);
     expect(result).toBeNull();
     expect(link.state).toBe('open');
-    expect(link.linesLow).toBe(true);
+    expect(link.linesSet).toBe(true);
     const open = d.calls.find((c) => c.cmd === 'serial_open');
     expect(open?.args?.name).toBe('COM4');
     expect(open?.args?.settings).toEqual({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none', hardwareFlow: false });
@@ -210,7 +210,7 @@ describe('SerialLink over a native port', () => {
     expect(closed.result).toBe('signals');
     const kept = await openLink(fakeDesktop({ linesFail: true }), true);
     expect(kept.result).toBeNull();
-    expect(kept.link.linesLow).toBe(false);
+    expect(kept.link.linesSet).toBe(false);
   });
 });
 

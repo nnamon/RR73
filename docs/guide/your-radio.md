@@ -30,20 +30,43 @@ Then go through the Before you transmit checklist in Settings › Radio and audi
 ## Setting levels with Tune
 
 1. Tap Tune for 10 s, in Settings › Radio and audio or in Operate's •••. It plays a tone at your Tx frequency.
-2. While it plays, set Output level for 4 to 5 bars of ALC on a KX2, or within the ALC zone on an IC-705.
+2. While it plays, set Output level by the radio's ALC meter: 4 to 5 bars on a KX2, within the ALC zone on an IC-705 or FT-991A, and barely moving on an FT-891.
 
 ## Rig control in Chrome or Edge
 
 ![Settings › Rig control with the IC-705 chosen](img/rig-control.webp)
 
 1. Rig control.
-2. The radio: an IC-705 on its USB cable, or a KX2 through a Digirig or a KX2 cable.
-3. Baud rate, for the KX2 only. Match the radio's MENU › RS232 setting, which is 4800 by default.
-4. Connect radio, then choose the port: IC-705 Serial Port A (CI-V), the Digirig's CP210x port or the KX2 cable's port.
+2. The radio: an IC-705, FT-991A or FT-891 on its USB cable, or a KX2 through a Digirig or a KX2 cable.
+3. Baud rate. Match the KX2's MENU › RS232 or the Yaesu's CAT RATE, which are 4800 by default. The IC-705 answers at any rate.
+4. Connect radio, then choose the port: IC-705 Serial Port A (CI-V), the Yaesu's Enhanced COM port, the Digirig's CP210x port or the KX2 cable's port.
 5. Key the radio with CAT. With it off, VOX keys the radio.
 6. Test keying, which transmits for 1 s with no audio. Use low power into a dummy load.
 
-Once the radio is connected, Change band sets its dial and data mode.
+Once the radio is connected, Change band sets its dial and data mode. Radio settings, lower on the same screen, shows what RR73 read from the radio and what to change there.
+
+## FT-991A and FT-891
+
+1. On Windows, install the USB driver from the radio's page on yaesu.com before you plug in the cable.
+2. Set these menu items on the radio:
+
+| Menu item | FT-991A | FT-891 | Set to |
+| --- | --- | --- | --- |
+| CAT RATE | 031 | 05-06 | The same as Baud rate in RR73 |
+| DATA MODE | 062 | 08-01 | OTHERS |
+| OTHER DISP | 064 | 08-03 | 1500 Hz |
+| OTHER SHIFT | 065 | 08-04 | 1500 Hz |
+| DATA LCUT FREQ | 066 | 08-05 | OFF, to receive signals below 300 Hz at full strength |
+| DATA IN SELECT | 070 | 08-09 | REAR |
+| DATA PORT SELECT | 072 | None | USB |
+| DATA BFO | None | 08-12 | USB |
+| TX TOT | 036 | 05-14 | 5 min, which ends a stuck transmission |
+
+The cable gives the computer 2 serial ports, and only the Enhanced one answers RR73. Windows names it Enhanced COM Port. On macOS and Linux the names don't say, so if the radio doesn't reply on one port, tap Connect radio and choose the other. In Chrome and Edge on those systems, RR73 asks you to choose the port again after a reload.
+
+The FT-991A's cable also carries audio, usually listed as USB Audio CODEC. The FT-891's carries none, so connect an audio interface to its RTTY/DATA jack. Choose that device as Input and Output in Settings › Radio and audio.
+
+To key either radio by VOX, turn VOX on and set VOX SELECT (142, or 16-16 on the FT-891) to DATA.
 
 ## Keying by CAT
 

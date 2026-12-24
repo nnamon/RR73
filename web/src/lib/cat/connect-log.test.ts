@@ -85,6 +85,38 @@ describe('the connection log', () => {
     expect(stoppedText(null, 'ic705')).toBeNull();
   });
 
+  it('says how a Yaesu’s attempt ended: no answer, or an answer that is not a Yaesu’s', () => {
+    beginAttempt('ft891', 'connect', { step: 'chooser' }, 0);
+    logStep({ step: 'signals' }, 1);
+    expect(stoppedText(lastAttempt(), 'ft891')).toBe('The last connection stopped while setting the port’s DTR and RTS lines.');
+    logStep({ step: 'reply' }, 2);
+    logFailure('no-reply');
+    expect(stoppedText(lastAttempt(), 'ft891')).toBe('The last connection failed while waiting for the FT-891’s first reply: no answer came.');
+    expect(stoppedText(lastAttempt(), 'ft991a')).toBeNull();
+    const t0 = Date.UTC(2026, 11, 24, 13, 14, 30, 120);
+    beginAttempt('ft991a', 'auto', { step: 'port', usbVendorId: 0x10c4, usbProductId: 0xea70 }, t0);
+    logStep({ step: 'open', options: { baudRate: 4800, dataBits: 8, stopBits: 2, parity: 'none', flowControl: 'none' } }, t0 + 10);
+    logStep({ step: 'signals' }, t0 + 20);
+    logStep({ step: 'reply' }, t0 + 130);
+    logWire('sent', new TextEncoder().encode('ID;'));
+    logWire('received', new TextEncoder().encode('ID017;'));
+    logFailure('other-radio');
+    expect(connectLogText(lastAttempt(), '0.29.0', 'Chrome 143 on Windows 10')).toBe(
+      [
+        'RR73 0.29.0 connection log',
+        'Browser: Chrome 143 on Windows 10',
+        'Radio: FT-991A, opened by RR73, 2026-12-24',
+        '13:14:30.120 UTC  Allowed port found, USB 10C4:EA70',
+        '13:14:30.130 UTC  Opening at 4800 baud, 8 data bits, parity none, 2 stop bits, flow control none',
+        '13:14:30.140 UTC  Setting DTR low and RTS high',
+        '13:14:30.250 UTC  Waiting for the first reply',
+        'Failed: The answer was not a Yaesu’s',
+        'Sent: 49 44 3B',
+        'Received: 49 44 30 31 37 3B',
+      ].join('\n'),
+    );
+  });
+
   it('gives the log as text, one step a line in UTC', () => {
     const t0 = Date.UTC(2026, 9, 17, 13, 14, 30, 120);
     beginAttempt('ic705', 'connect', { step: 'chooser' }, t0);

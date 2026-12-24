@@ -99,6 +99,14 @@ describe('settings', () => {
     expect(validate({ cat: { ic705Baud: '9600' } }).cat.ic705Baud).toBe(115200);
   });
 
+  it('keeps each Yaesu’s baud rate, one of CAT RATE’s, and 4800 otherwise', () => {
+    expect(DEFAULTS.cat).toMatchObject({ ft991aBaud: 4800, ft891Baud: 4800 });
+    for (const radio of ['ft991a', 'ft891']) expect(validate({ cat: { radio } }).cat.radio).toBe(radio);
+    for (const baud of [4800, 9600, 19200, 38400]) expect(validate({ cat: { ft991aBaud: baud, ft891Baud: baud } }).cat).toMatchObject({ ft991aBaud: baud, ft891Baud: baud });
+    for (const baud of [115200, 57600, 1200, 0, '9600', null]) expect(validate({ cat: { ft991aBaud: baud, ft891Baud: baud } }).cat).toMatchObject({ ft991aBaud: 4800, ft891Baud: 4800 });
+    expect(validate({ cat: { ft991aBaud: 38400 } }).cat).toMatchObject({ ft991aBaud: 38400, ft891Baud: 4800 });
+  });
+
   it('stores the callsign in IndexedDB and loads it back', async () => {
     await updateSettings({ callsign: '9V1NE' });
     expect(settings.callsign).toBe('9V1NE');

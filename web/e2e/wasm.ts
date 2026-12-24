@@ -21,6 +21,11 @@ export interface Wasm {
   cat_kx2_answers(requestJson: string, eventJson: string): boolean;
   cat_kx2_accepts(requestJson: string, eventJson: string): boolean;
   CatKx2Parser: new () => { push(bytes: Uint8Array): string; reset(): void; free(): void };
+  /** Rig control for the FT-991A and FT-891 (crates/rr73-wasm/src/cat_yaesu.rs): `model` is "ft991a" or "ft891". */
+  cat_yaesu_encode(requestJson: string, model: string): Uint8Array;
+  cat_yaesu_answers(requestJson: string, eventJson: string): boolean;
+  cat_yaesu_accepts(requestJson: string, eventJson: string): boolean;
+  CatYaesuParser: new (model: string) => { push(bytes: Uint8Array): string; reset(): void; free(): void };
 }
 
 let cached: Promise<Wasm | null> | null = null;

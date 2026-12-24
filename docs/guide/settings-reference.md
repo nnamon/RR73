@@ -53,7 +53,9 @@ Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Ri
 | Setting | Default | Effect |
 | --- | --- | --- |
 | Rig control | Off | With it off, VOX keys the radio |
-| Radio | Icom IC-705 | Or Elecraft KX2, with Connection and Baud rate |
+| Radio | Icom IC-705 | Or Elecraft KX2, Yaesu FT-991A or Yaesu FT-891 |
+| Connection | Digirig | KX2: a Digirig or a KX2 cable |
+| Baud rate | 115200 on the IC-705, 4800 on the others | Match the radio's own setting. The IC-705 answers at any rate |
 | Key the radio with CAT | Off | [Keying by CAT](your-radio.md#keying-by-cat) |
 | Keep Tx audio centred | Off | IC-705: moves the dial for each transmission |
 
