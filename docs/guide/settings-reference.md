@@ -22,6 +22,7 @@ The search at the top of Settings finds a setting by its name or by another word
 | Watchdog, Stop Tx after | On, 6 min | [Watchdog](making-qsos.md#watchdog) |
 | Responses refresh watchdog | Off | Each new message restarts the watchdog |
 | Hold Tx frequency | On | Calling moves Rx only. [Operate](operate.md#selecting-and-calling) |
+| Notify when a station calls | Off | Chrome and Edge on a computer. [Operate](operate.md#in-another-window) |
 | Exchange, Next serial number | Empty, 1 | [Contest exchange](contest-exchange.md#serial-numbers) |
 | Depth | Deep | Fast runs the first decoding stage only and decodes about 3% fewer stations |
 | A priori decoding | On | Tries the messages expected next on weak signals near the station you work |

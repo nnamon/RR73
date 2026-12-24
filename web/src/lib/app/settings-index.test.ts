@@ -55,8 +55,8 @@ const sourceOf = (view: string) => (view === 'Settings' ? markup(view) + read('.
 /** The titles written out in a screen's rows. Titles from a variable are checked from the list side. */
 const titlesIn = (src: string) => [...src.matchAll(/class="row-title[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1].trim()).filter((t) => t && !t.includes('{'));
 
-const ALL: Record<Need, boolean> = { rig: true, desktop: true, output: true, monitor: true, activations: true, ft8: true };
-const NONE: Record<Need, boolean> = { rig: false, desktop: false, output: false, monitor: false, activations: false, ft8: false };
+const ALL: Record<Need, boolean> = { rig: true, desktop: true, output: true, monitor: true, activations: true, ft8: true, notify: true };
+const NONE: Record<Need, boolean> = { rig: false, desktop: false, output: false, monitor: false, activations: false, ft8: false, notify: false };
 const all = () => settingsEntries(ALL, true).map((e) => indexed(e));
 
 describe('the list of settings', () => {

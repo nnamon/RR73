@@ -4,6 +4,7 @@
  * scrolls to the row and marks it for a moment.
  */
 import { tick } from 'svelte';
+import { notifySupported } from '../state/called.svelte';
 import { catSupported } from '../state/cat.svelte';
 import { features } from '../state/features.svelte';
 import { settings } from '../state/settings.svelte';
@@ -26,6 +27,7 @@ const present = (): Record<Need, boolean> => ({
   monitor: outputChoiceSupported() && monitorSupported(),
   activations: features.activations,
   ft8: settings.mode !== 'LQ8',
+  notify: notifySupported(),
 });
 
 /** The screens and rows of Settings that exist here. */

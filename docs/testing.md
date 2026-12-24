@@ -42,6 +42,8 @@ CI runs the suite on two machines: `RR73_E2E_PART=transmit` runs the transmit an
 
 `e2e/settings-search.spec.ts` (project `chromium`) types into the search at the top of Settings and follows results to their rows, on a phone and at 1180 x 820. `lib/app/settings-index.test.ts` compares the list behind it with the settings screens' sources, so it fails when a row is added to a screen and not to the list.
 
+`e2e/called.spec.ts` (project `chromium`) hides the page and delivers decodes: the title names a station that calls, and a stand-in for the browser's notifications gets its message with the switch on. `lib/qso/called.test.ts` holds the rules for who counts as a new caller.
+
 `e2e/busy-band.spec.ts` (project `chromium`) imports 3000 QSOs, injects an hour's worth of decodes from stations in that log and checks that the page then idles: under 300 ms of long tasks in 3 s, with the sequencer ticking every second. Working through the list on each tick, as RR73 did up to 0.28.7, took the whole second and more.
 
 `e2e/wspr.spec.ts` runs WSPR in Operate with the page clock held at the mockup's moments and spots injected through the review hooks: the band sheet's WSPR dial, the 200 Hz ruler, spots farthest first, Beacon with its Next row, the Tx percentage menu, Halt, on air and Sent (shown through hooks: nothing transmits), the ••• menu and a spot's details. CI runs it in light at 375 x 667 (about 7 s); the review projects run both themes at both sizes and save 8 screens each to `screens/wspr`. The beacon's timing and Stop beacon after are unit tests (`src/lib/wspr/schedule.test.ts`, `src/lib/state/wspr.test.ts`); WSPR decoding is tested in Rust and gated in CI (`bench/wspr.json`).

@@ -57,3 +57,7 @@ Receive while hidden: every slot RR73 did not transmit in was decoded and none w
 - The screen wake lock is released while the page is hidden (W3C Screen Wake Lock, "Handling document loss of visibility"), so Windows' sleep timeout applies: Radio and audio's checklist asks for Sleep set to Never.
 - Rig control's own timers (request timeouts, PTT on's confirmation, PTT off after the audio's tail and its retries, the drain, the keying's limit, the polls) and the waits around a keying run on the wake timers too (`docs/design/cat.md`, The link). They were measured against a fake wake clock only (`web/src/lib/cat/radio-wake.test.ts`). Not measured in a hidden page.
 - Halt is out of sight while the window is hidden. The watchdog runs on a wake timer, as visible.
+
+## Changes since
+
+- 24 December 2026, proposed on `feat/next-level`: a station that starts calling while the page is hidden is named in the page's title until the page shows again (`lib/state/called.svelte.ts`). Settings › FT8 and FT4 › Notify when a station calls, off by default, adds a browser notification. It is silent, because the default output may be the radio. The switch shows only where capture survives a hidden page, and not in the desktop app, whose web view has no notifications of its own. Not tested on a device: how Windows shows the notification.

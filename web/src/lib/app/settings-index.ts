@@ -8,7 +8,7 @@ import { advice } from './advice';
 import { Device } from './platform';
 
 /** What a row needs to exist here at all. Rows that only wait for another switch need nothing: a result opens the screen with that switch. */
-export type Need = 'rig' | 'desktop' | 'output' | 'monitor' | 'activations' | 'ft8';
+export type Need = 'rig' | 'desktop' | 'output' | 'monitor' | 'activations' | 'ft8' | 'notify';
 
 export interface SettingsRow {
   title: string;
@@ -51,6 +51,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
       { title: 'Stop Tx after', words: 'watchdog minutes timeout time limit' },
       { title: 'Responses refresh watchdog', words: 'reset restart timeout' },
       { title: 'Hold Tx frequency', words: 'lock keep fixed split offset' },
+      { title: 'Notify when a station calls', words: 'notification alert hidden background tab', needs: 'notify' },
       { title: 'Exchange', words: 'contest field day roundup section state class', needs: 'ft8' },
       { title: 'Next serial number', words: 'contest exchange', needs: 'ft8' },
       { title: 'Depth', words: 'decoder decoding deep fast speed sensitivity battery' },

@@ -164,6 +164,8 @@ export interface Settings {
   run: boolean;
   /** Call a station that answered someone else once more when that QSO ends. */
   tailEnd: boolean;
+  /** Computers: a notification when a station calls while RR73 is out of sight (state/called.svelte.ts). */
+  notifyCalled: boolean;
   /** Order Hunt picks CQs in. */
   huntOrder: HuntOrder;
   /** The watchdog stops Tx after `watchdogMin` without a touch or a new message. */
@@ -257,6 +259,7 @@ export const DEFAULTS: Settings = {
   queueOrder: 'first',
   run: false,
   tailEnd: true,
+  notifyCalled: false,
   huntOrder: 'unworked',
   watchdog: true,
   watchdogMin: 6,
@@ -441,7 +444,7 @@ export function validate(raw: unknown): Settings {
   if (typeof r.freqPicked === 'boolean') s.freqPicked = r.freqPicked;
   if (r.cqParity === 'even' || r.cqParity === 'odd') s.cqParity = r.cqParity;
   if (QUEUE_ORDERS.includes(r.queueOrder as QueueOrder)) s.queueOrder = r.queueOrder as QueueOrder;
-  for (const k of ['run', 'tailEnd', 'watchdog', 'watchdogRefresh'] as const) if (typeof r[k] === 'boolean') s[k] = r[k];
+  for (const k of ['run', 'tailEnd', 'notifyCalled', 'watchdog', 'watchdogRefresh'] as const) if (typeof r[k] === 'boolean') s[k] = r[k];
   if (HUNT_ORDERS.includes(r.huntOrder as HuntOrder)) s.huntOrder = r.huntOrder as HuntOrder;
   if (typeof r.huntCalls === 'number' && Number.isInteger(r.huntCalls) && r.huntCalls >= 1 && r.huntCalls <= 99) s.huntCalls = r.huntCalls;
   if (typeof r.exchange === 'string') s.exchange = normaliseExchange(r.exchange);

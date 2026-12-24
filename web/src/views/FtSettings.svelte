@@ -10,9 +10,17 @@
   import { normaliseExchange, normaliseMinutes, settings, updateSettings } from '../lib/state/settings.svelte';
   import { features } from '../lib/state/features.svelte';
   import { readExchange, sentExchange } from '../lib/qso/exchange';
+  import { called, notifySupported, setNotifyCalled } from '../lib/state/called.svelte';
 
   /** LQ8 in use: its QSOs have no RR73 or RRR, no exchange formats and no a priori decoding. */
   const lq8 = $derived(settings.mode === 'LQ8');
+  const notifies = notifySupported();
+  /** The browser may refuse: the switch then goes back. */
+  async function saveNotify(input: HTMLInputElement) {
+    await setNotifyCalled(input.checked);
+    input.checked = settings.notifyCalled;
+  }
+
   let watchdogMin = $state(String(settings.watchdogMin));
   $effect(() => {
     watchdogMin = String(settings.watchdogMin);
@@ -151,7 +159,14 @@
         <span class="row-main"><span class="row-title">Hold Tx frequency</span></span>
         <input class="switch" type="checkbox" role="switch" checked={settings.holdTx} onchange={(e) => void updateSettings({ holdTx: (e.currentTarget as HTMLInputElement).checked })} />
       </label>
+      {#if notifies}
+        <label class="row">
+          <span class="row-main"><span class="row-title">Notify when a station calls</span><span class="row-sub">While this window is hidden</span></span>
+          <input class="switch" type="checkbox" role="switch" checked={settings.notifyCalled} onchange={(e) => void saveNotify(e.currentTarget)} />
+        </label>
+      {/if}
     </div>
+    {#if called.blocked}<p class="section-foot err" role="alert">The browser blocks notifications from RR73. Allow them in the browser’s settings for this site.</p>{/if}
     {#if lq8}<p class="section-foot">LQ8 QSOs follow these settings too.</p>{/if}
   </div>
 
@@ -247,6 +262,10 @@
 </section>
 
 <style>
+  .err {
+    color: var(--rr-tx-text);
+  }
+
   .link {
     color: var(--rr-label);
   }

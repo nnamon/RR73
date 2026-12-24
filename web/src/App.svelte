@@ -46,6 +46,7 @@
   import { startClock } from './lib/state/now.svelte';
   import { settings, settingsStatus } from './lib/state/settings.svelte';
   import { busy, halt } from './lib/state/station.svelte';
+  import { called, startCalled } from './lib/state/called.svelte';
   import { callCq, qso, setHunt, setTxEnabled, startQso } from './lib/state/qso.svelte';
   import { startNightTimer } from './lib/state/night.svelte';
   import { setBeacon, startWspr, wspr } from './lib/state/wspr.svelte';
@@ -100,6 +101,11 @@
   // Each screen has its own title; after a change of screen, focus moves to its heading so a
   // screen reader starts there, or to the row a search in Settings found. An update waiting to load is
   // applied at this moment if nothing runs.
+  let heading = $state('Operate');
+  // Out of sight, the title names a station that calls instead (lib/state/called.svelte.ts).
+  $effect(() => {
+    document.title = `${called.title ?? heading} · RR73`;
+  });
   let first = true;
   $effect(() => {
     const path = route.path.join('/');
@@ -107,7 +113,7 @@
     first = false;
     void tick().then(() => {
       const h1 = document.querySelector('main .pane:not([hidden]) h1');
-      document.title = `${h1?.textContent?.trim() || TITLES[tab]} · RR73`;
+      heading = h1?.textContent?.trim() || TITLES[tab];
       if (initial) return;
       if (reloadIfIdle(busy())) return;
       if (revealTarget()) return;
@@ -151,7 +157,8 @@
     startClock();
     startQso();
     startWspr();
-    return startNightTimer();
+    const stops = [startCalled(), startNightTimer()];
+    return () => stops.forEach((stop) => stop());
   });
 
   /**

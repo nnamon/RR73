@@ -67,3 +67,9 @@ Tap a dot to select its station, double-tap it to call, or touch and hold it for
 ## Band activity and Rx frequency
 
 On an iPad or a computer the list splits into Band activity and Rx frequency. Rx frequency holds decodes within 50 Hz of Rx, messages to you and your own transmissions.
+
+## In another window
+
+In Chrome and Edge on a computer, RR73 keeps receiving and transmitting while its window is minimised or behind another one. If a station calls you meanwhile, the tab's title names it until you come back.
+
+Settings › FT8 and FT4 › Notify when a station calls adds a notification with its message. It makes no sound, since a sound could go out over the air through the radio's audio device.

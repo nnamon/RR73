@@ -132,7 +132,7 @@ On a Windows computer or tablet, in Chrome or Edge, with an IC-705:
 7. Set the clock: in Windows Settings › Time & language › Date & time, turn on Set time automatically and select Sync now.
 8. Connect the radio in Settings › Rig control, and follow the first session in `docs/design/cat.md` before turning on Key the radio with CAT.
 
-RR73 keeps receiving and transmitting while its window is minimised or behind another one.
+RR73 keeps receiving and transmitting while its window is minimised or behind another one. The tab's title names a station that calls you meanwhile, and Settings › FT8 and FT4 has a switch for a notification.
 
 ### Desktop app
 
