@@ -34,14 +34,15 @@ test('the precache holds the app, the decoder and the country file, and stays sm
   expect(urls.filter((u) => u.startsWith('data/')).sort()).toEqual(data.sort());
   const bytes = urls.reduce((n, u) => n + statSync(`${DIST}${u}`).size, 0);
   test.info().annotations.push({ type: 'precache', description: `${urls.length} files, ${(bytes / 1e6).toFixed(2)} MB` });
-  // 4.0 MB: the decoder with experiment 0012's retries and the 3 bundled fonts (121 kB) came to
+  // 4.2 MB: the decoder with experiment 0012's retries and the 3 bundled fonts (121 kB) came to
   // 3.02 MB, and the guide's 13 screenshots (docs/guide/img) add 0.48 MB. The LQ8 codec (67 kB),
   // experiment 0015's compiled-in prefix table and the desktop release notice brought a fresh
   // build to 3.80 MB with the country file. The Yaesus' rig control, with rr73-cat built for size
-  // (Cargo.toml), left it at 3.92 MB.
+  // (Cargo.toml), left it at 3.92 MB. The station map with its outlines (64 kB), Statistics, the
+  // two searches, first start and experiment 0016's decoder came to 4.11 MB.
   // A build made without tools/refdata lacks the country file, which CI's build has: count it here too.
   const missing = existsSync(`${DIST}data/cty.json`) ? 0 : 0.36e6;
-  expect(bytes + missing).toBeLessThan(4.0e6);
+  expect(bytes + missing).toBeLessThan(4.2e6);
 });
 
 test.describe('in the browser', () => {
