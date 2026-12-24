@@ -140,8 +140,15 @@ describe('the search', () => {
     expect(found('ntp')).toEqual(['Radio and audio: Correct with time server', 'Radio and audio: Time server']);
     expect(found('restore')).toEqual(['Macros: Restore defaults', 'Logging: Import a log']);
     expect(found('IC-705')).toEqual(['Rig control']);
-    expect(found('ic705')).toEqual(['Rig control']);
+    for (const q of ['ic705', 'yaesu', 'FT-991A', 'ft991', 'FT-891', 'ft891']) expect(found(q), q).toEqual(['Rig control']);
     expect(found('45.45')).toEqual(['RTTY: Speed']);
+  });
+
+  it('takes a number typed as a whole one', () => {
+    expect(found('FT8')[0]).toBe('FT8 and FT4');
+    expect(found('FT8')).not.toContain('Rig control');
+    expect(found('45')).toEqual(['RTTY: Speed']);
+    expect(found('48')).toContain('Radio and audio: Sample rate');
   });
 
   it('narrows by the screen, and does not list a screen for its name alone', () => {

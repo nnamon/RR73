@@ -12,7 +12,8 @@ const fold = (s: string) =>
 /** The words of a text: letters and digits, with a decimal point inside a number. */
 export const wordsOf = (s: string) => fold(s).match(/\d+\.\d+|[\p{L}\p{N}]+/gu) ?? [];
 
-const has = (words: readonly string[], w: string) => words.some((x) => x.startsWith(w));
+/** Whether one of the words begins with the one typed. A number typed is a whole one: "FT8" does not find FT891. */
+const has = (words: readonly string[], w: string) => words.some((x) => x.startsWith(w) && !(/\d$/.test(w) && /^\d/.test(x.slice(w.length))));
 
 /** A text's words from this length on are searched inside the guide's sections as well as its headings. */
 const TEXT_FROM = 3;

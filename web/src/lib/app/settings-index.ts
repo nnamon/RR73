@@ -151,11 +151,11 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   {
     path: ['rig'],
     title: 'Rig control',
-    words: 'CAT radio serial USB IC-705 IC705 Icom KX2 Elecraft Digirig',
+    words: 'CAT radio serial USB IC-705 IC705 Icom KX2 Elecraft Digirig FT-991A FT991A FT-891 FT891 Yaesu',
     needs: 'rig',
     rows: [
       { title: 'Connection', words: 'KX2 cable Digirig' },
-      { title: 'Baud rate', words: 'serial speed CI-V CIV RS232' },
+      { title: 'Baud rate', words: 'serial speed CI-V CIV RS232 CAT RATE' },
       { title: 'Status', words: 'connected' },
       { title: 'Dial', words: 'VFO frequency' },
       { title: 'Connect radio', words: 'USB serial port COM' },
