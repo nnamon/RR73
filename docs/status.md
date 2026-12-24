@@ -4,7 +4,9 @@ This page records where RR73 stands, so that anyone picking the project up (a pe
 
 ## Where it stands
 
-The latest release is 0.29.0 (24 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release. Nothing is in progress: `main` is the release commit, and no branch carries unreleased work.
+The latest release is 0.29.0 (24 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release, and `main` is its commit.
+
+`feat/next-level` is a proposal on that commit, in a local worktree and not pushed. It waits for the owner's approval, as a whole or in part. Each feature has its own commit, but Statistics, Heard you and a station's details draw their maps with the station map's code, so leaving that out takes a rebuild of those three. The changelog's Unreleased section lists what an operator sees. The design documents for the [station map](design/station-map.md), [search in Settings](design/settings-search.md) and [first start](design/first-start.md), the Log's [search and Statistics](design/log.md) and experiment [0016](experiments/0016-deeper-subtraction.md) give the reasons.
 
 The last releases, newest first:
 
@@ -29,6 +31,7 @@ These need the owner's radio or devices, and nothing that depends on them should
 - **Bluetooth receive audio.** Following a late microphone (0.28.7) is not tested on a device. A FiiO BTR5 on an iPhone sends audio, but Voice Recorder hears nothing from the cable either; the BTR5's own microphone may be the one in use. The owner's BTR13 works.
 - **Timing on the air.** Correct Tx timing, decode timing on a phone, and the Tx delay through Bluetooth audio on iOS.
 - **On the air.** Contest exchange, LQ8 against another LQ8 station, and whether Wavelog accepts LQ8 as `MODE DATA` with `SUBMODE LQ8` (a refusal shows the QSO under To do, which the owner accepted).
+- **The proposal's screens on real devices.** Pinch and drag on the map, the keyboard over the search in Settings, the return key between Callsign and Grid, a phone on its side with its insets, the decoder's time per slot on an iPhone, and how Windows shows the notification of a caller.
 - **Weekly data refresh.** A scheduled CI job that refreshes the country file and the POTA and SOTA lists between releases. The owner hasn't decided whether they want it.
 
 Held until rig control is tested on the radios: warnings about radio settings (NR, NB and similar), ALC and SWR meters in Tune, WSPR power read from the radio, radio profiles, and the IC-705 level profile for the iPhone.
@@ -37,7 +40,7 @@ Held until rig control is tested on the radios: warnings about radio settings (N
 
 In the owner's order of priority, decoding first:
 
-1. **Decoder.** Overlap is still the largest cause of misses, with 831 of the 1890 left on the 6 public receivers; experiment 0015's "Next" section proposes re-estimating each decode's amplitude with its neighbours removed. The 156 strong, isolated misses need frequency drift and fading measured across a transmission. LDPC and OSD take 45 % of WebKit time, most of it the CQ hypothesis.
+1. **Decoder.** Experiment 0016 cut the misses beside another signal on the 6 public receivers from 1144 to 612. Overlap is still the largest cause among the 1269 left, and 376 of those 612 fail even with every other known signal subtracted. The 265 strong misses that stand alone need frequency drift and fading measured across a transmission. LDPC and OSD take almost half of WebKit's time, most of it the CQ hypothesis.
 2. **FT4 recordings.** `tools/kiwi` records FT8 only. FT4 needs its dials and 7.5 s slots in the recorder before the decoder can be measured on real FT4.
 3. **Android and iOS apps** through Tauri: Android self-signed and built in Docker, iOS signed with the owner's free Apple ID every 7 days. No paid accounts or certificates.
 4. **Writing pass on code comments** and on the design, decision and experiment records. The on-screen text, the guide, the README and the changelog were rewritten in 0.28.6.
