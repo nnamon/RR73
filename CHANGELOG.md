@@ -2,7 +2,7 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
-## Unreleased
+## 0.28.7 · 2026-12-24
 
 - On iPhone and iPad, receive audio moves to a microphone that appears after audio starts, such as a Bluetooth headset's, when Input is System default.
 - Receive audio starts again by itself when the chosen input comes back after it was missing.
