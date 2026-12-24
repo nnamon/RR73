@@ -16,6 +16,11 @@ export function ci(theme: TestTheme, ...widths: (375 | 393)[]) {
 /** True in the review projects, which save the screenshots (RR73_REVIEW=1, docs/testing.md). */
 export const reviewing = (info: TestInfo) => info.project.name.startsWith('review-');
 
+/** Waits until the maps on screen have drawn. Their outlines load in a moment, longer on a loaded machine. */
+export async function mapsDrawn(page: Page) {
+  for (const map of await page.getByTestId('station-map').filter({ visible: true }).all()) await expect(map).toHaveAttribute('data-dots', /./);
+}
+
 /**
  * Saves a screenshot for the visual review, after `settleMs` for animations, as
  * `<dir>/webkit-375x667-light-<name>.png`. Does nothing outside the review projects.
@@ -23,6 +28,7 @@ export const reviewing = (info: TestInfo) => info.project.name.startsWith('revie
 export async function shot(page: Page, info: TestInfo, dir: string, name: string, settleMs = 0) {
   if (!reviewing(info)) return;
   if (settleMs) await page.waitForTimeout(settleMs);
+  await mapsDrawn(page);
   await page.screenshot({ path: `${dir}/${info.project.name.replace(/^review-/, 'webkit-')}-${name}.png` });
 }
 

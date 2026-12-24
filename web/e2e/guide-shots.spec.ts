@@ -9,6 +9,7 @@ import { chromium, expect, test, type Locator, type Page } from '@playwright/tes
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { INSETS, SLOT, d, inject, phase, rowOf } from './operate-checks';
+import { mapsDrawn } from './layout-checks';
 import { emptySeed, guideLog, seed, type Seed } from './log-data';
 import { RELAY_SET_UP, routeRelay } from './relay-stand-in';
 import { FIXED_TIME } from './time';
@@ -130,6 +131,7 @@ const band = (page: Page, top: number, bottom: number): Clip => ({ x: 0, y: Math
 async function save(page: Page, name: string, clip: Clip, callouts: Callout[], scale = 1) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   mkdirSync(RAW, { recursive: true });
+  await mapsDrawn(page);
   await page.screenshot({ path: `${RAW}${name}.png` });
   await addCallouts(page, callouts);
   const png = await page.screenshot({ clip });

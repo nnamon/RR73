@@ -3,6 +3,7 @@
 // is on and reads the mock Wavelog's log (route interception; no real server is called).
 import type { Page } from '@playwright/test';
 import type { Features } from '../src/lib/state/settings.svelte';
+import { mapsDrawn } from './layout-checks';
 import { emptySeed, mockupLog, mockWavelog, seed, withFeatures } from './log-data';
 import { RELAY_SET_UP, routeRelay } from './relay-stand-in';
 import { feedSpot, publish, routeFeed } from './feed-stand-in';
@@ -115,6 +116,7 @@ export async function open(page: Page, path: string, theme: TestTheme, withSeed?
   if (withSeed === 'wavelog-read' && path.endsWith('/wavelog')) await page.getByTestId('wavelog-read').filter({ hasText: /checked/ }).waitFor();
   if (typed) await page.getByRole('searchbox').fill(typed);
   await page.waitForTimeout(300);
+  await mapsDrawn(page);
 }
 
 export interface SheetCase {

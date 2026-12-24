@@ -28,6 +28,8 @@ export async function prepare(page: Page, setup?: (page: Page) => Promise<void>,
     await setup(page);
   }
   await page.goto('./#/settings');
+  // Operate has a Callsign field too until the station is set.
+  await expect(page.getByTestId('set-up')).toBeHidden();
   for (const [name, value] of [
     ['Callsign', '9V1NE'],
     ['Grid', 'OJ11'],

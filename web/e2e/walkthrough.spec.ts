@@ -6,6 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loadWasm } from './wasm';
 import { useTheme } from './theme';
+import { mapsDrawn } from './layout-checks';
 import { emptySeed, seed } from './log-data';
 
 const OUT = 'test-results/screens/walkthrough';
@@ -36,6 +37,7 @@ const rows = (page: Page) => page.getByTestId('decode-list').locator('button.dr'
 /** The screen as the operator sees it after a tap elsewhere: no keyboard focus ring. */
 async function shot(page: Page, name: string) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await mapsDrawn(page);
   await page.screenshot({ path: `${OUT}/${test.info().project.name}-${name}.png` });
 }
 
