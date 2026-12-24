@@ -290,15 +290,24 @@
 
   /* With room for it (393 pt and wider), the grid starts at one x on every row with a callsign of
      up to 7 characters, as in the mockup; at 375 pt it follows the callsign. After .call, so it
-     wins over that rule's min-width. */
+     wins over that rule's min-width. On a phone on its side the list's width counts the inset at
+     the screen's edge, up to 68 pt. */
   @container (width >= 390px) {
+    :global(:root:not([data-size='compact-height'])) .call {
+      min-width: 5.6em;
+    }
+  }
+
+  @container (width >= 460px) {
     .call {
       min-width: 5.6em;
     }
   }
 
+  /* Short of room, the grid gives way and the callsign stays whole. A fraction of a point off it
+     would end it in an ellipsis, hence the steep ratio. */
   .grid {
-    flex: 1 1 auto;
+    flex: 1 99999 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -333,6 +342,14 @@
     min-width: 3.9em;
   }
 
+  /* Beside the controls on a small phone on its side the list is narrower than on any phone held
+     upright. The drift goes, which the spot's details have. */
+  @container (width < 360px) {
+    .dr {
+      display: none;
+    }
+  }
+
   /* Compact width shows the power in watts only, so the callsign keeps its room; the table adds dBm. */
   .pw-dbm {
     display: none;
@@ -359,6 +376,7 @@
 
     .table .sr,
     .cols {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 1.15fr);
       gap: var(--rr-space-2);
     }
   }
@@ -385,6 +403,16 @@
 
   .table .km {
     grid-column: 6;
+  }
+
+  /* The beacon's rows: the message from the grid's column on, the frequency under the distances. */
+  .table .msg {
+    grid-column: 2 / 6;
+  }
+
+  .table .meta {
+    grid-column: 6;
+    text-align: right;
   }
 
   .table .sr > *,

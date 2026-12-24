@@ -3,6 +3,7 @@
 // tokens that carry them. Audio stays off, so its banner takes 56 pt of a short screen, and the
 // decodes come through the screen-review hooks. Runs in WebKit with touch (playwright.config.ts).
 import { expect, test, type Page } from './test';
+import { cutTexts } from './layout-checks';
 import { SLOT, d, inject, rowOf } from './operate-checks';
 
 interface Screen {
@@ -29,6 +30,8 @@ async function hold(page: Page, s: Screen) {
     root.setProperty('--rr-safe-left', `${side}px`);
     root.setProperty('--rr-safe-bottom', `${foot}px`);
   }, s);
+  // The app follows the window in its own time.
+  await expect(page.locator('html')).toHaveAttribute('data-size', s.height < 500 ? 'compact-height' : 'regular');
 }
 
 const settings = (page: Page, s: Record<string, unknown>) => page.evaluate((v) => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11', freqPicked: true, ...v }), s);
@@ -144,6 +147,35 @@ test('nothing to read or tap sits under the notch', async ({ page }) => {
   });
   await expect(page.getByRole('button', { name: /^ZL2BRG/ })).toBeVisible();
   await clear('the WSPR spots');
+});
+
+test('messages and callsigns stay whole in the narrowest lists', async ({ page }) => {
+  // The decodes beside the controls of a small phone, Rx frequency on an iPad, and WSPR's table beside the map.
+  await open(page, SE, { rxHz: 1500 });
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('<PJ4/K1ABC> 9V1DE RR73', -7, 1490), d('VE3/XE7EA <JH5AZG> 73', -19, 1500), d('CQ NA K9KCF DN49', -12, 1510), d('JH8KQW DL5MBT -14', -14, 1520)]);
+  await page.evaluate((s) => window.__rr73!.ftOnAir(s, 'VK3ZOI 9V1NE R-14', 3), now);
+  for (const s of [SE, MINI, { ...IPAD, width: 1024, height: 768 }]) {
+    await hold(page, s);
+    await expect(page.locator('.c-msg', { hasText: 'VE3/XE7EA <JH5AZG> 73' }).filter({ visible: true })).toHaveCount(s.width === 1024 ? 2 : 1);
+    await expect(page.locator('.c-msg', { hasText: 'VK3ZOI 9V1NE R-14' }).filter({ visible: true })).toHaveCount(1);
+    expect(await cutTexts(page, '.c-msg'), s.name).toEqual([]);
+  }
+  await settings(page, { mode: 'WSPR' });
+  await page.evaluate(() => {
+    const slot = Math.floor(Date.now() / 120_000) * 120_000;
+    const spots = ['<PJ4/K1ABC> FK52UD 23', '<9V1NE/QRP> OJ11VI 37', 'W1ABCD FN42 23', 'PY2CDE GG66 30'];
+    window.__rr73!.wsprDecoded(slot - 120_000, spots.map((text, i) => ({ text, freq_hz: 1420 + i * 20, dt_s: 0.2, drift_hz_per_s: -1 / 110.6, snr_db: -27 })));
+    window.__rr73!.wsprOnAir(slot, '9V1NE OJ11 37');
+  });
+  for (const s of [SE, MINI, IPAD]) {
+    await hold(page, s);
+    await expect(page.locator('.sr .call').filter({ visible: true })).toHaveCount(4);
+    expect(await cutTexts(page, '.sr .call'), `callsigns on an ${s.name}`).toEqual([]);
+    expect(await cutTexts(page, '.sr .msg'), `the message on air on an ${s.name}`).toEqual([]);
+    // A grid of 6 characters gives way to a compound callsign, one of 4 stays whole.
+    expect((await cutTexts(page, '.sr .grid')).filter((g) => g.length <= 4), `grids on an ${s.name}`).toEqual([]);
+  }
 });
 
 test('Settings keeps the chosen section in view in its list', async ({ page }) => {

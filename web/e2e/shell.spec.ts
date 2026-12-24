@@ -1,6 +1,7 @@
 // The app shell: Operate and the screens it opens, headings, settings stored in IndexedDB, version history and the update notice.
 import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
+import { cutTexts } from './layout-checks';
 import { emptySeed, seed, withFeatures } from './log-data';
 
 const VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
@@ -279,4 +280,19 @@ test('taps select no text in the app, and fields stay selectable', async ({ page
   await field.selectText();
   expect(await field.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0))).toBe('9V1NE');
   expect(await field.evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none');
+});
+
+test('the values beside the Settings sections are whole', async ({ page }) => {
+  await page.goto('./#/settings/station');
+  await page.waitForFunction(() => !!window.__rr73);
+  await page.evaluate(() => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11' }));
+  // The narrowest list, in a window of an iPad's upright width, and a desktop's.
+  for (const [width, height] of [
+    [744, 1133],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: /^Logging/ })).toContainText('This computer only');
+    expect(await cutTexts(page, 'nav[aria-label="Settings sections"] .v'), `${width} pt`).toEqual([]);
+  }
 });

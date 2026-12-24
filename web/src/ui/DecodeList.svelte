@@ -289,6 +289,7 @@
   .list {
     margin: 0;
     padding: 0;
+    container: decodes / inline-size;
   }
 
   .slot-bar {
@@ -433,6 +434,26 @@
     font-variant-numeric: tabular-nums;
     color: var(--rr-label3);
     text-align: right;
+  }
+
+  /* A narrow list, as Rx frequency is on an iPad and the decodes are on a small phone on its side:
+     the message keeps its whole width, and the frequency gives way to it. A fraction of a point
+     off the message would end it in an ellipsis, hence the steep ratio. */
+  @container decodes (width < 360px) {
+    .c-msg {
+      flex: 1 1 auto;
+    }
+
+    .c-num {
+      flex: 0 99999 9em;
+      min-width: 3.6em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-tag ~ .c-num {
+      flex-basis: auto;
+    }
   }
 
   /* Decode colours: --rr-hl-bg and --rr-hl-ink come from .rr-hl in tokens.css. */

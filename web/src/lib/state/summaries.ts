@@ -15,10 +15,10 @@ export function radioSummary(): string {
   return `${(r.contextRate / 1000).toFixed(r.contextRate % 1000 ? 1 : 0)} kHz, ${ch}`;
 }
 
-/** The destinations on: "Wavelog", "Wavelog and POTA file", "3 destinations", or Only on this phone (this computer off iOS and Android). */
+/** The destinations on: "Wavelog", "Wavelog, POTA file", "3 destinations", or This phone only (this computer off iOS and Android). Short, for the list of 320 pt beside an open section. */
 export function loggingSummary(): string {
   // Activation files count only while Activations is on.
   const on = log.facts.filter((f) => f.active && (features.activations || f.transport !== 'file')).map((f) => f.name);
-  if (!on.length) return `Only on this ${device}`;
-  return on.length > 2 ? `${on.length} destinations` : on.join(' and ');
+  if (!on.length) return `This ${device} only`;
+  return on.length > 2 ? `${on.length} destinations` : on.join(', ');
 }

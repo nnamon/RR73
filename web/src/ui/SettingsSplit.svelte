@@ -245,11 +245,14 @@
     flex: none;
   }
 
+  /* 8 pt from the title, so that a value such as "This computer only" fits in Inter too. */
   .v {
+    flex: 1;
     min-width: 0;
-    margin-left: auto;
+    margin-left: calc(-1 * var(--rr-space-1));
     overflow: hidden;
     color: var(--rr-label2);
+    text-align: right;
     text-overflow: ellipsis;
   }
 

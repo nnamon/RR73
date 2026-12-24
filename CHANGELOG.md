@@ -38,6 +38,8 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - In Chrome and Edge on a computer, the tab's title names a station that calls you while RR73's window is hidden. Notify when a station calls, in Settings › FT8 and FT4, adds a silent notification.
 - The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.
 - The Log's list shows every callsign whole. The country beside it gives way when room is short.
+- Decode rows short of room, as in Rx frequency on a smaller iPad, show the whole message and cut the frequency (it was the other way round). WSPR rows do the same with the callsign and the grid.
+- On a computer, Logging's value in the Settings list fits its row.
 - On a phone, the mode always shows beside the band at the top, or under it where room is short (with Spots on and a Practice, Web SDR or Clock badge, it was left out).
 - On an iPad held upright, On air and Halt no longer cover the tabs at the top.
 - On an iPad or a computer, the line beside Rx frequency runs the whole height of the list (coloured rows covered it).

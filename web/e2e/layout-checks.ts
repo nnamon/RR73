@@ -96,3 +96,21 @@ export function gapUnderTitle(page: Page): Promise<number> {
     return Math.min(...tops) - foot;
   });
 }
+
+/**
+ * The texts of the visible elements that are wider than their box, and so end in an ellipsis. WebKit
+ * rounds a box to 1/64 pt, which cuts nothing; 0.06 pt too few does.
+ */
+export const cutTexts = (page: Page, selector: string): Promise<string[]> =>
+  page
+    .locator(selector)
+    .filter({ visible: true })
+    .evaluateAll((els) =>
+      els
+        .filter((e) => {
+          const text = document.createRange();
+          text.selectNodeContents(e);
+          return text.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.04;
+        })
+        .map((e) => e.textContent ?? ''),
+    );
