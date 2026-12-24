@@ -45,6 +45,9 @@ export function signed(n: number, digits = 0): string {
 /** A whole number with its thousands apart: "1,800". */
 export const whole = (n: number): string => n.toLocaleString('en-GB');
 
+/** A distance as every screen writes it: "9,403 km". */
+export const kmText = (km: number): string => `${whole(Math.round(km))} km`;
+
 /** A count with its noun: "1 QSO", "1,800 QSOs". */
 export const counted = (n: number, one: string, many = `${one}s`): string => `${whole(n)} ${n === 1 ? one : many}`;
 

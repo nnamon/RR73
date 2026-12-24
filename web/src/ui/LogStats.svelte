@@ -9,14 +9,13 @@
   import Icon from './Icon.svelte';
   import MapCard from './MapCard.svelte';
   import StationMap from './StationMap.svelte';
-  import { counted, whole } from '../lib/clock/format';
+  import { counted, kmText, whole } from '../lib/clock/format';
   import { openEditor } from '../lib/log/log.svelte';
   import { displayMode } from '../lib/log/qso';
   import { wordFor, type CountryOf } from '../lib/log/search';
   import { placeOf, logStats, type Count } from '../lib/log/stats';
   import type { Qso } from '../lib/log/types';
   import { dateText } from '../lib/log/view';
-  import { kmText } from '../lib/map/draw';
   import { inCountry } from '../lib/map/stations';
   import { gridCentre, gridPath, type DxccIndex } from '../lib/reference';
   import { settings } from '../lib/state/settings.svelte';

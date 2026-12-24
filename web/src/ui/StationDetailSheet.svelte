@@ -6,7 +6,7 @@
    */
   import PathMap from './PathMap.svelte';
   import Sheet from './Sheet.svelte';
-  import { dt, signed, utcHm, utcTime } from '../lib/clock/format';
+  import { dt, kmText, signed, utcHm, utcTime } from '../lib/clock/format';
   import { bare, parseExchange } from '../lib/qso/messages';
   import { displayName, gridPath } from '../lib/reference';
   import { countryFile } from '../lib/state/countries.svelte';
@@ -68,7 +68,7 @@
 
 <Sheet bind:open title={call ? bare(call) : 'Station'}>
   {#if item && call && start}
-    <p class="sub">{[country ? displayName(country.dxccEntity) : null, grid, path ? `${Math.round(path.km).toLocaleString('en-GB')} km` : null, path ? `${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · ') || 'No grid received'}</p>
+    <p class="sub">{[country ? displayName(country.dxccEntity) : null, grid, path ? kmText(path.km) : null, path ? `${Math.round(path.bearingDeg)}°` : null].filter(Boolean).join(' · ') || 'No grid received'}</p>
     {#if ex?.kind === 'cq'}<p class="tags"><span class="tag cq">CQ{ex.modifier ? ` ${ex.modifier}` : ''}</span></p>{/if}
     {#if open}<PathMap call={bare(call)} {grid} />{/if}
     <button class="btn primary big" onclick={doCall} disabled={!!qso.st.partner && bare(qso.st.partner.call) === bare(call)}>

@@ -6,9 +6,9 @@
    * time. A tap on a receiver, on the map or in the list, marks it in both.
    */
   import StationMap from './StationMap.svelte';
-  import { kmText, type MapDot } from '../lib/map/draw';
+  import type { MapDot } from '../lib/map/draw';
   import { inCountry, inGrid } from '../lib/map/stations';
-  import { counted, utcHm } from '../lib/clock/format';
+  import { counted, kmText, utcHm } from '../lib/clock/format';
   import { gridCentre, gridPath, normaliseGrid } from '../lib/reference';
   import { countryFile } from '../lib/state/countries.svelte';
   import { heard } from '../lib/state/heard.svelte';
@@ -18,7 +18,7 @@
 
   const km = (locator: string) => {
     const p = gridPath(settings.grid, locator);
-    return p ? `${Math.round(p.km).toLocaleString('en-GB')} km` : null;
+    return p ? kmText(p.km) : null;
   };
   const snr = (db: number | null) => (db === null ? '' : `${db < 0 ? '−' : '+'}${String(Math.abs(Math.round(db))).padStart(2, '0')} dB`);
 

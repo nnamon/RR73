@@ -7,9 +7,9 @@
   import MapCard from './MapCard.svelte';
   import NoMapYet from './NoMapYet.svelte';
   import StationMap from './StationMap.svelte';
-  import { kmText, type MapDot } from '../lib/map/draw';
+  import type { MapDot } from '../lib/map/draw';
   import { inCountry } from '../lib/map/stations';
-  import { counted, signed, utcHm } from '../lib/clock/format';
+  import { counted, kmText, signed, utcHm } from '../lib/clock/format';
   import { displayName, gridCentre } from '../lib/reference';
   import { countryFile } from '../lib/state/countries.svelte';
   import { clock } from '../lib/state/now.svelte';

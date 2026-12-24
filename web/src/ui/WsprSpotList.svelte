@@ -15,7 +15,7 @@
    * `table`, in regular width: the columns run Callsign, Grid, Power, SNR, Drift and Distance under
    * a header row that stays at the top.
    */
-  import { MINUS, signed } from '../lib/clock/format';
+  import { MINUS, kmText, signed } from '../lib/clock/format';
   import { TX_OFFSET_S, TX_SECONDS } from '../lib/wspr/schedule';
   import type { WsprItem } from '../lib/wspr/list';
   import type { Spot } from '../lib/wspr/spots';
@@ -46,7 +46,7 @@
 
   const HOLD_MS = 500;
 
-  const km = (s: Spot) => (s.km === null ? '' : `${Math.round(s.km)} km`);
+  const km = (s: Spot) => (s.km === null ? '' : kmText(s.km));
   const db = (s: Spot) => `${signed(Math.round(s.snrDb))} dB`;
   const dbm = (s: Spot) => (s.powerDbm === null ? '' : `${s.powerDbm} dBm (${wattsText(s.powerDbm)})`);
   const drift = (s: Spot) => {
@@ -55,7 +55,7 @@
   };
 
   function spoken(s: Spot): string {
-    return [s.call ?? 'Unknown callsign', s.grid ?? '', s.km === null ? '' : `${Math.round(s.km)} km`, dbm(s), db(s), `drift ${drift(s)}`].filter(Boolean).join(', ');
+    return [s.call ?? 'Unknown callsign', s.grid ?? '', km(s), dbm(s), db(s), `drift ${drift(s)}`].filter(Boolean).join(', ');
   }
 
   /** "in 0:32" before a Next slot; the time left on air while sending. */

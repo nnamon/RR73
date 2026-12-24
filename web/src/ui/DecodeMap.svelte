@@ -7,11 +7,11 @@
   import MapCard from './MapCard.svelte';
   import NoMapYet from './NoMapYet.svelte';
   import StationMap from './StationMap.svelte';
-  import { kmText, type MapDot } from '../lib/map/draw';
+  import type { MapDot } from '../lib/map/draw';
   import { inCountry, mapStations, type MapStation } from '../lib/map/stations';
   import { showsRow, type Facts, type Filter, type SlotDecodes } from '../lib/decode/list';
   import { baseCall } from '../lib/decode/marking';
-  import { counted, signed, utcTime } from '../lib/clock/format';
+  import { counted, kmText, signed, utcTime } from '../lib/clock/format';
   import { log } from '../lib/log/log.svelte';
   import { bare } from '../lib/qso/messages';
   import { displayName, gridCentre, gridPath, type DxccIndex } from '../lib/reference';

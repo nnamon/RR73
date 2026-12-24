@@ -10,6 +10,7 @@ import { capRing, HALF_WAY_KM, kmToMap, Projection, type Lines } from './project
 import { placeLabels, type LabelDot } from './labels';
 import { midnightPoint } from './sun';
 import { ringSteps, type Frame, type View } from './view';
+import { kmText } from '../clock/format';
 import type { LatLon } from '../reference/grid';
 
 /** Colours as the canvas takes them, read from tokens.css. */
@@ -99,9 +100,6 @@ const RING_PX = 10;
 /** Bearings a ring's distance may stand at, best first. */
 const RING_LABELS = [180, 0, 135, 225, 90, 270, 45, 315];
 const RAD = Math.PI / 180;
-
-/** A distance as every screen writes it: 16,880 km. */
-export const kmText = (km: number): string => `${Math.round(km).toLocaleString('en-GB')} km`;
 
 export function drawMap(ctx: CanvasRenderingContext2D, frame: Frame, dpr: number, view: View, paths: Paths | null, night: readonly Path2D[], scene: Scene, c: MapColours, font: string) {
   const { width: w, height: h } = frame;

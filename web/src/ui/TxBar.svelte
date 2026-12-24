@@ -18,7 +18,7 @@
    */
   import BarButtons, { type BarButton } from './BarButtons.svelte';
   import BarMenu, { type BarMenuItem, type MenuAt } from './BarMenu.svelte';
-  import { signed } from '../lib/clock/format';
+  import { kmText, signed } from '../lib/clock/format';
   import { bare, parseExchange } from '../lib/qso/messages';
   import { gridPath } from '../lib/reference/grid';
   import { notReady, type HuntOrder, type QueueOrder } from '../lib/qso/sequencer';
@@ -89,7 +89,7 @@
     const ex = parseExchange(sel.decode.text);
     const grid = knownGrid(selCall, ex.from === selCall ? ex.grid : null);
     const p = grid && settings.grid ? gridPath(settings.grid, grid) : null;
-    const where = p ? `${grid} · ${Math.round(p.km).toLocaleString('en-GB')} km` : (grid ?? `${signed(Math.round(sel.decode.snr_db))} dB`);
+    const where = p ? `${grid} · ${kmText(p.km)}` : (grid ?? `${signed(Math.round(sel.decode.snr_db))} dB`);
     return `${bare(selCall)} · ${where}`;
   });
 

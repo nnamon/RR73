@@ -1,7 +1,7 @@
 // What the transmit panel says about the station in a keyboard mode's QSO, as FT8's station
 // details do: country, grid, distance and bearing, and the QSOs with it before.
 
-import { utcHm } from '../clock/format';
+import { kmText, utcHm } from '../clock/format';
 import { displayMode } from '../log/qso';
 import type { Qso } from '../log/types';
 import { sameCall } from '../qso/messages';
@@ -24,7 +24,7 @@ export function stationFacts(call: string, grid: string, myGrid: string, countri
   const r = countries?.lookup(call);
   const country = r?.found ? displayName(r.dxccEntity) : null;
   const path = grid && myGrid ? gridPath(myGrid, grid) : null;
-  const parts = [country, grid || null, path ? `${Math.round(path.km).toLocaleString('en-GB')} km` : null, path ? `${Math.round(path.bearingDeg)}°` : null];
+  const parts = [country, grid || null, path ? kmText(path.km) : null, path ? `${Math.round(path.bearingDeg)}°` : null];
   const today = new Date(nowMs).toISOString().slice(0, 10);
   const when = (ms: number) => {
     const day = new Date(ms).toISOString().slice(0, 10);

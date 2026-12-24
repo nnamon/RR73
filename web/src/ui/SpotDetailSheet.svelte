@@ -6,7 +6,7 @@
    */
   import PathMap from './PathMap.svelte';
   import Sheet from './Sheet.svelte';
-  import { MINUS, dt, signed, utcHm } from '../lib/clock/format';
+  import { MINUS, dt, kmText, signed, utcHm } from '../lib/clock/format';
   import { powerText } from '../lib/wspr/power';
   import type { Spot } from '../lib/wspr/spots';
   import { displayName } from '../lib/reference';
@@ -30,7 +30,7 @@
 <Sheet bind:open title={spot?.call ?? 'Unknown callsign'}>
   {#if spot}
     <p class="sub">
-      {[country, spot.grid, spot.km === null ? null : `${Math.round(spot.km).toLocaleString('en-GB')} km`, spot.bearingDeg === null ? null : `${Math.round(spot.bearingDeg)}°`].filter(Boolean).join(' · ') || 'No grid received'}
+      {[country, spot.grid, spot.km === null ? null : kmText(spot.km), spot.bearingDeg === null ? null : `${Math.round(spot.bearingDeg)}°`].filter(Boolean).join(' · ') || 'No grid received'}
     </p>
     {#if open && spot.call && !spot.mine}<PathMap call={spot.call} grid={spot.grid} from={wsprStation().grid} />{/if}
     <ul class="group facts">

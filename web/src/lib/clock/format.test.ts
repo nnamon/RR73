@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINUS, counted, dt, isoUtc, mhz, signed, slotStem, snr, utcHm, utcTime, whole } from './format';
+import { MINUS, counted, dt, isoUtc, kmText, mhz, signed, slotStem, snr, utcHm, utcTime, whole } from './format';
 
 const T = Date.UTC(2026, 9, 13, 3, 4, 5, 678);
 
@@ -41,5 +41,7 @@ describe('formats', () => {
     expect(counted(12480, 'station')).toBe('12,480 stations');
     expect(counted(1, 'country', 'countries')).toBe('1 country');
     expect(counted(1204, 'was', 'were')).toBe('1,204 were');
+    expect(kmText(993.6)).toBe('994 km');
+    expect(kmText(10860.7)).toBe('10,861 km');
   });
 });
