@@ -2,7 +2,7 @@
 
 Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
 
-Settings has 153 rows over 18 screens, and the guide 80 sections over 14 pages. Up to 0.28.7 finding a row meant knowing its screen.
+Settings has 154 rows over 17 screens, and the guide 82 sections over 14 pages. Up to 0.28.7 finding a row meant knowing its screen.
 
 ## What it does
 
