@@ -12,7 +12,6 @@ import {
   fileText,
   freqText,
   groupByDay,
-  matches,
   qsoLine,
   reportText,
   reportsText,
@@ -89,12 +88,6 @@ describe('rows', () => {
       ['Yesterday · 12 Oct 2026', ['C']],
       ['1 Oct 2026', ['D']],
     ]);
-  });
-
-  it('searches by callsign, grid, reference and comment', () => {
-    const x = q('VK2ESN', NOW, { comment: 'Nice signal', potaRef: 'US-1234', myPotaRef: 'VK-0921' });
-    for (const t of ['vk2', 'qf56', 'us-1234', 'VK-0921', 'nice', '']) expect(matches(x, t)).toBe(true);
-    expect(matches(x, 'JA1')).toBe(false);
   });
 });
 

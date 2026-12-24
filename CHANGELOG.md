@@ -19,6 +19,9 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - A tap on a station on the map selects it, a double-tap calls it, and touch and hold opens its details.
 - Heard you puts the stations that heard you on a map.
 - A station's details show the path to it on a map, with its country, zones and continent.
+- Log's search also finds countries, bands, modes and dates. With several words, it lists the QSOs that match them all.
+- Log shows how many QSOs match. Tap the number for Statistics: countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour.
+- On an iPad or a computer, Statistics fills the space beside the list while no QSO is open.
 - The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.
 
 ## 0.29.0 · 2026-12-24

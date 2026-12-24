@@ -109,6 +109,32 @@ As built:
 - Editing an activation restamps its QSOs (references, call on air, grid); QSOs a destination already holds then show as changed.
 - Activations is an optional feature, off by default (Settings › Optional features, `features.activations` in `lib/state/features.svelte.ts`). While it is off, Operate's activation line, the Log's Activations view, activation files in To do and the POTA, SOTA, WWFF and ADIF file destinations are hidden, and new QSOs stay out of a running activation. Activations, their QSOs and the ledger are kept, and show again when it is turned on.
 
+## Search and Statistics
+
+Every word in the Log's search has to match (`lib/log/search.ts`): `japan 20m` gives the QSOs with Japan on 20m.
+
+| Word | Matches |
+| --- | --- |
+| `20m`, `70cm` | The band |
+| `ft4` | The mode, or text as below |
+| `2026`, `2026-10`, `2026-10-13` | The UTC year, month or day the QSO started |
+| `"New Zealand"` | A country by its whole name. A tap in Statistics adds it in quotes |
+| Any other | Part of a callsign, grid, reference, name, QTH, comment or country. Case and accents do not count |
+
+Countries come from the country file by callsign and are not stored with the QSO, so they follow the file's updates. The text of a QSO is put together once and kept until the QSO changes. Export ADIF and To do take the same search.
+
+Statistics counts the QSOs the search found (`lib/log/stats.ts`, `ui/LogStats.svelte`): QSOs, callsigns, countries, grids, CQ zones and continents, the grids worked on the station map, QSOs by band, mode, time and UTC hour, the countries with their bands, and the farthest QSO. A tap on a band, mode, country or grid adds it to the search. On a phone it is a screen of its own (`#/log/stats`), opened from the row with the number of QSOs above the list. Beside the list it fills the detail pane while no QSO is open.
+
+- The columns by time are days up to a month, months up to 3 years and years after that. Empty ones keep their place.
+- Distances run from the grid a QSO was made from, else from the grid in Settings.
+
+Measured on 24 December 2026 in Chromium on the dev machine, a production build with the CPU slowed 4 times and 20,000 QSOs: the longest task was 94 ms opening the Log (74 ms in 0.28.7), 98 ms at the first letter of a search and 121 ms opening Statistics.
+
+Alternatives rejected:
+
+- A sheet of filters for band, mode, date and country: more taps than typing the word, and a second place to look for why a QSO is missing.
+- Award progress (DXCC, WAS, grids confirmed): RR73 does not know which QSOs are confirmed.
+
 ## Backup
 
 A full ADIF export and a JSON backup with RR73 fields and the ledger, through the share sheet. Import accepts both.

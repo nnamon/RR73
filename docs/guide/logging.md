@@ -4,13 +4,27 @@ The log lives on the device and works with no network. Open it with Log on Opera
 
 ![The log with 1 QSO waiting for Wavelog](img/log.webp)
 
-1. Search by callsign, grid, park or summit.
+1. Search by callsign, country, band, mode or date.
 2. Add a QSO by hand.
 3. Export the QSOs in view as an ADIF file.
 4. Send the QSOs waiting for Wavelog.
 5. A QSO. Tap it to edit it.
 
 To do lists what still needs your attention: QSOs that are unsent, refused by Wavelog or changed since sending, and activation files you haven't submitted. While the practice band is on, Log shows the [practice log](practice-band.md#the-practice-log) instead.
+
+## Search and Statistics
+
+| Type | To find |
+| --- | --- |
+| `japan` | A country |
+| `ja1` | Callsigns, grids, parks, summits, names and comments that contain it |
+| `20m`, `ft4` | A band or a mode |
+| `2026`, `2026-10`, `2026-10-13` | A year, month or day, in UTC |
+| `japan 20m 2026` | QSOs that match every word |
+
+The number of QSOs found is above the list. Tap it for Statistics, which gives the countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour. Tap a band, mode, country or grid there to add it to the search.
+
+On an iPad or a computer, Statistics is beside the list while no QSO is open.
 
 ## Editing a QSO
 

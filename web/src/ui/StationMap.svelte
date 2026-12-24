@@ -50,8 +50,8 @@
     selected?: string | null;
     partner?: string | null;
     onAir?: boolean;
-    /** UTC, for the night side. */
-    nowMs: number;
+    /** UTC, for the night side; null leaves it out. */
+    nowMs: number | null;
     /** False while the screen is hidden: nothing is drawn. */
     active?: boolean;
     caption?: string | null;
@@ -136,8 +136,8 @@
   const frame = $derived({ width, height });
   const projection = $derived(new Projection(centre));
   const paths = $derived<Paths | null>(outlines ? outlinePaths(projection, outlines.land, outlines.borders) : null);
-  const minute = $derived(Math.floor(nowMs / 60_000));
-  const night = $derived(nightPaths(projection, minute * 60_000));
+  const minute = $derived(nowMs === null ? null : Math.floor(nowMs / 60_000));
+  const night = $derived(minute === null ? [] : nightPaths(projection, minute * 60_000));
   const places = $derived(dots.map((d) => projection.forward(d.at)));
 
   /** Dot colours that keep 3:1 on the land, as graphics must. */
@@ -147,8 +147,10 @@
     const land: Rgb = [r, g, b];
     const theme = luminance(land) < 0.2 ? 'dark' : 'light';
     const seen = new Map<string, string>();
+    const accent = colours.accent;
     return (c: string | null) => {
       if (!c) return null;
+      if (c === 'accent') return accent;
       let v = seen.get(c);
       if (!v) seen.set(c, (v = contrast(rgb(c), land) >= 3 ? hex(rgb(c)) : readableOn(c, land, theme, 3)));
       return v;

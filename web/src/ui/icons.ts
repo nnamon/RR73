@@ -54,6 +54,8 @@ export const ICONS = {
   map: { stroke: ['M9 4.6L3.6 6.6V19.4L9 17.4L15 19.4L20.4 17.4V4.6L15 6.6L9 4.6Z', 'M9 4.6V17.4M15 6.6V19.4'], width: 1.75 },
   // The decode list, beside the map: three rows with their bars.
   list: { stroke: ['M8.6 6.5H20M8.6 12H20M8.6 17.5H20'], dots: [[4.6, 6.5, 1.25], [4.6, 12, 1.25], [4.6, 17.5, 1.25]], width: 1.9 },
+  // Statistics: columns.
+  chart: { stroke: ['M5.5 19.5V13M12 19.5V4.5M18.5 19.5V9.5'], width: 2.6 },
   // Centre on the station: cross hairs.
   centre: { stroke: ['M12 2.6V6M12 18V21.4M2.6 12H6M18 12H21.4'], rings: [[12, 12, 6, 6]], dots: [[12, 12, 1.9]], width: 1.75 },
   chevdown: { stroke: ['M6.5 9.5L12 15L17.5 9.5'], width: 2.4 },

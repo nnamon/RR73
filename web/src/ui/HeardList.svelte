@@ -38,7 +38,7 @@
       const at = exact ?? inCountry(countries, h.receiver);
       const strength = Math.min(1, Math.max(0, ((h.snrDb ?? -10) + 24) / 34));
       const age = Math.min(1, (newest - h.atS * 1000) / HALF_HOUR);
-      if (at) out.set(h.receiver, { id: h.receiver, label: h.receiver, at, approx: !exact, strength, colour: null, age, rank: age + (1 - strength) / 2 });
+      if (at) out.set(h.receiver, { id: h.receiver, label: h.receiver, at, approx: !exact, strength, colour: 'accent', age, rank: age + (1 - strength) / 2 });
     }
     return [...out.values()];
   });

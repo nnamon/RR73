@@ -178,6 +178,7 @@
   /* The station map in a page that scrolls, and the path to one station in a sheet. */
   --rr-map-inline: 240px;
   --rr-map-path: 168px;
+  --rr-map-tall: 320px;
   --rr-hero: 28px;
   --rr-kbd: 26px;
   --rr-table-head: 30px;

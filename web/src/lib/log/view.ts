@@ -86,13 +86,6 @@ export function groupByDay(qsos: readonly Qso[], now: number): DayGroup[] {
   return groups;
 }
 
-/** Search by callsign, grid, reference or comment. */
-export function matches(q: Qso, query: string): boolean {
-  const t = query.trim().toUpperCase();
-  if (!t) return true;
-  return [q.call, q.gridsquare.toUpperCase(), q.myPotaRef, q.mySotaRef, q.myWwffRef, q.myIota, q.potaRef, q.sotaRef, q.wwffRef, q.iota, q.comment.toUpperCase()].some((f) => f.includes(t));
-}
-
 /** ok: delivered or submitted. wait: queued or needing a file. idle: not sent yet. bad: refused. */
 export type Tone = 'ok' | 'wait' | 'idle' | 'bad';
 

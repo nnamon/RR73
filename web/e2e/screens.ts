@@ -52,6 +52,7 @@ export const SCREENS: readonly Screen[] = [
   { name: 'wavelog', path: '#/settings/logging/wavelog', heading: 'Wavelog' },
   { name: 'log-all', path: '#/log', heading: 'Log', seed: 'log' },
   { name: 'log-todo', path: '#/log/todo', heading: 'Log', seed: 'log' },
+  { name: 'log-stats', path: '#/log/stats', heading: 'Statistics', seed: 'log' },
   { name: 'log-activations', path: '#/log/activations', heading: 'Log', seed: 'log', features: ACTIVATIONS },
   { name: 'spots-running', path: '#/spots', heading: 'Spots', seed: 'running', features: ACTIVATIONS },
   { name: 'operate-running', path: '#/operate', heading: 'Operate', seed: 'running', features: ACTIVATIONS },

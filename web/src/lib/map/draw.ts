@@ -40,7 +40,7 @@ export interface MapDot {
   approx?: boolean;
   /** Signal strength, 0 to 1: the dot's size. */
   strength: number;
-  /** Fill, or null for the plain dot. */
+  /** Fill, 'accent' for the accent colour, or null for the plain dot. */
   colour: string | null;
   /** 0 for the newest slot to 1 for the oldest: older dots fade. */
   age: number;
