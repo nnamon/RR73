@@ -26,6 +26,7 @@ Every upload and every optional feature stays off until you turn it on in Settin
 - Halt is always on screen, and the watchdog stops Tx after 6 min without a touch. You can change the limit in Settings.
 - Decode colours mark messages to your call, CQs, new DXCC entities, continents, zones, grids and calls, and stations already worked. One of the colour schemes is designed for colour blindness.
 - Chips filter the list to CQ, New, To me or Rx freq, and Hide worked drops stations already logged on the band and mode.
+- A map drawn around your grid shows the stations in the list with their true distance and bearing, and which of them are in the dark.
 - A Clock badge appears when the phone's clock is 1 s or more off.
 
 ### Decoding
@@ -39,6 +40,7 @@ Every upload and every optional feature stays off until you turn it on in Settin
 ### Logging and activations
 
 - The log is kept on the phone and works offline.
+- A search finds QSOs by callsign, country, band, mode or date, and Statistics counts the countries, grids and zones worked and draws them on a map.
 - QSOs go to Wavelog when you send them or automatically. When Wavelog refuses one, the log shows the reason and a Fix button.
 - Read Wavelog's log counts the QSOs in Wavelog, logged from any station, for decode colours, New and Hide worked. Dupes, Hunt and Repeat CQ count only the phone's log.
 - ADIF export and import, and a backup of the whole log in one file.
@@ -46,7 +48,7 @@ Every upload and every optional feature stays off until you turn it on in Settin
 - Park and summit suggestions by name or from the phone's GPS position.
 - POTA, SOTA and WWFF upload files for each activation.
 - Spots lists POTA activators and DX cluster spots.
-- A relay can report your decodes to PSK Reporter, and Heard you lists the stations that heard your signal in the last 30 min.
+- A relay can report your decodes to PSK Reporter, and Heard you lists and maps the stations that heard your signal in the last 30 min.
 
 <table>
 <tr>
@@ -99,9 +101,9 @@ These figures come from `rr73-bench`. SNR is measured in a 2500 Hz bandwidth, an
 | FT4 SNR50, white noise | −17.1 dB | −17.6 dB |
 | LQ8 SNR50, white noise | −21.3 dB | −21.5 dB |
 | LQ8 SNR50, Watterson fading | −18.7 dB | −18.9 dB |
-| FT8, reference decodes found in 350 slots recorded on 40m | 95% | 96% |
+| FT8, reference decodes found in 350 slots recorded on 40m | 96% | 98% |
 
-Neither column gave a false decode in 5000 FT8 or 10000 FT4 noise-only slots, and the later stages gave none in 5000 LQ8 noise-only slots. A priori decoding moves the SNR50 of FT8 replies in a QSO from −21.4 to −22.7 dB, also with no false decodes in 5000 noise-only slots. On 1648 recorded FT8 slots from 6 public web SDRs, the app's three passes match 42950 of the 44840 decodes `jt9 -d 3` makes (experiment 0015). The method and data sets are in `docs/bench.md`, decision records 0007 and 0009 and experiments 0008, 0011, 0012, 0013 and 0015.
+Neither column gave a false decode in 5000 FT8 or 10000 FT4 noise-only slots, and the later stages gave none in 5000 LQ8 noise-only slots. A priori decoding moves the SNR50 of FT8 replies in a QSO from −21.4 to −22.7 dB, also with no false decodes in 5000 noise-only slots. On 1648 recorded FT8 slots from 6 public web SDRs, the app's three passes match 43571 of the 44840 decodes `jt9 -d 3` makes (experiment 0016). The method and data sets are in `docs/bench.md`, decision records 0007 and 0009 and experiments 0008, 0011, 0012, 0013, 0015 and 0016.
 
 ## Requirements
 

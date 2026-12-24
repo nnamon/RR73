@@ -2,7 +2,7 @@
 
 Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
 
-A map of the stations being heard, drawn around the operator. It answers what the decode list leaves to the operator's head: which way the band is open, how far, and where a station is. It works offline, takes nothing from a map service, and shows only what RR73 has decoded, logged or been told by PSK Reporter.
+A map of the stations being heard, drawn around the operator. The decode list gives callsigns and grids; the map shows which way the band is open, how far, and where each station is. It works offline, takes nothing from a map service, and shows only what RR73 has decoded, logged or been told by PSK Reporter.
 
 ## Where it shows
 
