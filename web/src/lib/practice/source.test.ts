@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SlotRunner, type SlotFeed } from './source';
+import { NOISE_RMS } from './render';
+import { SlotRunner, noiseLoops, type SlotFeed } from './source';
 
 /** An audio context that records the slot buffers started and stopped. */
 function fakeContext() {
@@ -31,6 +32,33 @@ function fakeContext() {
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
+
+describe('noiseLoops', () => {
+  const loops = noiseLoops();
+  const at = (i: number) => loops.reduce((sum, l) => sum + l[i % l.length], 0);
+
+  it('add up to the band’s noise level', () => {
+    let power = 0;
+    const n = 20 * 12_000;
+    for (let i = 0; i < n; i++) power += at(i) ** 2;
+    expect(Math.sqrt(power / n) / NOISE_RMS).toBeCloseTo(1, 1);
+  });
+
+  it('do not repeat the band after the length of one of them', () => {
+    const n = 5 * 12_000;
+    for (const l of loops) {
+      let [same, a, b] = [0, 0, 0];
+      for (let i = 0; i < n; i++) {
+        const [x, y] = [at(i), at(i + l.length)];
+        same += x * y;
+        a += x * x;
+        b += y * y;
+      }
+      // One loop alone gives 1.
+      expect(same / Math.sqrt(a * b)).toBeLessThan(0.4);
+    }
+  });
+});
 
 describe('SlotRunner', () => {
   it('stops the slot under way when the band leaves the slot modes, and renders none until it is back', async () => {

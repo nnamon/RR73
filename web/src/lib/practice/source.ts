@@ -28,8 +28,18 @@ export interface SlotFeed {
   synth(text: string, mode: Mode, f0Hz: number): Promise<Float32Array>;
 }
 
-/** The noise loop: 9.7 s, so its repeats never line up with the slots. */
-const NOISE_S = 9.7;
+/**
+ * The loops the band's noise is the sum of, s. One loop alone repeats the whole band, which the
+ * long averages of WSPR's waterfall draw as a ripple. These 3 together repeat after 25 h, and none
+ * lines up with the slots.
+ */
+const NOISE_LOOPS_S = [7.3, 9.7, 13.1];
+
+/** The noise loops at 12 kHz, NOISE_RMS together. */
+export function noiseLoops(): Float32Array[] {
+  const rms = NOISE_RMS / Math.sqrt(NOISE_LOOPS_S.length);
+  return NOISE_LOOPS_S.map((s, i) => noise(Math.round(s * SLOT_RATE), rms, 0x7273 + i));
+}
 /**
  * A slot is rendered this long before it starts, ms: later than the operator's latest start in
  * the slot before (4.5 s into an FT8 slot, 1.75 s into an FT4 one), and early enough for a
@@ -80,12 +90,14 @@ export class PracticeInput implements InputSource {
 
   async open(ctx: AudioContext): Promise<OpenedInput> {
     const out = ctx.createGain();
-    const loop = ctx.createBufferSource();
-    const n = Math.round(NOISE_S * SLOT_RATE);
-    loop.buffer = bufferOf(ctx, noise(n, NOISE_RMS, 0x7273));
-    loop.loop = true;
-    loop.connect(out);
-    loop.start();
+    const loops = noiseLoops().map((samples) => {
+      const loop = ctx.createBufferSource();
+      loop.buffer = bufferOf(ctx, samples);
+      loop.loop = true;
+      loop.connect(out);
+      loop.start();
+      return loop;
+    });
     const runner = new SlotRunner(ctx, out, this.feed, this.now);
     runner.start();
     const streams = this.stream ? new StreamRunner(ctx, out, this.stream, this.now) : null;
@@ -97,12 +109,14 @@ export class PracticeInput implements InputSource {
       close() {
         runner.stop();
         streams?.stop();
-        try {
-          loop.stop();
-        } catch {
-          // Not started.
+        for (const loop of loops) {
+          try {
+            loop.stop();
+          } catch {
+            // Not started.
+          }
+          loop.disconnect();
         }
-        loop.disconnect();
         out.disconnect();
       },
     };
