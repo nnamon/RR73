@@ -89,6 +89,7 @@ pub fn depth(
         .map_err(|e| e.to_string())?;
     let subtractor = ModelSubtract {
         smooth_s: config.subtract.smooth_s,
+        smooth_doublings: config.subtract.smooth_doublings,
         refine: config.subtract.refine,
     };
     let mut rows = Vec::new();
@@ -173,6 +174,7 @@ mod tests {
         let config = DecoderConfig::preset("subtract-3-osd2").expect("preset");
         let subtractor = ModelSubtract {
             smooth_s: config.subtract.smooth_s,
+            smooth_doublings: config.subtract.smooth_doublings,
             refine: true,
         };
         let d = one(&config, &subtractor, &CASES[2], 1).expect("decoded");

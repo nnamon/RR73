@@ -532,8 +532,9 @@ pub enum OsdMessages {
     Standard,
     /// As `standard`, and at least one callsign already known from other decodes.
     StandardKnown,
-    /// As `standard`, without `R` before a locator, a form of VHF contests that HF traffic
-    /// does not send. About half of random type 1 and 2 payloads carry it (experiment 0013).
+    /// As `standard`, without the forms of VHF contests: `R` before a locator, `/R` on a callsign
+    /// not heard with it yet, and `/P` on both callsigns. Random payloads set each of these flags
+    /// half of the time (experiments 0013 and 0016).
     StandardHf,
 }
 
@@ -554,20 +555,28 @@ pub enum SubtractKind {
 pub struct SubtractParams {
     /// Implementation.
     pub kind: SubtractKind,
-    /// Moving-average length for the amplitude estimate, in seconds (used by `model`).
-    pub smooth_s: f32,
-    /// Refine start and frequency from the decoded tones before subtracting (used by
+    /// Length of the shortest moving average for the amplitude estimate, in seconds (used by
     /// `model`).
+    pub smooth_s: f32,
+    /// How many longer averages are tried, each twice as long as the one before. The one that best
+    /// predicts each short stretch of the signal from the audio around it is used (experiment
+    /// 0016).
+    #[serde(default)]
+    pub smooth_doublings: usize,
+    /// Refine start and frequency from the decoded tones before subtracting (used by `model`).
     pub refine: bool,
-    /// At the start of the stage, rebuild the residual from the slot audio by subtracting every
-    /// earlier decode again, strongest first (experiment 0015).
+    /// How often a decode with a neighbour is estimated again after the subtraction, with its
+    /// neighbours removed (experiment 0016).
     #[serde(default)]
-    pub restart: bool,
-    /// The rebuild runs only in slots with at most this many decodes so far; the busiest slots
-    /// are the slowest, and the rebuild adds most to their time (experiment 0015). `None` sets
-    /// no limit.
-    #[serde(default)]
-    pub restart_max_decodes: Option<usize>,
+    pub refit: usize,
+    /// The widest gap between the base tones of two neighbours, in signal widths (FT8 50 Hz, FT4
+    /// 83 Hz).
+    #[serde(default = "refit_gap")]
+    pub refit_gap: f32,
+}
+
+fn refit_gap() -> f32 {
+    3.0
 }
 
 impl DecoderConfig {
@@ -666,9 +675,10 @@ impl DecoderConfig {
             subtract: SubtractParams {
                 kind: SubtractKind::None,
                 smooth_s: 0.16,
+                smooth_doublings: 0,
                 refine: false,
-                restart: false,
-                restart_max_decodes: None,
+                refit: 0,
+                refit_gap: refit_gap(),
             },
             passes: 1,
             ap: ApParams::default(),
@@ -686,9 +696,10 @@ impl DecoderConfig {
         c.subtract = SubtractParams {
             kind: SubtractKind::Model,
             smooth_s: 0.16,
+            smooth_doublings: 0,
             refine: true,
-            restart: false,
-            restart_max_decodes: None,
+            refit: 0,
+            refit_gap: refit_gap(),
         };
         c
     }
@@ -764,13 +775,22 @@ impl DecoderConfig {
         self
     }
 
-    /// OSD messages without `R` before a locator, and `CQ` tried a priori with belief
-    /// propagation on every FT8 and FT4 candidate that fails (experiment 0013). OSD locators
-    /// within 6000 km of the sender's country (experiment 0015).
+    /// OSD messages without the forms of VHF contests (experiments 0013 and 0016), and `CQ` tried
+    /// a priori with belief propagation on every FT8 and FT4 candidate that fails (experiment
+    /// 0013). OSD locators within 6000 km of the sender's country (experiment 0015).
     fn with_hf_rules(mut self) -> Self {
         self.validate.osd_messages = OsdMessages::StandardHf;
         self.validate.osd_locator_max_km = Some(6000.0);
         self.ap.cq = true;
+        self
+    }
+
+    /// The amplitude averaged over 0.16, 0.32 or 0.64 s, whichever suits the signal, and decodes
+    /// with a neighbour within 3 signal widths estimated once more with it removed (experiment
+    /// 0016).
+    fn with_deeper_subtraction(mut self) -> Self {
+        self.subtract.smooth_doublings = 2;
+        self.subtract.refit = 1;
         self
     }
 
@@ -786,7 +806,8 @@ impl DecoderConfig {
                 .with_passband_edge()
                 .with_normalised_set()
                 .with_overlap_retries()
-                .with_hf_rules()),
+                .with_hf_rules()
+                .with_deeper_subtraction()),
             other => Err(ConfigError::UnknownPreset(other.to_string())),
         }
     }
@@ -884,6 +905,12 @@ impl DecoderConfig {
         }
         if !(self.subtract.smooth_s > 0.0 && self.subtract.smooth_s <= 15.0) {
             return bad("subtract.smooth_s must be in (0, 15] s");
+        }
+        if self.subtract.smooth_doublings > 6 {
+            return bad("subtract.smooth_doublings must be 0 to 6");
+        }
+        if self.subtract.refit > 4 || !(0.0..=100.0).contains(&self.subtract.refit_gap) {
+            return bad("subtract.refit must be 0 to 4 and refit_gap 0 to 100 signal widths");
         }
         if !(1..=8).contains(&self.passes) {
             return bad("passes must be 1 to 8");
@@ -997,6 +1024,10 @@ mod tests {
         );
         assert_eq!(c.block_min_sync(Mode::Ft8, 4.5), 8);
         assert_eq!(c.demod.weak_grid_sync(Mode::Ft8), 8);
+        // Subtraction with a fitted average, and neighbours estimated again (experiment 0016).
+        let s = &c.subtract;
+        assert_eq!((s.smooth_s, s.smooth_doublings), (0.16, 2));
+        assert_eq!((s.refit, s.refit_gap), (1, 3.0));
         // The research reference keeps the ft8_lib method.
         let b = DecoderConfig::baseline();
         assert!(!b.snr.passband && b.spectrogram.freq_max_hz == 3000.0);
@@ -1053,6 +1084,10 @@ mod tests {
             "pairs.max_interferers=0",
             "pairs.max_interferers=5",
             "pairs.max_retries=257",
+            "subtract.smooth_doublings=7",
+            "subtract.refit=5",
+            "subtract.refit_gap=-1",
+            "subtract.refit_gap=NaN",
         ] {
             assert!(
                 matches!(base.with_overrides(&[bad]), Err(ConfigError::Invalid(_))),

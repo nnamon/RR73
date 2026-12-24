@@ -15,6 +15,8 @@
 //! returned stays valid. On an M4 the longest step does about 4 ms of work in a browser
 //! worker (experiment 0009).
 
+use std::collections::VecDeque;
+
 use rr73_dsp::{SpectrogramConfig, SpectrogramPlan};
 use rr73_ft8::Mode;
 
@@ -28,6 +30,7 @@ use crate::pipeline::{DecodeContext, Pipeline, SAMPLE_RATE, SlotAudio, Workspace
 use crate::refine::Refined;
 use crate::report::{Decode, DecodeReport, DecodeStats, DecodedMessage, StageTimings};
 use crate::snr::SnrScale;
+use crate::subtract::Held;
 use crate::validate::{Rejection, Validated};
 use crate::view::{Candidate, SymbolView, frame_range};
 
@@ -263,8 +266,8 @@ enum Phase {
     /// Retry the pass's failed candidates under their neighbours from this one onward
     /// (experiment 0012).
     Pairs(usize),
-    /// Subtract this pass's decodes from this index onward.
-    Subtract(usize),
+    /// Subtract this pass's decodes.
+    Subtract,
     /// Every stage has run.
     Done,
 }
@@ -292,12 +295,10 @@ pub struct DecodeSession {
     geometry: Option<StageGeometry>,
     decodes: Vec<Decode>,
     stage_of: Vec<usize>,
-    subtracted: usize,
-    /// The slot audio, kept when a stage rebuilds its residual (`subtract.restart`).
-    original: Vec<f32>,
-    /// Decodes in the order a restarting stage subtracts them, the next one to subtract, and
-    /// the stage they are for.
-    restart: Option<(Vec<usize>, usize, usize)>,
+    /// Decodes to subtract, or to estimate again, in order.
+    queue: VecDeque<usize>,
+    /// What was taken out of the audio for each decode subtracted or queued so far.
+    held: Vec<Held>,
     pass_start: usize,
     stats: DecodeStats,
     timings: StageTimings,
@@ -352,11 +353,6 @@ impl DecodeSession {
         let mut residual = std::mem::take(&mut ctx.ws.audio);
         residual.clear();
         residual.extend_from_slice(audio.samples);
-        let original = if stages.iter().any(|s| s.config.subtract.restart) {
-            audio.samples.to_vec()
-        } else {
-            Vec::new()
-        };
         let count = stages.len();
         // The CQ hypothesis comes first, so it is tried last; each stage's `ap.cq` turns it on.
         let mut hyps: Vec<Hypothesis> = ap::cq_hypothesis(audio.mode).into_iter().collect();
@@ -380,9 +376,8 @@ impl DecodeSession {
             geometry: None,
             decodes: Vec::new(),
             stage_of: Vec::new(),
-            subtracted: 0,
-            original,
-            restart: None,
+            queue: VecDeque::new(),
+            held: Vec::new(),
             pass_start: 0,
             stats: DecodeStats::default(),
             timings: StageTimings::default(),
@@ -429,7 +424,7 @@ impl DecodeSession {
             Phase::Search(_) => "search",
             Phase::Candidates(_) => "candidates",
             Phase::Pairs(_) => "pairs",
-            Phase::Subtract(_) => "subtract",
+            Phase::Subtract => "subtract",
             Phase::Done => "done",
         }
     }
@@ -524,7 +519,7 @@ impl DecodeSession {
             Phase::Search(from) => self.search(from),
             Phase::Candidates(from) => self.candidates(from, &mut out.decodes),
             Phase::Pairs(k) => self.pairs(k, &mut out.decodes),
-            Phase::Subtract(from) => self.subtract(from),
+            Phase::Subtract => self.subtract(),
             Phase::Done => {}
         }
         if let Some(s) = self.stage_seconds.get_mut(stage) {
@@ -575,76 +570,70 @@ impl DecodeSession {
         }
     }
 
-    /// One step of a restarting stage's rebuild: the residual reset to the slot audio, then up
-    /// to [`SUBTRACTIONS_PER_STEP`] earlier decodes subtracted, strongest first. `false` when the
-    /// stage does not restart or the rebuild is done.
-    fn restart_step(&mut self) -> bool {
-        let stage = &self.stages[self.stage];
-        if !stage.config.subtract.restart
-            || stage.config.subtract.kind == SubtractKind::None
-            || self.decodes.is_empty()
-            || stage
-                .config
-                .subtract
-                .restart_max_decodes
-                .is_some_and(|n| self.decodes.len() > n)
-            || self.original.len() != self.audio.len()
-        {
-            return false;
-        }
-        if self.restart.as_ref().is_none_or(|r| r.2 != self.stage) {
-            self.audio.copy_from_slice(&self.original);
-            let mut order: Vec<usize> = (0..self.decodes.len()).collect();
-            order.sort_by(|&a, &b| self.decodes[b].snr_db.total_cmp(&self.decodes[a].snr_db));
-            self.restart = Some((order, 0, self.stage));
-            return true;
-        }
-        let Some((order, next, _)) = self.restart.as_mut() else {
-            return false;
-        };
-        if *next >= order.len() {
-            self.subtracted = self.decodes.len();
-            return false;
-        }
-        let to = (*next + SUBTRACTIONS_PER_STEP).min(order.len());
+    /// One step of subtraction with this stage's subtractor. Decodes still in the audio come out
+    /// strongest first. With `subtract.refit`, each of them and each neighbour of one of them is then
+    /// estimated again with the others removed. `false` when nothing is left to do.
+    fn subtract_step(&mut self) -> bool {
         let sw = Stopwatch::start();
-        for &i in &order[*next..to] {
-            stage.pipeline.subtractor.subtract(
+        if self.queue.is_empty() {
+            self.queue_subtractions();
+        }
+        if self.queue.is_empty() {
+            return false;
+        }
+        let subtractor = &self.stages[self.stage].pipeline.subtractor;
+        for _ in 0..SUBTRACTIONS_PER_STEP {
+            let Some(i) = self.queue.pop_front() else {
+                break;
+            };
+            subtractor.take(
                 self.layout,
                 &mut self.audio,
-                std::slice::from_ref(&self.decodes[i]),
+                &self.decodes[i],
+                &mut self.held[i],
                 &mut self.ctx.ws.subtract,
             );
         }
-        *next = to;
         self.timings.subtract_s += sw.elapsed_s();
         true
     }
 
-    /// Subtracts up to [`SUBTRACTIONS_PER_STEP`] decodes that earlier stages left in the
-    /// audio, with this stage's subtractor; once none are left, sets up the stage's
-    /// spectrogram and search range.
-    fn start_stage(&mut self) {
-        if self.restart_step() {
+    /// Queues the decodes that no stage has subtracted yet, then the ones to estimate again.
+    fn queue_subtractions(&mut self) {
+        let params = &self.stages[self.stage].config.subtract;
+        let d = &self.decodes;
+        let (from, count) = (self.held.len(), d.len());
+        if params.kind == SubtractKind::None || from >= count {
             return;
         }
-        let from = self.subtracted;
-        let stage = &self.stages[self.stage];
-        if stage.config.subtract.kind != SubtractKind::None && from < self.decodes.len() {
-            // A bounded share per step; the phase stays until none are left.
-            let to = (from + SUBTRACTIONS_PER_STEP).min(self.decodes.len());
-            let sw = Stopwatch::start();
-            stage.pipeline.subtractor.subtract(
-                self.layout,
-                &mut self.audio,
-                &self.decodes[from..to],
-                &mut self.ctx.ws.subtract,
-            );
-            self.timings.subtract_s += sw.elapsed_s();
-            self.subtracted = to;
-            return;
+        let strongest_first = |a: &usize, b: &usize| d[*b].snr_db.total_cmp(&d[*a].snr_db);
+        let mut fresh: Vec<usize> = (from..count).collect();
+        fresh.sort_by(strongest_first);
+        self.queue.extend(fresh);
+        if params.refit > 0 {
+            let gap = params.refit_gap * self.layout.tones as f32 * self.layout.tone_spacing_hz;
+            let near = |i: usize, j: usize| i != j && (d[i].freq_hz - d[j].freq_hz).abs() < gap;
+            // An older decode is estimated again only for a new neighbour.
+            let mut again: Vec<usize> = (0..count)
+                .filter(|&i| {
+                    let mut others = if i < from { from..count } else { 0..count };
+                    others.any(|j| near(i, j))
+                })
+                .collect();
+            again.sort_by(strongest_first);
+            for _ in 0..params.refit {
+                self.queue.extend(&again);
+            }
         }
+        self.held.resize(count, Held::default());
+    }
 
+    /// Subtracts the decodes that earlier stages left in the audio, one step at a time; once none
+    /// are left, sets up the stage's spectrogram and search range.
+    fn start_stage(&mut self) {
+        if self.subtract_step() {
+            return;
+        }
         let config = &self.stages[self.stage].config;
         let sp = &config.spectrogram;
         let Ok(mut spec_config) = SpectrogramConfig::oversampled(
@@ -1171,7 +1160,7 @@ impl DecodeSession {
         if self.pass >= passes || self.decodes.len() == self.pass_start {
             self.finish_stage();
         } else {
-            self.phase = Phase::Subtract(self.pass_start);
+            self.phase = Phase::Subtract;
         }
     }
 
@@ -1538,31 +1527,15 @@ impl DecodeSession {
         Some(by)
     }
 
-    /// Subtracts up to [`SUBTRACTIONS_PER_STEP`] of this pass's decodes.
-    fn subtract(&mut self, from: usize) {
-        let to = (from + SUBTRACTIONS_PER_STEP).min(self.decodes.len());
-        let sw = Stopwatch::start();
-        let pipeline = &self.stages[self.stage].pipeline;
-        pipeline.subtractor.subtract(
-            self.layout,
-            &mut self.audio,
-            &self.decodes[from..to],
-            &mut self.ctx.ws.subtract,
-        );
-        self.timings.subtract_s += sw.elapsed_s();
-        if self.stages[self.stage].config.subtract.kind != SubtractKind::None {
-            self.subtracted = to;
+    /// Subtracts this pass's decodes one step at a time, then starts the next pass.
+    fn subtract(&mut self) {
+        self.subtract_step();
+        if self.queue.is_empty() {
+            self.phase = Phase::StartPass;
         }
-        self.phase = if to < self.decodes.len() {
-            Phase::Subtract(to)
-        } else {
-            Phase::StartPass
-        };
     }
 }
 
-/// `true` when `config` retries failed candidates under overlapping signals: it asks for them,
-/// and the block demodulator and the model subtraction they need are in use.
 /// Records the callsigns a decode carries in full, so later hashes of them resolve. An LQ8
 /// decode also has its hashes resolved and its text rendered with them.
 fn learn(hashes: &mut rr73_ft8::CallsignHashes, lq8: &mut rr73_ft8::lq8::CallTable, valid: &mut Validated) {
@@ -1579,6 +1552,8 @@ fn learn(hashes: &mut rr73_ft8::CallsignHashes, lq8: &mut rr73_ft8::lq8::CallTab
     }
 }
 
+/// `true` when `config` retries failed candidates under overlapping signals: it asks for them,
+/// and the block demodulator and the model subtraction they need are in use.
 fn pairs_enabled(config: &DecoderConfig) -> bool {
     config.pairs.enabled
         && config.demod.kind == DemodKind::Block

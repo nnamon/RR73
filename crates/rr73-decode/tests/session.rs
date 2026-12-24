@@ -512,46 +512,70 @@ fn step_into_stage(session: &mut DecodeSession, stage: usize) {
 }
 
 #[test]
-fn a_restarting_stage_rebuilds_the_residual_strongest_first() {
+fn decodes_come_out_strongest_first_and_neighbours_are_estimated_again() {
     use rr73_decode::stages::Subtractor;
-    use rr73_decode::subtract::{ModelSubtract, SubtractScratch};
+    use rr73_decode::subtract::{Held, ModelSubtract, SubtractScratch};
     let audio = crowded();
     let slot = SlotAudio::new(&audio, Mode::Ft8);
-    let stages = Stage::plan("subtract-3-osd2; subtract-3-osd2 subtract.restart=true").expect("plan");
-    let mut session = DecodeSession::new(&slot, stages);
-    let first = session.next_stage().expect("stage 1");
-    assert!(first.len() >= 4, "{first:?}");
-    step_into_stage(&mut session, 1);
-
-    let mut order = first.clone();
-    order.sort_by(|a, b| b.snr_db.total_cmp(&a.snr_db));
-    let mut expected = audio.clone();
     let model = ModelSubtract {
         smooth_s: 0.16,
+        smooth_doublings: 2,
         refine: true,
     };
     let layout = rr73_decode::pipeline::layout(Mode::Ft8);
     let mut scratch = SubtractScratch::default();
-    for d in &order {
-        model.subtract(layout, &mut expected, std::slice::from_ref(d), &mut scratch);
+    for (refit, gap_hz) in [(0, 100.0), (1, 100.0), (2, 700.0)] {
+        let stage = format!("subtract-3-osd2 subtract.refit={refit}");
+        let plan = format!("{stage} passes=1; {stage} subtract.refit_gap={}", gap_hz / 50.0);
+        let mut session = DecodeSession::new(&slot, Stage::plan(&plan).expect("plan"));
+        let mut order = session.next_stage().expect("stage 1");
+        assert!(order.len() >= 4, "{order:?}");
+        assert_eq!(
+            session.residual(),
+            &audio[..],
+            "the last pass leaves its decodes in"
+        );
+        step_into_stage(&mut session, 1);
+
+        order.sort_by(|a, b| b.snr_db.total_cmp(&a.snr_db));
+        let mut expected = audio.clone();
+        let mut held = vec![Held::default(); order.len()];
+        for (d, held) in order.iter().zip(&mut held) {
+            model.take(layout, &mut expected, d, held, &mut scratch);
+        }
+        let near = |a: usize, b: usize| a != b && (order[a].freq_hz - order[b].freq_hz).abs() < gap_hz;
+        let crowded: Vec<usize> = (0..order.len())
+            .filter(|&a| (0..order.len()).any(|b| near(a, b)))
+            .collect();
+        assert!(!crowded.is_empty());
+        for _ in 0..refit {
+            for &i in &crowded {
+                model.take(layout, &mut expected, &order[i], &mut held[i], &mut scratch);
+            }
+        }
+        assert_eq!(session.residual(), &expected[..], "refit {refit}");
     }
-    assert_eq!(session.residual(), &expected[..]);
 }
 
 #[test]
-fn the_rebuild_skips_slots_with_more_decodes_than_its_limit() {
-    let audio = crowded();
+fn estimating_neighbours_again_takes_more_of_them_out() {
+    // Two strong signals 20 Hz apart, a third of a second apart in time.
+    let signals = vec![
+        SimSignal::new("CQ DL1ABC JO62", 1500.0, 0.0, 6.0),
+        SimSignal::new("G4ABC PA9XYZ JO22", 1520.0, 0.3, 4.0),
+    ];
+    let noise = render(Vec::new(), 77);
+    let audio = render(signals, 77);
     let slot = SlotAudio::new(&audio, Mode::Ft8);
-    let run = |plan: &str| {
-        let mut session = DecodeSession::new(&slot, Stage::plan(plan).expect("plan"));
-        session.next_stage().expect("stage 1");
+    let left_db = |refit: usize| {
+        let stage = format!("subtract-3-osd2 subtract.refit={refit}");
+        let plan = Stage::plan(&format!("{stage}; {stage}")).expect("plan");
+        let mut session = DecodeSession::new(&slot, plan);
+        assert_eq!(session.next_stage().expect("stage 1").len(), 2);
         step_into_stage(&mut session, 1);
-        session.residual().to_vec()
+        let power = |a: &[f32]| -> f64 { a.iter().zip(&noise).map(|(x, n)| f64::from(x - n).powi(2)).sum() };
+        10.0 * (power(session.residual()) / power(&audio)).log10()
     };
-    let plain = run("subtract-3-osd2; subtract-3-osd2");
-    let limited =
-        run("subtract-3-osd2; subtract-3-osd2 subtract.restart=true subtract.restart_max_decodes=2");
-    let rebuilt = run("subtract-3-osd2; subtract-3-osd2 subtract.restart=true");
-    assert_eq!(limited, plain);
-    assert_ne!(rebuilt, plain);
+    let (once, again) = (left_db(0), left_db(1));
+    assert!(again < once - 3.0, "{once:.1} dB left, then {again:.1} dB");
 }

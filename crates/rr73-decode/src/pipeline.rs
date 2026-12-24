@@ -252,6 +252,7 @@ impl Pipeline {
             SubtractKind::None => Box::new(NoSubtract),
             SubtractKind::Model => Box::new(ModelSubtract {
                 smooth_s: config.subtract.smooth_s,
+                smooth_doublings: config.subtract.smooth_doublings,
                 refine: config.subtract.refine,
             }),
         };

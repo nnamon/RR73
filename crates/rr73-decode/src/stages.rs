@@ -4,7 +4,7 @@
 use crate::layout::FrameLayout;
 use crate::refine::{BasebandRefine, RefineScratch, Refined};
 use crate::report::Decode;
-use crate::subtract::SubtractScratch;
+use crate::subtract::{Held, SubtractScratch};
 use crate::view::{Candidate, SymbolView};
 
 /// Improves a candidate's time and frequency before demodulation.
@@ -57,15 +57,30 @@ pub trait Subtractor {
     /// Short name used in reports.
     fn name(&self) -> &'static str;
 
-    /// Subtracts `decodes` (found by the pass that ended) from `audio` (12 kHz, slot start
-    /// at sample 0), using `scratch` for working buffers.
+    /// Subtracts one decode from `audio` (12 kHz, slot start at sample 0) and keeps what it took out
+    /// in `held`, using `scratch` for working buffers. A decode that is out already is estimated
+    /// again, as if it had been put back.
+    fn take(
+        &self,
+        layout: &FrameLayout,
+        audio: &mut [f32],
+        decode: &Decode,
+        held: &mut Held,
+        scratch: &mut SubtractScratch,
+    );
+
+    /// Subtracts `decodes` one after another.
     fn subtract(
         &self,
         layout: &FrameLayout,
         audio: &mut [f32],
         decodes: &[Decode],
         scratch: &mut SubtractScratch,
-    );
+    ) {
+        for d in decodes {
+            self.take(layout, audio, d, &mut Held::default(), scratch);
+        }
+    }
 }
 
 /// Leaves the audio unchanged.
@@ -77,11 +92,12 @@ impl Subtractor for NoSubtract {
         "none"
     }
 
-    fn subtract(
+    fn take(
         &self,
         _layout: &FrameLayout,
         _audio: &mut [f32],
-        _decodes: &[Decode],
+        _decode: &Decode,
+        _held: &mut Held,
         _scratch: &mut SubtractScratch,
     ) {
     }

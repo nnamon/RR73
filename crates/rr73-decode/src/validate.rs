@@ -131,9 +131,20 @@ pub fn plausible(message: &Message, rule: OsdMessages, hashes: &CallsignHashes) 
     }
     match rule {
         OsdMessages::StandardKnown => known(de, hashes) || to.is_some_and(|c| known(c, hashes)),
-        OsdMessages::StandardHf => !matches!(exchange, Exchange::Grid { ack: true, .. }),
+        OsdMessages::StandardHf => {
+            !matches!(exchange, Exchange::Grid { ack: true, .. }) && flags_fit(de, to, hashes)
+        }
         _ => true,
     }
+}
+
+/// `true` when the flags after the callsigns are ones HF stations send. A random payload sets each
+/// flag half of the time, so `/R`, a rover in a VHF contest, passes only on a callsign already
+/// heard with it, and `/P` on one of the two callsigns (experiment 0016).
+fn flags_fit(de: &Callsign, to: Option<&Callsign>, hashes: &CallsignHashes) -> bool {
+    let portable = |c: &Callsign| c.as_str().ends_with("/P");
+    let fits = |c: &Callsign| !c.as_str().ends_with("/R") || known(c, hashes);
+    fits(de) && to.is_none_or(|c| fits(c) && !(portable(c) && portable(de)))
 }
 
 /// The place check on a standard message decoded by OSD: a locator lies within `max_km` of an
@@ -301,7 +312,7 @@ mod tests {
             "CQ K1ABC FN42",
             "K1ABC W9XYZ R-15",
             "G4ABC/P PA9XYZ JO22",
-            "K1ABC W9XYZ/R EN61",
+            "G4ABC PA9XYZ/P RR73",
         ] {
             assert!(check(ok, OsdMessages::StandardHf), "{ok}");
         }
@@ -309,6 +320,27 @@ mod tests {
             assert!(check(bad, OsdMessages::Standard), "{bad}");
             assert!(!check(bad, OsdMessages::StandardHf), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_hf_rule_takes_a_rover_only_once_heard_and_one_portable_station() {
+        let mut hashes = CallsignHashes::new();
+        let check = |text: &str, rule, hashes: &CallsignHashes| {
+            plausible(&Message::parse(text).expect(text), rule, hashes)
+        };
+        let hf = OsdMessages::StandardHf;
+        for bad in [
+            "CQ W9XYZ/R EN61",
+            "K1ABC W9XYZ/R EN61",
+            "W9XYZ/R K1ABC -12",
+            "G4ABC/P PA9XYZ/P JO22",
+        ] {
+            assert!(check(bad, OsdMessages::Standard, &hashes), "{bad}");
+            assert!(!check(bad, hf, &hashes), "{bad}");
+        }
+        hashes.learn(&Message::parse("CQ W9XYZ/R EN61").expect("parse"));
+        assert!(check("W9XYZ/R K1ABC -12", hf, &hashes));
+        assert!(!check("W9XYZ/R K1ABC/R -12", hf, &hashes));
     }
 
     #[test]

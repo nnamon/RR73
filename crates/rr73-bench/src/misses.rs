@@ -324,6 +324,7 @@ fn analyse_slot(
     let sub = &stages[0].1.subtract;
     let subtractor = ModelSubtract {
         smooth_s: sub.smooth_s,
+        smooth_doublings: sub.smooth_doublings,
         refine: sub.refine,
     };
     let mut residual = samples.to_vec();
