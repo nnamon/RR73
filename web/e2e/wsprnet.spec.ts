@@ -3,7 +3,7 @@
 // https://wsprnet.org/post/ (page.route) receives one form-encoded record per spot, or one
 // wsprstat for a slot without spots. The page's clock runs past the random 0 to 20 s wait. No
 // request reaches a real server.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('uploads each WSPR slot to WSPRnet, one record per spot', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;

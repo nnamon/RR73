@@ -1,7 +1,7 @@
 // SpotList accessibility: axe-core (WCAG 2.0 to 2.2, A and AA) on every state in both themes, in
 // the chromium project that runs every a11y.spec.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openSpotList, STATES } from './spot-list/harness';
 
 async function axe(page: Page) {

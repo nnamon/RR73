@@ -8,7 +8,7 @@
 // last sound. On a starved host the audio clock falls behind real time; the test measures it from
 // TX to RX and skips with the measurement when it fell behind, as rig-tx.spec does, and fails on
 // GitHub Actions.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { chooseOutput, rigOn } from './fake-ic705';
 import { connectKx2, installFakeKx2, kx2Ptt, type Kx2Write } from './fake-kx2';
 import { prepare, waitForTransmissions } from './txhelp';

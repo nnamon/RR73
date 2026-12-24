@@ -1,7 +1,7 @@
 // SpotList on iPhone viewports in WebKit (the review-375x667 and review-393x852 projects run it),
 // light and dark: nothing overflows sideways, every control is at least 44 px, rows
 // are at least 56 px with the callsign in bold monospace, and each state is captured.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
 import { openSpotList, STATES } from './spot-list/harness';
 

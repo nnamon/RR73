@@ -1,7 +1,7 @@
 // A new install sends nothing anywhere: with callsign and grid set, FT8 and WSPR decodes reach no
 // relay, PSK Reporter feed or WSPRnet until their switches are turned on. Every upload switch
 // starts off.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('a new install has every upload off and sends no decode anywhere', async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;

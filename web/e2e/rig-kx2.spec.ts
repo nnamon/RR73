@@ -4,7 +4,7 @@
 // setting VFO A and DATA A, the radio's dial followed, the baud rate, opening again after a reload,
 // and Test keying with a radio that answers and one that keeps transmitting. The timed
 // transmissions are in rig-kx2-tx.spec.ts.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { connectKx2, installFakeKx2, kx2Log, kx2Ptt } from './fake-kx2';
 import { rigOn } from './fake-ic705';
 

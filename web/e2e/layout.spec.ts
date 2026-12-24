@@ -3,7 +3,7 @@
 // pushed screens start with a 44 pt back bar, and each screen is captured for the visual review.
 // CI runs the light theme, at 375 x 667 unless the check depends on the screen size (ci() in
 // layout-checks.ts); the review projects run every theme at both sizes and save the screenshots.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, ci, gapUnderTitle, shot, smallTargets } from './layout-checks';
 import { LOG_SHEETS, SCREENS, open } from './screens';

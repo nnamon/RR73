@@ -3,7 +3,7 @@
 // stations in the page, so the waterfall, the decodes and the received text are the app's own,
 // in real time. For the README they run with RR73_FONT=system and SF Pro and SF Mono mounted from a
 // Mac (docs/testing.md); the fonts are never committed.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { loadWasm } from './wasm';
 import { useTheme } from './theme';
 import { mapsDrawn } from './layout-checks';

@@ -5,7 +5,7 @@
 // layout-checks.ts). The status bar and home indicator insets are applied, as in states.spec.ts.
 // Decodes, QSOs and the sent row come through the screen-review hooks. The country file is the
 // one the test helper converts, so New DXCC shows wherever the test runs.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, ci, shot, smallTargets } from './layout-checks';

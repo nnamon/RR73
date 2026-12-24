@@ -1,7 +1,7 @@
 // The log end to end in Chromium: manual QSOs, delivery to a mock Wavelog (route interception; no
 // real server is called), refusals and Fix, offline then online delivery, activations, and file
 // export with Mark submitted.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { API_KEY, emptySeed, mockupLog, mockWavelog, seed, wavelogOnly, WAVELOG_URL, withFeatures, type MockWavelog } from './log-data';
 import { FIXED_TIME } from './time';

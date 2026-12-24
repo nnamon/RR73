@@ -7,7 +7,7 @@
 // decodes; the frequency tells which. The app plays each frame 1.5 s after its UTC and subtracts
 // that delay from capture's timestamps, so the decodes show that copy's DT. No request reaches a
 // real server.
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from './test';
 import { readFileSync } from 'node:fs';
 import { loadWasm } from './wasm';
 import { RECEIVERS, RELAY_BASE as BASE, RELAY_KEY as KEY, routeRelay } from './relay-stand-in';

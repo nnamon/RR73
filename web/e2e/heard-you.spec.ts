@@ -3,7 +3,7 @@
 // spots in the feed's format (https://www.mqtt.pskreporter.info). Spots lists who heard you and
 // puts them on a map.
 // No request reaches a real server.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { feedSpot, publish, routeFeed } from './feed-stand-in';
 
 test('lists the stations that heard you, live from the feed', async ({ page, baseURL }) => {

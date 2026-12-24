@@ -1,7 +1,7 @@
 // Settings › Guide: the pages of docs/guide, bundled with the app, their links, the link from
 // Settings › FT8 and FT4 and from Operate on first start, reading with no network, and the
 // screenshots, tables and message ladders of a page.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { useTheme } from './theme';
 
 test('Settings › Guide lists the pages and opens one with a way back', async ({ page }) => {

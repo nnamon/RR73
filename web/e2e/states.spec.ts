@@ -8,7 +8,7 @@
 // the rows unrelated to it dim. It runs in the review projects only (RR73_REVIEW=1,
 // docs/testing.md); operate.spec.ts checks the bar height, the row targets, messages to you, the
 // dimming and runs of empty slots in CI.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { smallTargets } from './layout-checks';

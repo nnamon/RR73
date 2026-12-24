@@ -1,6 +1,6 @@
 // Calling CQ end to end in Chromium, with the test tones as the microphone so nobody answers.
 // The app's output is recorded in the page (tap.ts) and decoded in Node with the app's own decoder.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { decodeCaptured, slotOf, SLOT_MS } from './tap';
 import { loadWasm } from './wasm';
 import { prepare, startError, waitForSlotPhase, waitForTransmissions } from './txhelp';

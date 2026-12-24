@@ -2,7 +2,7 @@
 // muting output on the silent switch, and the keying check compares receive audio before and
 // during the chime. Chromium's fake microphone does not drop when the chime plays, so the check
 // reports a failure here, in plain words.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 interface Clip {
   seconds: number;

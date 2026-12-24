@@ -2,7 +2,7 @@
 // label and sets it on release, a tap sets Tx where it lands, a drag that starts on the green
 // line moves Rx, and a vertical movement or a cancelled pointer changes nothing. The sliders set
 // both without a pointer. The choice, and the hint that goes after the first drag, survive a reload.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 const slider = (page: Page, which: 'Transmit' | 'Receive') => page.getByRole('slider', { name: `${which} frequency, Hz` });
 const area = async (page: Page) => (await page.getByTestId('waterfall-area').boundingBox())!;

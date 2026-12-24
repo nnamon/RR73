@@ -1,6 +1,6 @@
 // The search at the top of Settings: rows by their titles and by other words for them, and the
 // guide's sections. A result opens its screen at the row.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 const field = (page: Page) => page.getByRole('searchbox', { name: 'Search Settings and the guide' });
 const results = (page: Page, group: 'settings' | 'guide') => page.getByTestId(`found-${group}`).getByRole('link');

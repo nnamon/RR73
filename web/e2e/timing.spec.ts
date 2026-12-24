@@ -1,7 +1,7 @@
 // Settings › Radio and audio › Timing, with Chromium's fake microphone. Decodes arrive through the
 // test hooks (src/lib/testing/e2e-hooks.ts), so the median DT, the input offset and the heard-back
 // DT are known.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Playwright's Desktop Chrome reports Windows already; the clock advice names Windows Settings there.
 const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36';

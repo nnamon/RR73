@@ -5,7 +5,7 @@
 // with the other-case reading, weak copy with the speed menu, the band sheet's RTTY dial, Settings ›
 // RTTY and Settings › Macros. CI runs it in light at 375 x 667; the review projects run both themes
 // at both sizes and save the screens to test-results/screens/rtty.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, ci, reviewing, shot } from './layout-checks';
 import { INSETS } from './operate-checks';

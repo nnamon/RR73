@@ -7,7 +7,7 @@
 // themes and save the screens to test-results/screens/large for the side-by-side review with the
 // approved mockup.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './test';
 import { fileURLToPath } from 'node:url';
 import { mapsDrawn } from './layout-checks';
 import { mockupLog, seed, withFeatures } from './log-data';

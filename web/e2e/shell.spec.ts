@@ -1,5 +1,5 @@
 // The app shell: Operate and the screens it opens, headings, settings stored in IndexedDB, version history and the update notice.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { emptySeed, seed, withFeatures } from './log-data';
 

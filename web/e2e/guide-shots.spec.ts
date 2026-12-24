@@ -5,7 +5,7 @@
 // text, so each screen is the app's own. Numbered circles go on top of the page before the
 // capture, matching the numbered legend under each image in the page's Markdown. Chromium encodes
 // the WebP, which WebKit cannot, and shows Rig control, which needs Web Serial.
-import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
+import { chromium, expect, test, type Locator, type Page } from './test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { INSETS, SLOT, d, inject, phase, rowOf } from './operate-checks';

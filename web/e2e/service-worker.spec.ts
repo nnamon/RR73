@@ -2,7 +2,7 @@
 // A new version waits for the app's SKIP_WAITING, so the running build keeps every file it may
 // still load; versions up to 0.5.0 never send it, and the handover script lets the new worker
 // take over from those at once (public/sw-handover.js).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

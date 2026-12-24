@@ -2,7 +2,7 @@
 // regular width the transmit panel on the right holds the status, the QSO form, their station and
 // Halt; the received text, the text to send and the macros take the left. Upright, a bottom bar.
 // On a phone on its side, the strip and the bar sit under the waterfall on the right.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { seed } from './log-data';
 import { bigCtyFixture } from '../src/lib/reference/testing';
 

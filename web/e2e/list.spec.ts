@@ -2,7 +2,7 @@
 // lifts, new slots wait (lib/decode/freeze.ts, wired in views/Operate.svelte). Slots arrive
 // through the screen-review hooks (src/lib/testing/e2e-hooks.ts), the path the decoder's results
 // take, so the test waits for no slot.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 async function decoded(page: Page, slotStartMs: number, texts: string[]) {
   await page.evaluate(

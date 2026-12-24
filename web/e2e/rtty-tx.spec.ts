@@ -3,7 +3,7 @@
 // Operate redraws. The app's output is recorded in the page (tap.ts) and decoded in Node with
 // rr73-rtty's own receiver: the text must come back whole and the audio must have no gap. Halt
 // must silence the output at once.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { Resampler } from '../src/lib/audio/resampler';
 import { captured, type Captured } from './tap';
 import { loadWasm, type Wasm } from './wasm';

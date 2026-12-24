@@ -2,7 +2,7 @@
 // stand-in QSP relay (relay-stand-in.ts), then a slot's decodes fed in through the e2e build's
 // hook (lib/testing/e2e-hooks.ts). The relay receives each sender once, at dial plus audio, with
 // the grid its messages carried. No request reaches a real server.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { RELAY_BASE, routeRelay } from './relay-stand-in';
 
 let escaped: string[] = [];

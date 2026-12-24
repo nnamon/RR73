@@ -12,6 +12,8 @@ RR73_REVIEW=1 docker compose run --rm e2e npx --prefix web playwright test --pro
 
 An end-to-end test covers what the unit tests cannot reach: the browser's audio, workers, storage and layout, and the wiring between screens. Logic that runs without a browser, such as the sequencer, the practice band's stations or the log's outbox, is tested in vitest (`web/src/**/*.test.ts`), where a scenario takes milliseconds; an end-to-end test that only repeats one of those scenarios in real time does not belong in the suite.
 
+Every spec imports `test` from `web/e2e/test.ts`, which fails a test when the page throws an error that no code in it caught. The file lists the messages it lets through: 2 that WebKit reports by itself and one that comes from blocking service workers.
+
 | Project | Browser | Runs |
 | --- | --- | --- |
 | `mic`, `decode` | Chromium, a WAV as the microphone | Receive audio, a real decode, the start chime, Timing |

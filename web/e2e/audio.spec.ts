@@ -2,7 +2,7 @@
 // and the waterfall's colours: the palette chosen in Settings › Radio and audio redraws the
 // waterfall at once, rows drawn before included, and stays chosen after a reload.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { decodeWav16 } from '../src/lib/slots/wav';

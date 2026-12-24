@@ -5,7 +5,7 @@
 // behind, so the check reads the recorded audio. It checks the test's own measure, which CI does
 // not need: there decode.spec fails on any missed message, starved slot or not. It runs with
 // RR73_REVIEW=1 (docs/testing.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { HOLE_S } from './global-setup';
 import { complete, slotRecords } from './slot-record';
 

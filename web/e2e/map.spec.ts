@@ -3,7 +3,7 @@
 // beside the spots; and the path to one station in its details. The map is a
 // canvas; in the test build its wrapper lists where each dot is (ui/StationMap.svelte, data-dots).
 // Runs in Chromium with a mouse, and in WebKit with touch (playwright.config.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SLOT, d, inject, rowOf } from './operate-checks';
 
 interface Dot {
@@ -39,15 +39,6 @@ async function band(page: Page) {
   await inject(page, now - SLOT, [d('CQ JA1KXM PM95', -7, 1246), d('K1ABC BA4IE OM86', -15, 1897), d('K1ABC VK4SHG 73', 4, 1641), d('VK4SHG ZL1TQK R-09', -20, 2210)]);
 }
 
-/** Errors the page throws. With service workers blocked (playwright.config.ts), registering one gives the app nothing to read. */
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => {
-    if (!/waiting'/.test(e.message)) errors.push(e.message);
-  });
-  return errors;
-}
-
 async function open(page: Page, settings: Record<string, unknown> = {}) {
   await page.goto('./');
   await page.waitForFunction(() => !!window.__rr73);
@@ -55,7 +46,6 @@ async function open(page: Page, settings: Record<string, unknown> = {}) {
 }
 
 test('a phone shows the map in place of the list: a tap selects, a second one calls, and the filters apply', async ({ page }) => {
-  const errors = watchErrors(page);
   await open(page);
   await band(page);
   const list = page.getByTestId('decode-list');
@@ -119,7 +109,6 @@ test('a phone shows the map in place of the list: a tap selects, a second one ca
   await page.getByRole('radio', { name: /^CQ/ }).click();
   await onMap(page).toEqual(['A41ZZ', 'BA4IE', 'JA1KXM', 'ZL1TQK']);
   await bar.getByRole('button', { name: 'Halt' }).click();
-  expect(errors).toEqual([]);
 });
 
 test('a station at the foot of the map: one tap selects it, a second one calls it, and the card stands clear of it', async ({ page }) => {
@@ -175,7 +164,6 @@ async function wsprBand(page: Page) {
 }
 
 test('WSPR on a phone swaps its spots for the map from the bottom bar', async ({ page }) => {
-  const errors = watchErrors(page);
   await open(page);
   await wsprBand(page);
   const bar = page.getByRole('region', { name: 'Beacon' });
@@ -200,7 +188,6 @@ test('WSPR on a phone swaps its spots for the map from the bottom bar', async ({
   await page.keyboard.press('Escape');
   await bar.getByRole('button', { name: 'List', exact: true }).click();
   await expect(list.locator('button.sr[aria-pressed=true]')).toHaveText(/VK6XLR/);
-  expect(errors).toEqual([]);
 });
 
 test('a station’s details and the status line place it by the grid it sent earlier', async ({ page }) => {
@@ -257,7 +244,6 @@ test.describe('on a large screen', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'one engine is enough for the mouse');
 
   test('the map sits under the Rx frequency list, zooms, comes back and stays off when switched off', async ({ page }) => {
-    const errors = watchErrors(page);
     await open(page);
     await expect(map(page)).toBeVisible();
     // Stations go on the map as they are decoded, with it open.
@@ -320,7 +306,6 @@ test.describe('on a large screen', () => {
     await page.reload();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(map(page)).toHaveCount(0);
-    expect(errors).toEqual([]);
   });
 
   test('WSPR has the map beside its spots where the window is wide enough, else under them, and not in a short window', async ({ page }) => {

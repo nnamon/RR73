@@ -1,7 +1,7 @@
 // The log's search and Statistics in Chromium: words that match callsigns, countries, bands, modes
 // and dates; the totals and bars of the QSOs found; and a tap in Statistics that narrows the
 // search. A phone has Statistics on a screen of its own, larger screens in the detail pane.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { bigCtyFixture } from '../src/lib/reference/testing';
 import { mockupLog, seed } from './log-data';
 import { FIXED_TIME } from './time';

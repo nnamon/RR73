@@ -1,7 +1,7 @@
 // A station calling while RR73 is out of sight: the page's title names it, and so does a
 // notification with the switch on. The page is hidden by hand, as audio.spec does, and the
 // browser's notifications are a stand-in that keeps what it was given.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { Decode } from '../src/lib/decode/types';
 
 interface Shown {

@@ -4,7 +4,7 @@
 // first start. An iPhone at
 // 393 x 852 in WebKit, with its status bar and home indicator insets. Screenshots go to
 // test-results/screens/guide.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
 import { INSETS } from './operate-checks';
 import { useTheme } from './theme';

@@ -1,7 +1,7 @@
 // Spots with POTA spots on: the list from the POTA stand-in, the log's badges, Go to a spot, and
 // the chased station's reference in Operate's decode list. No request leaves for the real sources
 // (spot-sources.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { emptySeed, seed, withFeatures } from './log-data';
 import { stubSpotSources } from './spot-sources';
 import { FIXED_TIME } from './time';

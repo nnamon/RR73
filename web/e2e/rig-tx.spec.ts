@@ -14,7 +14,7 @@
 // measures the audio clock against the page's clock from PTT on to PTT off, and skips with the
 // measurement when it fell behind, as decode.spec does; on GitHub Actions it fails. With that check
 // the tests need no retries.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { chooseOutput, connect, installFakeIc705, ptt, rigFrames, rigLog, setKeying, rigOn } from './fake-ic705';
 import { prepare, waitForTransmissions } from './txhelp';
 import { decodeCaptured, installTap, SLOT_MS } from './tap';

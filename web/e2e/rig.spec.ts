@@ -2,7 +2,7 @@
 // IC-705 (fake-ic705.ts): connecting, the dial read from the radio, a band change setting the radio,
 // the radio's dial followed, opening again after a reload, and Test keying with a radio that answers
 // and one that keeps transmitting. The transmissions, timed against the audio, are in rig-tx.spec.ts.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { connect, installFakeIc705, ptt, rigFrames, rigLog, rigOn } from './fake-ic705';
 
 test('connects, shows the dial the radio reports, and a band change sets the radio', async ({ page }) => {

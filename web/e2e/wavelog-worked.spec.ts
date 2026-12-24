@@ -3,7 +3,7 @@
 // called). A station worked only in Wavelog gets the light edge of a station worked on another day in Operate; turning the
 // switch off keeps what was read for switching on again; Hunt still calls the station. Decodes come through the
 // screen-review hooks (src/lib/testing/e2e-hooks.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mockWavelog, seed, wavelogOnly, WAVELOG_URL, type MockWavelog } from './log-data';
 
 const WORKED_DB = 'rr73-wavelog-worked';

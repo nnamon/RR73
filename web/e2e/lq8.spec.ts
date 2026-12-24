@@ -1,7 +1,7 @@
 // LQ8 end to end in Chromium on the practice band (docs/design/lq8.md): the band is synthesised
 // in the page in LQ8, decoded by the app's decoder in real time, and worked with LQ8's 4-message
 // QSO in both directions. Every test fails if a request leaves the phone.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { loadWasm } from './wasm';
 
 const ME = '9V1NE';

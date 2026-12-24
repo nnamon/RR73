@@ -1,7 +1,7 @@
 // The practice band end to end in Chromium with no microphone: the band is synthesised in the
 // page, captured through the worklet and decoded by the app's decoder in real time. Every test
 // records the requests the page makes and fails if one leaves other than for the app's own files.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { loadWasm } from './wasm';
 import type { LogQsoRecord } from '../src/lib/log/types';
 import { refusesFirst } from '../src/lib/practice/wavelog-stand-in';

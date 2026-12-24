@@ -10,6 +10,7 @@
    * left, the running activation in the detail pane on the right. Without activations the spot
    * list takes one readable column.
    */
+  import { untrack } from 'svelte';
   import { layout, split } from '../lib/app/layout.svelte';
   import { refsLabel } from '../lib/log/activation';
   import ActivationPanel from '../ui/ActivationPanel.svelte';
@@ -33,8 +34,9 @@
   let starting = $state(false);
   const spotsOn = $derived(features.potaSpots || features.clusterSpots);
 
-  // The feed polls while this screen is shown.
-  $effect(() => spotFeed.start());
+  // The feed polls while this screen is shown. Starting it reads and writes its state, which this
+  // effect must not follow, or it stops and starts the feed over and over.
+  $effect(() => untrack(() => spotFeed.start()));
 
   // Ages count whole minutes and Worked today the UTC day: the list follows the clock once a second.
   const secondMs = $derived(Math.floor(clock.ms / 1000) * 1000);

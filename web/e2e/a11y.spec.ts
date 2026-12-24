@@ -2,7 +2,7 @@
 // Sun. Dark and Sun add the colour contrast of their own colours. audio.spec.ts scans the Save slot
 // sheet, which needs recorded slots, and decode.spec.ts the list with decodes.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { LOG_SHEETS, SCREENS, open } from './screens';
 
 async function axe(page: Page) {

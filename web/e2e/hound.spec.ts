@@ -2,7 +2,7 @@
 // Hound switch, Operate's top bar and status line while calling the Fox and after its report,
 // and the ••• menu. Nothing overflows sideways and every control is at least 44 px. Decodes come
 // through the screen-review hooks (src/lib/testing/e2e-hooks.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ci, shot, smallTargets } from './layout-checks';

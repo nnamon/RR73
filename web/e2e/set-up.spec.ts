@@ -2,7 +2,7 @@
 // practice band and the guide; a tap on CQ before the callsign and grid are set asks for them and
 // goes ahead; and a Safari tab says that its log does not last. Runs in Chromium, a desktop browser
 // that keeps the log, and in WebKit as an iPhone's Safari tab (playwright.config.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SLOT, d, inject } from './operate-checks';
 
 const card = (page: Page) => page.getByTestId('set-up');

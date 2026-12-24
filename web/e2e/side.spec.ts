@@ -2,7 +2,7 @@
 // indicator on an iPhone 15, none on an iPhone SE. Playwright reports none, so each test sets the
 // tokens that carry them. Audio stays off, so its banner takes 56 pt of a short screen, and the
 // decodes come through the screen-review hooks. Runs in WebKit with touch (playwright.config.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SLOT, d, inject, rowOf } from './operate-checks';
 
 interface Screen {

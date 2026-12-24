@@ -4,7 +4,7 @@
 // settings read and read again, a band change setting VFO-A, DATA-USB and the filter, the wrong port,
 // the wrong model, the wrong baud rate, an FT-891's sideband, opening again after a reload, and Test
 // keying.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { rigOn } from './fake-ic705';
 import { connectYaesu, installFakeYaesu, yaesuLog, yaesuPtt } from './fake-yaesu';
 

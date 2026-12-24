@@ -4,7 +4,7 @@
 // phone that kept a 0.4.x page alive, 0.5.0 waited for its upgrade before the first render and
 // showed a blank screen until that page closed. The app now opens at once with the stored
 // settings, says why the log waits, and finishes the upgrade by itself once the older copy closes.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /** Opens the database as 0.4.x did, in another page of the same origin, and keeps it open. */
 async function olderCopy(page: Page, settings: Record<string, unknown>) {

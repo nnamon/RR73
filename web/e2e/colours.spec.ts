@@ -5,7 +5,7 @@
 // The DXCC, continent and zone categories need the country file, which CI serves and a local run
 // may not. These tests run without it, but the one for New DXCC, which serves the file converted
 // by the test helper.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { bigCtyFixture } from '../src/lib/reference/testing';
 
 test.beforeEach(async ({ page }) => {

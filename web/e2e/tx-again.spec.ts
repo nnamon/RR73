@@ -4,7 +4,7 @@
 // are measured in tx-cq.spec.ts and transmit.spec.ts. The CQ to answer arrives through the test
 // hooks (src/lib/testing/e2e-hooks.ts). Along the way the clock mapping that stamps receive audio
 // and schedules Tx must stay on UTC.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { prepare, waitForSlotPhase } from './txhelp';
 
 /** Mapped UTC of the audio clock and of the last receive chunk against Date.now(), ms. */

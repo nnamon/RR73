@@ -6,7 +6,7 @@
 // transmitted: the beacon goes off with Halt before its slot, and on air is shown through a hook.
 // CI runs it in light at 375 x 667; the review projects run both themes at both sizes and save
 // the screens to test-results/screens/wspr.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
 import { checkLayout, ci, shot } from './layout-checks';
 import { INSETS } from './operate-checks';

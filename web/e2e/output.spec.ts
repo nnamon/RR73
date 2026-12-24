@@ -3,7 +3,7 @@
 // running when it changes, a missing device shows as not connected, and a refused one is tried
 // again once audio starts and on a device change (docs/design/cat.md, Audio). The Input choice is
 // found again by its name, as the output is.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 // Fake devices for this file: the chromium project runs without them.
 test.use({

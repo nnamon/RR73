@@ -1,7 +1,7 @@
 // CQ rows name the caller's country from the country file, which Operate loads when the page is
 // idle. The file is converted from the Big CTY release in refdata/bigcty by the test helper, so
 // the test does not depend on a build of the reference data. Decodes come through the e2e hooks.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { bigCtyFixture } from '../src/lib/reference/testing';
 
 const row = (page: Page, text: string) => page.getByTestId('decode-list').locator('button.dr', { has: page.locator('.c-msg', { hasText: new RegExp(`^${text}$`) }) });

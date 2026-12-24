@@ -3,7 +3,7 @@
 // (src/lib/testing/e2e-hooks.ts); the app's output is recorded in the page (tap.ts) and decoded
 // in Node with the app's own decoder. The QSO lands in the Log with both exchanges and goes to a
 // mock Wavelog (route interception; no real server) with STX_STRING and SRX_STRING.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { decodeCaptured, slotOf, SLOT_MS } from './tap';
 import { loadWasm } from './wasm';
 import { mockWavelog, seed, wavelogOnly } from './log-data';

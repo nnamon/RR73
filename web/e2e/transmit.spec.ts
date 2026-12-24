@@ -3,7 +3,7 @@
 // in the page (tap.ts) and decoded in Node with the app's own wasm decoder. The QSO lands in the
 // Log as not sent to a mock Wavelog (route interception; no real server) and goes when the operator
 // taps Send.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { captured, decodeCaptured, slotOf, SLOT_MS, type Captured } from './tap';
 import { loadWasm } from './wasm';
 import { DX } from './qso-script';

@@ -1,7 +1,7 @@
 // The main thread on a busy band with a long log, in Chromium: the sequencer ticks every second,
 // and nothing may work through the whole decode list or the whole log on each tick. Decodes and
 // the log go in through the screen-review hooks and the ADIF import.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SLOT, inject } from './operate-checks';
 
 const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

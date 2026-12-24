@@ -3,7 +3,7 @@
 // CQ keys the fake IC-705 (fake-ic705.ts) as a real one does, PTT before its audio and off after
 // it; with it off, a practice CQ plays no audio and sends no PTT. The output is recorded in the page
 // (tap.ts). Runs in the practice project: the band is made in the page and decoded in real time.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { chooseOutput, connect, installFakeIc705, rigFrames, rigLog, setKeying } from './fake-ic705';
 import { prepare, waitForSlotPhase, waitForTransmissions } from './txhelp';
 

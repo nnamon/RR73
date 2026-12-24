@@ -13,7 +13,7 @@
 // message fails everywhere. docs/testing.md has the measurements; on a loaded host, run this file
 // alone.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { fileURLToPath } from 'node:url';

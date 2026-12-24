@@ -2,7 +2,7 @@
 // or in a QSO, and the ••• menu. Taps that can lead to a transmission play a silent clip through
 // a media element inside the tap, so iOS does not mute output on the silent switch; Halt and the
 // taps that turn things off play nothing. Decodes come through the screen-review hooks.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 
 async function setUp(page: Page) {
   await page.goto('./#/settings');

@@ -9,7 +9,7 @@
 //   with Tx off;
 // - a run of empty slots shows as one 22 pt bar.
 // states.spec.ts walks the same states on the air for the visual review.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fileURLToPath } from 'node:url';
 import { ci, shot, smallTargets } from './layout-checks';
 import { SLOT, SLOT_A, SLOT_B, TARGET, d, expectClear, expectDim, expectNoneDim, expectOursClear, expectToYou, firstInSlot, inject, openOperate, phase, rowOf, rowsOnScreen, utc } from './operate-checks';

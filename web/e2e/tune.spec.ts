@@ -1,7 +1,7 @@
 // Transmit safety: nothing reaches the output except Tune, Tune starts on the first tap and
 // counts down, and Halt stops the tone at once. Web Audio is instrumented in the page to record what reaches the
 // destination.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { connect, installFakeIc705, rigOn } from './fake-ic705';
 
 declare global {
