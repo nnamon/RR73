@@ -37,6 +37,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The Log's list shows every callsign whole. The country beside it gives way when room is short.
 - On a phone, the mode always shows beside the band at the top, or under it where room is short (with Spots on and a Practice, Web SDR or Clock badge, it was left out).
 - On an iPad held upright, On air and Halt no longer cover the tabs at the top.
+- On an iPad or a computer, the line beside Rx frequency runs the whole height of the list (coloured rows covered it).
 - The line about transmitting under Settings › Station goes once your callsign and grid are set.
 - On a phone on its side, Halt shows whole while the audio banner is up, and sheets taller than the screen scroll from their title.
 - On a phone on its side, the list, the banner and the back button keep clear of the notch.

@@ -27,9 +27,11 @@ const MIN_RANGE_KM = 400;
 const MARGIN = 18;
 /** The same around a path from the operator to one station, px: the callsign stands beside its dot. */
 const PATH_MARGIN = 28;
+/** Room left around the whole Earth, px, so that its rim stays off the edges. */
+const RIM = 4;
 
 const half = (f: Frame) => Math.max(1, Math.min(f.width, f.height) / 2);
-const scaleFor = (f: Frame, km: number) => half(f) / kmToMap(km);
+const scaleFor = (f: Frame, km: number) => (km === HALF_WAY_KM ? Math.max(1, half(f) - RIM) : half(f)) / kmToMap(km);
 
 /** The view centred on the operator that shows every point (map units), at the smallest of RANGES_KM; `least` km with none. */
 export function fitView(points: readonly (readonly [number, number])[], f: Frame, least = 5000): View {

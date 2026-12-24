@@ -569,6 +569,9 @@
   .pane.rx .map-box {
     flex: none;
     height: 46%;
+
+    /* Room for the line, which the map would cover. */
+    padding-top: var(--rr-hairline);
     box-shadow: inset 0 var(--rr-hairline) 0 var(--rr-sep-strong);
   }
 
@@ -664,6 +667,9 @@
 
   .pane.rx {
     flex: 1;
+
+    /* Room for the line, which the rows' tints and the map would cover. */
+    padding-left: var(--rr-hairline);
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }
 

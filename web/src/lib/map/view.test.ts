@@ -12,7 +12,10 @@ describe('the map view', () => {
     // The frame is taller than wide: 2200 km north fits at 2000 km to the nearer edge, and 2200 km east does not.
     expect(rangeKm(fitView([p(0, -2200)], F))).toBeCloseTo(2000, 6);
     expect(rangeKm(fitView([p(2200, 0)], F))).toBeCloseTo(3000, 6);
-    expect(rangeKm(fitView([p(300, 0), p(-15_800, 0)], F))).toBeCloseTo(HALF_WAY_KM, 3);
+    // The whole Earth, with 4 px around it.
+    const all = fitView([p(300, 0), p(-15_800, 0)], F);
+    expect(all.k * Math.PI).toBeCloseTo(393 / 2 - 4, 6);
+    expect(clampView({ ...all, k: all.k / 2 }, F).k).toBeCloseTo(all.k, 9);
     for (const v of [fitView([p(300, 0)], F), fitView([p(-19_000, 0)], F)]) expect([v.x, v.y]).toEqual([196.5, 240]);
   });
 
@@ -46,7 +49,7 @@ describe('the map view', () => {
 
   it('stops at the whole Earth and at 400 km, and keeps some of the Earth in the middle', () => {
     const v = fitView([p(9000, 0)], F);
-    expect(rangeKm(zoomAt(v, 0.001, 0, 0, F))).toBeCloseTo(HALF_WAY_KM, 3);
+    expect(zoomAt(v, 0.001, 0, 0, F).k * Math.PI).toBeCloseTo(393 / 2 - 4, 6);
     expect(rangeKm(zoomAt(v, 1000, 200, 200, F))).toBeCloseTo(400, 6);
     const far = clampView({ ...v, x: 10_000, y: 240 }, F);
     expect(far.x - F.width / 2).toBeCloseTo(Math.PI * v.k, 6);

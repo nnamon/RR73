@@ -220,6 +220,8 @@ test('regular width: tabs, the two panes, the transmit panel and Halt, then upri
   const panel = await box(page, 'section.bar.panel');
   expect(bandPane.right).toBeLessThanOrEqual(rxPane.x + 0.5);
   expect(rxPane.right).toBeLessThanOrEqual(panel.x + 0.5);
+  // The line between the panes runs their whole height: neither the rows' tints nor the map cover it.
+  for (const part of ['.list', '[data-testid=station-map]']) expect((await box(page, `section.pane.rx ${part}`)).x, part).toBeCloseTo(rxPane.x + 1, 1);
   expect(panel.width).toBe(336);
   expect(panel.right).toBe(W);
   await expect(page.getByRole('region', { name: 'Transmit' }).getByRole('radio')).toHaveCount(6);
