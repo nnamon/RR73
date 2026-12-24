@@ -144,6 +144,8 @@ for (const theme of ['light', 'dark', 'sun'] as const) {
     await page.getByRole('button', { name: 'Start audio' }).click();
     await expect(page.getByRole('button', { name: 'Start audio' })).toBeHidden({ timeout: 20_000 });
 
+    // With 5 s of the slot left, wait for the next: its bar would go in above and take a row's room.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, Date.now() % 15_000 > 10_000 ? 15_050 - (Date.now() % 15_000) : 0)));
     // Sent: a CQ in the current slot, so it shows above the decodes.
     await page.evaluate(() => window.__rr73!.sent(Math.floor(Date.now() / 15_000) * 15_000, 'CQ 9V1NE OJ11'));
     await expect(page.getByTestId('decode-list').locator('button.dr[data-hl="sent"]')).toHaveCount(1);
