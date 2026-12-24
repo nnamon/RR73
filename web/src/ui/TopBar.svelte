@@ -195,7 +195,8 @@
     </nav>
     <div class="side end">
       {#if air && tab !== 'operate'}
-        <span class="air" class:live={air.live} role="status"><i aria-hidden="true"></i>{air.text}</span>
+        {@const [what, tx] = air.text.split(' · ')}
+        <span class="air" class:live={air.live} role="status"><i aria-hidden="true"></i><span>{what}{#if tx}<span class="tx">{` · ${tx}`}</span>{/if}</span></span>
         <button class="halt" onclick={onhalt}><span class="face">Halt{#if kbd}<kbd aria-hidden="true">esc</kbd>{/if}</span></button>
       {/if}
       {@render clock()}
@@ -396,11 +397,12 @@
 
   /*
    * Regular width: band on the left, tabs in the middle, the clock on the right, in three
-   * columns so the tabs stay centred and nothing overlaps when the right side grows with Halt.
+   * columns so the tabs stay centred. Where Halt and what is on air need more than their column,
+   * as on an iPad held upright, the tabs move left and the band button gives way as above.
    */
   .top.regular {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     gap: var(--rr-space-3);
     height: var(--rr-top-regular);
     padding: 0 calc(var(--rr-space-4) + var(--rr-safe-right)) 0 calc(var(--rr-space-2) + var(--rr-safe-left));
@@ -502,6 +504,17 @@
 
   .air.live i {
     background: var(--rr-tx);
+  }
+
+  /* The narrowest regular widths: closer tabs, and "On air" without the message's number. */
+  @media (width < 800px) {
+    .tab .face {
+      padding: 0 var(--rr-space-3);
+    }
+
+    .air .tx {
+      display: none;
+    }
   }
 
   /* Halt: a 32 pt red capsule inside a 44 pt target. */

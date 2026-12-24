@@ -66,6 +66,12 @@ test('the callsign is stored on the phone in capitals and kept over a reload', a
   await expect.poll(() => storedSettings(page)).toMatchObject({ key: 'settings', value: { callsign: '9V1NE' } });
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Callsign' })).toHaveValue('9V1NE');
+  // The line about transmitting goes once the grid is there too.
+  const foot = page.locator('main .pane:not([hidden])').getByText('You need a callsign and grid to transmit.');
+  await expect(foot).toBeVisible();
+  await page.getByRole('textbox', { name: 'Grid' }).fill('OJ11');
+  await page.getByRole('textbox', { name: 'Grid' }).press('Enter');
+  await expect(foot).toHaveCount(0);
 });
 
 test('Use GPS sets the 6-character grid from a fine fix', async ({ page, context }) => {
@@ -266,6 +272,8 @@ test('taps select no text in the app, and fields stay selectable', async ({ page
   await page.getByText('You need a callsign and grid to transmit.').dblclick();
   expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
   await page.goto('./#/settings');
+  // Operate has a Callsign field too until the station is set.
+  await expect(page.getByTestId('set-up')).toBeHidden();
   const field = page.getByRole('textbox', { name: 'Callsign' });
   await field.fill('9V1NE');
   await field.selectText();

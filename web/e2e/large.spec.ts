@@ -9,6 +9,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { mapsDrawn } from './layout-checks';
 import { mockupLog, seed, withFeatures } from './log-data';
 import { SLOT, d, inject, phase, rowOf, type D } from './operate-checks';
 import { useTheme } from './theme';
@@ -24,6 +25,7 @@ const reviewing = (info: TestInfo) => info.project.name.startsWith('review-');
 async function shot(page: Page, info: TestInfo, theme: string, name: string, settleMs = 300) {
   if (!reviewing(info)) return;
   await page.waitForTimeout(settleMs);
+  await mapsDrawn(page);
   await page.screenshot({ path: `${SHOTS}/${info.project.name.replace(/^review-/, '')}-${theme}-${name}.png` });
   if (!info.project.name.endsWith('chromium')) return;
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -89,6 +91,8 @@ async function start(page: Page, theme: 'light' | 'dark', opts: { audio?: boolea
   const log = mockupLog({ running: opts.running });
   await seed(page, opts.features ? withFeatures(log, opts.features) : log);
   await page.goto('./#/settings/station');
+  // Operate has a Callsign field too until the station is set.
+  await expect(page.getByTestId('set-up')).toBeHidden();
   for (const [name, value] of [
     ['Callsign', '9V1NE'],
     ['Grid', 'OJ11'],
@@ -193,6 +197,9 @@ async function noSideways(page: Page) {
 
 const SCREEN = 'main .pane:not([hidden]), .app > .top';
 
+/** Callsigns cut short in the Log's list. */
+const cutCalls = (page: Page) => page.locator('li.lr .lr-call').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+
 test('regular width: tabs, the two panes, the transmit panel and Halt, then upright with a bottom bar', { tag: '@ci-regular' }, async ({ page }) => {
   const { width: W, height: H } = page.viewportSize()!;
   test.skip(W < 1000 || H < 500 || H > W, 'Regular width on its side');
@@ -238,6 +245,7 @@ test('regular width: tabs, the two panes, the transmit panel and Halt, then upri
   expect((await box(page, '.list-col')).right).toBeLessThanOrEqual((await box(page, '.detail-col')).x + 0.5);
   await noSideways(page);
   expect(await smallTargets(page, SCREEN)).toEqual([]);
+  expect(await cutCalls(page)).toEqual([]);
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
   await noSideways(page);
@@ -257,6 +265,27 @@ test('regular width: tabs, the two panes, the transmit panel and Halt, then upri
   await noSideways(page);
   expect(await smallTargets(page, SCREEN)).toEqual([]);
   expect(await stretched(page, SCREEN)).toEqual([]);
+});
+
+test('regular width: the parts of the top bar keep clear of each other while on air', { tag: '@ci-regular' }, async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 1000 || page.viewportSize()!.height < 500, 'Regular width');
+  await start(page, 'light', { audio: false, features: { activations: true } });
+  await page.goto('./#/log');
+  await page.evaluate(() => window.__rr73!.ftOnAir(Date.now(), 'VK3ZOI 9V1NE R-12', 3));
+  const nav = page.getByRole('navigation', { name: 'Screens' });
+  await expect(nav.getByRole('link')).toHaveText(['Operate', 'Log', 'Spots', 'Settings']);
+  await expect(page.locator('header.top .air')).toHaveText('On air · Tx3');
+  // iPads held upright, and the narrowest regular window.
+  for (const width of [700, 744, 768, 810, 820, 834, 1024]) {
+    await page.setViewportSize({ width, height: 1180 });
+    const parts = await page.locator('header.top').evaluate((el) =>
+      [...el.querySelectorAll('.band, .tabs, .air, .halt, .clk')].map((e) => ({ name: e.className.split(' ')[0], x: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })),
+    );
+    expect(parts.map((p) => p.name)).toEqual(['band', 'tabs', 'air', 'halt', 'clk']);
+    for (let i = 1; i < parts.length; i++) expect(parts[i].x - parts[i - 1].right, `${parts[i - 1].name} then ${parts[i].name} at ${width}`).toBeGreaterThanOrEqual(0);
+    expect(parts[0].right - parts[0].x, `band button at ${width}`).toBeGreaterThanOrEqual(44);
+    expect(parts[4].right, `clock at ${width}`).toBeLessThanOrEqual(width - 15.5);
+  }
 });
 
 test('compact height: the decodes on the left, the waterfall above the controls on the right', { tag: '@ci-compact-height' }, async ({ page }) => {
@@ -288,6 +317,7 @@ test('compact height: the decodes on the left, the waterfall above the controls 
   await expect(page.getByRole('button', { name: 'Save QSO' })).toBeVisible();
   await noSideways(page);
   expect(await smallTargets(page, SCREEN)).toEqual([]);
+  expect(await cutCalls(page)).toEqual([]);
 });
 
 test('keyboard: Esc halts, Return calls, the arrows select, ⌥ keys, B, ? and the tabs', { tag: '@ci-keys' }, async ({ page }, info) => {
@@ -418,8 +448,8 @@ for (const theme of ['light', 'dark'] as const) {
     await rowOf(page, 'CQ 4X1RF KM72').scrollIntoViewIfNeeded();
     if (size.endsWith('chromium') || size === 'review-1440x900') await rowOf(page, 'CQ 4X1RF KM72').click({ button: 'right' });
     else {
-      const r = (await rowOf(page, 'CQ 4X1RF KM72').boundingBox())!;
-      await page.mouse.move(r.x + 40, r.y + r.height / 2);
+      // hover() waits for a row a new slot has moved.
+      await rowOf(page, 'CQ 4X1RF KM72').hover({ position: { x: 40, y: 16 } });
       await page.mouse.down();
       await page.waitForTimeout(700);
       await page.mouse.up();

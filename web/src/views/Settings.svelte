@@ -7,6 +7,7 @@
   import { href } from '../lib/app/router.svelte';
   import { split } from '../lib/app/layout.svelte';
   import { NIGHT_AFTER, normaliseText, settings, updateSettings, type FontChoice, type MonoChoice, type Theme } from '../lib/state/settings.svelte';
+  import { stationSet } from '../lib/state/setup.svelte';
   import { busy } from '../lib/state/station.svelte';
   import { clearCacheAndReload, reloadApp } from '../lib/app/update.svelte';
   import { features, setFeature, type FeatureId } from '../lib/state/features.svelte';
@@ -162,7 +163,7 @@
       </label>
     </div>
     {#if stationMessage}<p class="section-foot" class:err={stationMessage.bad} role={stationMessage.bad ? 'alert' : 'status'}>{stationMessage.text}</p>{/if}
-    <p class="section-foot">You need a callsign and grid to transmit.</p>
+    {#if !stationSet()}<p class="section-foot">You need a callsign and grid to transmit.</p>{/if}
   </div>
 
 {/snippet}

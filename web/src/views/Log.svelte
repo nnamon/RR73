@@ -187,7 +187,7 @@
   {/if}
 
   <div class="section">
-    <SearchField bind:value={query} label="Search the log" placeholder="Callsign, country, band or date" capitals />
+    <SearchField bind:value={query} label="Search the log" placeholder="Callsign, country or date" capitals />
   </div>
 
   <div class="section">

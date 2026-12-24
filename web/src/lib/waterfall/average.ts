@@ -7,7 +7,8 @@
  * long enough to settle the noise, short enough to keep the edges of a slot.
  *
  * Measured on FT8-like signals in white noise at Normal contrast (L* of a signal's pixels over
- * the noise's, in standard deviations of the noise): 0.98 to 3.8 at -12 dB, 0.46 to 1.4 at -18 dB.
+ * the noise's, in standard deviations of the noise, mean of 3 runs): 0.96 to 3.9 at -12 dB, 0.48
+ * to 1.7 at -18 dB.
  */
 
 /** FFTs apart by this share of their length at most: past that, a Hann window leaves audio unused. */

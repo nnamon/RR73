@@ -31,7 +31,7 @@
   <button class="lr-main" aria-current={selected ? 'true' : undefined} onclick={() => openEditor(qso.id)}>
     <span class="lr-1">
       <span class="lr-call mono">{qso.call}</span>
-      {#if country}<span class="lr-country">{country}</span>{/if}
+      {#if country}<span class="lr-country"><span>{country}</span></span>{/if}
       <span class="lr-r">
         {#if qso.deletedAt !== null}<span class="gone">Deleted</span>{/if}
         {#each tags as t (t.destination)}<StatusTag tag={t} />{/each}
@@ -107,15 +107,27 @@
     white-space: nowrap;
   }
 
+  /* The callsign keeps its width: the country takes what is left, and drops out under 3 em. */
   .lr-country {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    overflow: hidden;
+    container-type: inline-size;
     font-size: var(--rr-text-sub);
     line-height: var(--rr-leading-sub);
     color: var(--rr-label2);
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .lr-country > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @container (width < 3em) {
+    .lr-country > span {
+      display: none;
+    }
   }
 
   .deleted .lr-call {
