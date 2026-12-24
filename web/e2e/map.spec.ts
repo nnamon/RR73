@@ -291,6 +291,7 @@ test.describe('on a large screen', () => {
     await page.setViewportSize({ width: 1300, height: 900 });
     await expect(back).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(async () => (await at()).x - zoomed.x).toBe(40);
     // So does the way to the Log and back, while the map is hidden.
     const left = await at();
     await page.goto('./#/log');

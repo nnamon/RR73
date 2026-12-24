@@ -5,7 +5,7 @@
 // (tap.ts). Runs in the practice project: the band is made in the page and decoded in real time.
 import { expect, test, type Page } from '@playwright/test';
 import { chooseOutput, connect, installFakeIc705, rigFrames, rigLog, setKeying } from './fake-ic705';
-import { prepare, waitForTransmissions } from './txhelp';
+import { prepare, waitForSlotPhase, waitForTransmissions } from './txhelp';
 
 // Fake media devices: Key the radio with CAT transmits only to a chosen output.
 test.use({
@@ -65,6 +65,8 @@ async function settled(page: Page): Promise<number> {
 test('with Play Tx audio on, a practice CQ keys the radio by CAT: PTT on before its audio and off after it', async ({ page }) => {
   test.setTimeout(150_000);
   await practiceWithRadio(page, true);
+  // Tapped in the first 4.3 s of an even slot, CQ would start late in it, with its first part cut.
+  await waitForSlotPhase(page, 5, 12);
   const from = await settled(page);
   const bar = page.getByRole('region', { name: 'Transmit' });
   await bar.getByRole('button', { name: 'CQ', exact: true }).click();
