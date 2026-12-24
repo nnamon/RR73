@@ -19,6 +19,9 @@
 //!   Yaesu's semicolon-terminated commands, and the radio's answers into events.
 //! - [`sim_yaesu`] is a simulated FT-991A or FT-891, for tests.
 //!
+//! Every radio's requests and events also read and write the JSON the app uses (`from_json`,
+//! `array_to_json`).
+//!
 //! A request and its answer, against the simulated radio:
 //!
 //! ```
@@ -54,12 +57,13 @@
 //! codes in [`yaesu`] and cited by printed page.
 //!
 //! Where the documents are silent, the code says so and `docs/design/cat.md` lists the point as
-//! unverified. No other rig-control program's source was read.
+//! unverified.
 
 pub mod bcd;
 pub mod elecraft;
 pub mod frame;
 pub mod ic705;
+mod json;
 pub mod sim;
 pub mod sim_kx2;
 pub mod sim_yaesu;

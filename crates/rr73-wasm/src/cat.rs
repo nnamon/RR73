@@ -28,7 +28,7 @@ fn addresses(radio_address: u8) -> Addresses {
 
 /// [`cat_encode`] without the JavaScript error type, for native callers and tests.
 pub fn cat_encode_bytes(request_json: &str, radio_address: u8) -> Result<Vec<u8>, String> {
-    let request: Request = serde_json::from_str(request_json).map_err(|e| format!("request: {e}"))?;
+    let request = Request::from_json(request_json)?;
     request
         .encode(addresses(radio_address))
         .map_err(|e| e.to_string())
@@ -45,8 +45,8 @@ pub fn cat_encode(request_json: &str, radio_address: u8) -> Result<Vec<u8>, JsEr
 
 /// [`cat_answers`] without the JavaScript error type, for native callers and tests.
 pub fn cat_answers_json(request_json: &str, event_json: &str) -> Result<bool, String> {
-    let request: Request = serde_json::from_str(request_json).map_err(|e| format!("request: {e}"))?;
-    let event: Event = serde_json::from_str(event_json).map_err(|e| format!("event: {e}"))?;
+    let request = Request::from_json(request_json)?;
+    let event = Event::from_json(event_json)?;
     Ok(request.answered_by(&event))
 }
 
@@ -85,7 +85,7 @@ impl CatParser {
     /// Reads bytes from the port and returns the events they complete as a JSON array, oldest
     /// first. Never throws for any bytes.
     pub fn push(&mut self, bytes: &[u8]) -> String {
-        serde_json::to_string(&self.parser.push(bytes)).unwrap_or_else(|_| "[]".to_string())
+        Event::array_to_json(&self.parser.push(bytes))
     }
 
     /// Forgets a frame in progress, as after reopening the port.

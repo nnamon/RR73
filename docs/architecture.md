@@ -41,7 +41,7 @@ The decoder and the protocol code are Rust crates, which the app runs as WebAsse
 | `crates/rr73-corpus` | Corpus format: slot WAV plus sidecar JSON, reading, writing, and decode matching and scoring. |
 | `crates/rr73-bench` | Command-line bench: synthesise, run, compare. |
 | `crates/rr73-wasm` | `wasm-bindgen` bindings used by the app; `rtty` holds the streaming RTTY receiver and the transmitter, `cat` the CI-V requests and the parser of the radio's bytes, `cat_kx2` the same for the KX2's text commands and `cat_yaesu` for the Yaesus'. |
-| `crates/rr73-cat` | Rig control: CI-V frames and the IC-705 commands RR73 uses, Elecraft's text commands for the KX2 and Yaesu's for the FT-991A and the FT-891, as typed requests and events; a simulated IC-705, a simulated KX2 behind a Digirig and a simulated Yaesu for tests. See `docs/design/cat.md`. |
+| `crates/rr73-cat` | Rig control: CI-V frames and the IC-705 commands RR73 uses, Elecraft's text commands for the KX2 and Yaesu's for the FT-991A and the FT-891, as typed requests and events, with the JSON the app exchanges with `rr73-wasm`; a simulated IC-705, a simulated KX2 behind a Digirig and a simulated Yaesu for tests. The release profile builds this crate for size. See `docs/design/cat.md`. |
 | `crates/rr73-qsp` | QSP, the relay: the KiwiSDR client, the clock that stamps each frame with UTC, the HTTP API with `/docs`, and the audio stream over WebSocket. Runs on a server, never in the app. |
 | `crates/rr73-desktop` | The desktop app's native parts without a window: the serial port manager (ports open with DTR and RTS lowered, a reader thread, `lost` once) over a device trait, and the SNTP client. See `docs/design/desktop.md`. |
 | `web/` | The app. |

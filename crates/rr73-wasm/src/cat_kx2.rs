@@ -19,17 +19,11 @@ use rr73_cat::elecraft::{DataSubMode, Event, Mode, Parser, Request};
 use rr73_cat::sim_kx2::SimKx2;
 use wasm_bindgen::prelude::*;
 
-fn request(json: &str) -> Result<Request, String> {
-    serde_json::from_str(json).map_err(|e| format!("request: {e}"))
-}
-
-fn event(json: &str) -> Result<Event, String> {
-    serde_json::from_str(json).map_err(|e| format!("event: {e}"))
-}
-
 /// [`cat_kx2_encode`] without the JavaScript error type, for native callers and tests.
 pub fn cat_kx2_encode_bytes(request_json: &str) -> Result<Vec<u8>, String> {
-    request(request_json)?.encode().map_err(|e| e.to_string())
+    Request::from_json(request_json)?
+        .encode()
+        .map_err(|e| e.to_string())
 }
 
 /// The bytes of one request (JSON, as `rr73_cat::elecraft::Request`), as a `Uint8Array` to write
@@ -41,7 +35,7 @@ pub fn cat_kx2_encode(request_json: &str) -> Result<Vec<u8>, JsError> {
 
 /// [`cat_kx2_answers`] without the JavaScript error type, for native callers and tests.
 pub fn cat_kx2_answers_json(request_json: &str, event_json: &str) -> Result<bool, String> {
-    Ok(request(request_json)?.answered_by(&event(event_json)?))
+    Ok(Request::from_json(request_json)?.answered_by(&Event::from_json(event_json)?))
 }
 
 /// True when the event (JSON, as one element of [`CatKx2Parser::push`]'s array) answers the
@@ -54,7 +48,7 @@ pub fn cat_kx2_answers(request_json: &str, event_json: &str) -> Result<bool, JsE
 
 /// [`cat_kx2_accepts`] without the JavaScript error type, for native callers and tests.
 pub fn cat_kx2_accepts_json(request_json: &str, event_json: &str) -> Result<bool, String> {
-    Ok(request(request_json)?.accepted_by(&event(event_json)?))
+    Ok(Request::from_json(request_json)?.accepted_by(&Event::from_json(event_json)?))
 }
 
 /// True when the event answers the request and the radio did what it asked: the data for a read,
@@ -97,7 +91,7 @@ impl CatKx2Parser {
     /// Reads bytes from the port and returns the events they complete as a JSON array, oldest
     /// first. Never throws for any bytes.
     pub fn push(&mut self, bytes: &[u8]) -> String {
-        serde_json::to_string(&self.parser.push(bytes)).unwrap_or_else(|_| "[]".to_string())
+        Event::array_to_json(&self.parser.push(bytes))
     }
 
     /// Forgets an answer in progress, as after reopening the port.

@@ -47,6 +47,10 @@ debug = 0
 lto = "thin"
 codegen-units = 1
 
+# Rig control ships in every download and handles a few messages a second.
+[profile.release.package.rr73-cat]
+opt-level = "z"
+
 [profile.bench-fast]
 inherits = "release"
 lto = false
