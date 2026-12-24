@@ -17,6 +17,7 @@
 
 import { buildLut, type WaterfallPalette } from './colormap';
 import { LevelMapper, bandFor, type Contrast } from './levels';
+import { PowerAverage, stepsFor } from './average';
 import { DISPLAY_RATE, DisplaySpectrum, FT_VIEW, binHz, binsOf, viewOf, type View } from './spectrum';
 import { NOISE_POSITION } from './levels';
 import { SLOT_MS, hasSlots, isFt, type Mode } from '../clock/slots';
@@ -63,6 +64,8 @@ export interface TxWave {
 const TX_WAVES_KEPT = 8;
 /** dB under its peak where a transmitted row reaches the floor colour. */
 const TX_RANGE_DB = 30;
+/** FFTs averaged for a transmitted row. */
+const TX_FFTS = 5;
 /** Levels for the transmitted rows: the floor sits where receive noise does, the tones near the top. */
 const TX_FLOOR = Math.round(NOISE_POSITION * 255);
 const TX_TOP = 240;
@@ -74,6 +77,8 @@ interface Row {
   blank: boolean;
   /** The received audio's levels, kept for rows a transmission covers; null without a full frame of audio. */
   rx: Uint8Array | null;
+  /** The transmission drawn in the row and its levels, so a redraw works each out once. */
+  tx?: { wave: TxWave; levels: Uint8Array };
 }
 
 /** For each pixel column, the bins it covers. */
@@ -111,14 +116,22 @@ export class WaterfallRenderer {
   private lut: Uint8ClampedArray;
   private palette: WaterfallPalette;
   private cols: Column[] = [];
+  /** Samples per row: `steps` FFTs, `step` samples apart. */
   private hop = 1000;
+  private step = 500;
+  private steps = 2;
   private view: View;
   private spectrum: DisplaySpectrum;
   private mapper: LevelMapper;
+  private average: PowerAverage;
   private db: Float32Array<ArrayBuffer>;
+  /** The averaged spectrum a row shows, dB. */
+  private shown: Float32Array<ArrayBuffer>;
   /** The newest view.fft samples. */
   private frame: Float32Array<ArrayBuffer>;
-  private sinceRow = 0;
+  private sinceStep = 0;
+  /** FFTs since the last row. */
+  private stepsDone = 0;
   /** UTC of the sample after the last one received, ms. */
   private expectedUtc: number | null = null;
   /** Sample index and UTC the row times are counted from. */
@@ -139,6 +152,7 @@ export class WaterfallRenderer {
   private txWaves: TxWave[] = [];
   private txFrame: Float32Array<ArrayBuffer>;
   private txDb: Float32Array<ArrayBuffer>;
+  private txAverage: PowerAverage;
 
   constructor(ctx: Context2D, palette: WaterfallPalette, mode: Mode, width: number, height: number) {
     this.ctx = ctx;
@@ -149,10 +163,13 @@ export class WaterfallRenderer {
     this.view = viewOf(mode);
     this.spectrum = new DisplaySpectrum(this.view);
     this.mapper = new LevelMapper(12, bandFor(this.view));
+    this.average = new PowerAverage(this.spectrum.bins, 1, this.view.spread);
     this.db = new Float32Array(this.spectrum.bins);
+    this.shown = new Float32Array(this.spectrum.bins);
     this.frame = new Float32Array(this.view.fft);
     this.txFrame = new Float32Array(this.view.fft);
     this.txDb = new Float32Array(this.spectrum.bins);
+    this.txAverage = new PowerAverage(this.spectrum.bins, TX_FFTS, this.view.spread);
     this.resize(width, height);
   }
 
@@ -166,12 +183,14 @@ export class WaterfallRenderer {
     this.view = view;
     this.spectrum = new DisplaySpectrum(view);
     const contrast = this.contrast;
-    this.mapper = new LevelMapper(1000 / this.rowMs, bandFor(view));
+    this.mapper = new LevelMapper(DISPLAY_RATE / this.step, bandFor(view));
     this.mapper.setContrast(contrast);
     this.db = new Float32Array(this.spectrum.bins);
+    this.shown = new Float32Array(this.spectrum.bins);
     this.frame = new Float32Array(view.fft);
     this.txFrame = new Float32Array(view.fft);
     this.txDb = new Float32Array(this.spectrum.bins);
+    this.txAverage = new PowerAverage(this.spectrum.bins, TX_FFTS, view.spread);
     this.history = [];
     this.resize(this.width, this.height);
     this.clear();
@@ -180,6 +199,11 @@ export class WaterfallRenderer {
   /** Row period, ms. */
   get rowMs(): number {
     return (this.hop / DISPLAY_RATE) * 1000;
+  }
+
+  /** An empty average over the view's time, for the FFTs' spacing now. */
+  private newAverage(): PowerAverage {
+    return new PowerAverage(this.bins, (this.view.averageS * DISPLAY_RATE) / this.step, this.view.spread);
   }
 
   setMode(mode: Mode) {
@@ -212,8 +236,14 @@ export class WaterfallRenderer {
     this.ctx.canvas.width = this.width;
     this.ctx.canvas.height = this.height;
     this.cols = columns(this.width, this.view);
-    this.hop = Math.max(64, Math.round(((this.spanS ?? this.view.visibleS) * DISPLAY_RATE) / this.height));
-    this.mapper.setRate(1000 / this.rowMs);
+    const { steps, step } = stepsFor(((this.spanS ?? this.view.visibleS) * DISPLAY_RATE) / this.height, this.view.fft);
+    this.steps = steps;
+    this.step = step;
+    this.hop = steps * step;
+    this.sinceStep = 0;
+    this.stepsDone = 0;
+    this.average = this.newAverage();
+    this.mapper.setRate(DISPLAY_RATE / step);
     this.history = this.history.slice(-this.height);
     this.redraw();
   }
@@ -256,7 +286,7 @@ export class WaterfallRenderer {
     let changed = false;
     for (const r of this.history) {
       if (!this.inTxSlot(r.utcMs)) continue;
-      const shown = this.txRow(r.utcMs, r.rx);
+      const shown = this.txRow(r.utcMs, r.rx, r);
       if (shown.levels !== r.levels || shown.blank !== r.blank) {
         r.levels = shown.levels;
         r.blank = shown.blank;
@@ -271,9 +301,13 @@ export class WaterfallRenderer {
    * it; the received audio `rx` before it starts and after it ends or Halt cuts it; blank while
    * the slot's transmission is not known yet, or without received audio.
    */
-  private txRow(utcMs: number, rx: Uint8Array | null): { levels: Uint8Array; blank: boolean } {
-    const tx = this.txLevels(utcMs);
-    if (tx) return { levels: tx, blank: false };
+  private txRow(utcMs: number, rx: Uint8Array | null, row?: Row): { levels: Uint8Array; blank: boolean } {
+    const wave = this.txWaves.find((x) => utcMs >= x.startUtcMs && utcMs < x.endUtcMs);
+    if (wave) {
+      const tx = row?.tx?.wave === wave ? row.tx : { wave, levels: this.txLevels(utcMs, wave) };
+      if (row) row.tx = tx;
+      return { levels: tx.levels, blank: false };
+    }
     if (rx && this.txKnown(utcMs)) return { levels: rx, blank: false };
     return { levels: this.blankLevels(), blank: true };
   }
@@ -291,17 +325,23 @@ export class WaterfallRenderer {
   }
 
   /**
-   * Levels for a row centred at `utcMs` from the transmitted audio, or null where no transmission
-   * covers it. Each row is levelled against its own peak: RR73 does not know the radio's power.
+   * Levels for a row centred at `utcMs` from the transmitted audio, averaged over the time a
+   * received row is. Each row is levelled against its own peak: RR73 does not know the radio's
+   * power.
    */
-  private txLevels(utcMs: number): Uint8Array | null {
-    const w = this.txWaves.find((x) => utcMs >= x.startUtcMs && utcMs < x.endUtcMs);
-    if (!w) return null;
+  private txLevels(utcMs: number, w: TxWave): Uint8Array {
     const fft = this.view.fft;
-    const centre = Math.round(((utcMs - w.startUtcMs) / 1000) * DISPLAY_RATE);
+    const centre = ((utcMs - w.startUtcMs) / 1000) * DISPLAY_RATE;
     const end = Math.round(((w.endUtcMs - w.startUtcMs) / 1000) * DISPLAY_RATE);
-    for (let i = 0, j = centre - fft / 2; i < fft; i++, j++) this.txFrame[i] = j >= 0 && j < end && j < w.samples.length ? w.samples[j] : 0;
-    this.spectrum.compute(this.txFrame, this.txDb);
+    const step = (this.view.averageS * DISPLAY_RATE) / TX_FFTS;
+    this.txAverage.reset();
+    for (let f = 0; f < TX_FFTS; f++) {
+      const from = Math.round(centre + (f - (TX_FFTS - 1) / 2) * step - fft / 2);
+      for (let i = 0, j = from; i < fft; i++, j++) this.txFrame[i] = j >= 0 && j < end && j < w.samples.length ? w.samples[j] : 0;
+      this.spectrum.compute(this.txFrame, this.txDb);
+      this.txAverage.add(this.txDb);
+    }
+    this.txAverage.read(this.txDb);
     let peak = -Infinity;
     for (const v of this.txDb) if (v > peak) peak = v;
     const out = new Uint8Array(this.bins);
@@ -331,7 +371,9 @@ export class WaterfallRenderer {
     this.quiet.reset();
     this.frame.fill(0);
     this.valid = 0;
-    this.sinceRow = 0;
+    this.sinceStep = 0;
+    this.stepsDone = 0;
+    this.average.reset();
     this.mapper.reset();
     this.redraw();
   }
@@ -362,46 +404,57 @@ export class WaterfallRenderer {
         this.frame.fill(0);
         this.valid = 0;
         this.zeroRun = 0;
-        this.sinceRow = 0;
+        this.sinceStep = 0;
+        this.stepsDone = 0;
+        this.average.reset();
       }
       this.anchor = { index, utcMs };
     }
     this.nextIndex = index + samples.length;
     this.expectedUtc = t0 + (samples.length / DISPLAY_RATE) * 1000;
     const fft = this.view.fft;
+    // A row shows the centre of its average: the newest FFT's centre, less half the average.
+    const lag = fft / 2 + ((this.average.count - 1) * this.step) / 2;
     let at = 0;
     while (at < samples.length) {
-      const n = Math.min(samples.length - at, this.hop - this.sinceRow, fft);
+      const n = Math.min(samples.length - at, this.step - this.sinceStep, fft);
       this.frame.copyWithin(0, n);
       this.frame.set(samples.subarray(at, at + n), fft - n);
       this.countValid(samples, at, n);
       at += n;
-      this.sinceRow += n;
-      if (this.sinceRow >= this.hop) {
-        this.sinceRow = 0;
-        // The row shows the window's centre.
-        const t = t0 + ((at - fft / 2) / DISPLAY_RATE) * 1000;
-        // Only full frames of audio get a spectrum: a window that starts in silence splatters
-        // across every bin. Until then the row is blank, so the time scale keeps moving.
-        if (this.valid < fft) {
-          rows.push({ levels: new Uint8Array(this.bins), utcMs: t, blank: true, rx: null });
-          continue;
-        }
-        this.spectrum.compute(this.frame, this.db);
-        if (this.inTxSlot(t)) {
-          // The radio's own transmission may be in this audio: the levels do not learn from it.
-          const rx = this.mapper.peek(this.db);
-          rows.push({ ...this.txRow(t, rx), utcMs: t, rx });
-          continue;
-        }
-        if (isFt(this.mode)) this.quiet.add(this.db, t);
-        const rx = this.mapper.map(this.db);
-        rows.push({ levels: rx, utcMs: t, blank: false, rx });
+      this.sinceStep += n;
+      if (this.sinceStep < this.step) continue;
+      this.sinceStep = 0;
+      // Only full frames of audio get a spectrum: a window that starts in silence splatters
+      // across every bin.
+      if (this.valid >= fft) this.addSpectrum(t0 + ((at - fft / 2) / DISPLAY_RATE) * 1000);
+      else this.average.reset();
+      if (++this.stepsDone < this.steps) continue;
+      this.stepsDone = 0;
+      const t = t0 + ((at - lag) / DISPLAY_RATE) * 1000;
+      // Without a full frame the row is blank, so the time scale keeps moving.
+      if (this.valid < fft) {
+        rows.push({ levels: this.blankLevels(), utcMs: t, blank: true, rx: null });
+        continue;
       }
+      const rx = this.mapper.peek(this.average.read(this.shown));
+      rows.push(this.inTxSlot(t) ? { ...this.txRow(t, rx), utcMs: t, rx } : { levels: rx, utcMs: t, blank: false, rx });
     }
     if (!rows.length) return null;
     this.draw(rows);
     return this.info();
+  }
+
+  /** Adds the frame's spectrum, centred at `utcMs`, to the average, the noise levels and the quiet search. */
+  private addSpectrum(utcMs: number) {
+    this.spectrum.compute(this.frame, this.db);
+    this.average.add(this.db);
+    // Audio of a transmitted slot may hold the radio's own transmission: nothing learns from an
+    // FFT that reaches into one.
+    const half = (this.view.fft / 2 / DISPLAY_RATE) * 1000;
+    if (this.inTxSlot(utcMs - half) || this.inTxSlot(utcMs + half)) return;
+    this.mapper.learn(this.db);
+    if (isFt(this.mode)) this.quiet.add(this.db, utcMs);
   }
 
   /**

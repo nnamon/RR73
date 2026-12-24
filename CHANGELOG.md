@@ -2,6 +2,11 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
+## Unreleased
+
+- The waterfall averages each row over half a second. Noise draws as an even, dark background, and weak signals stand out from it about 3 times more.
+- Strong signals on a crowded band keep their differences on the waterfall, and the pause between slots no longer draws a bright bar.
+
 ## 0.29.0 · 2026-12-24
 
 - Settings › Rig control connects a Yaesu FT-991A or FT-891 over its USB cable (not tested with either radio).

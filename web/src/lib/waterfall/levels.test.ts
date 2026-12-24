@@ -25,12 +25,12 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 const bin = (hz: number) => Math.round(hz / BIN_HZ);
 
 describe('scalePosition', () => {
-  it('puts average noise on the second stop and 3 dB over it on the cyan stop', () => {
+  it('puts average noise on the second stop and 5 dB over it on the cyan stop', () => {
     expect(scalePosition(0)).toBe(NOISE_POSITION);
     expect(NOISE_POSITION).toBe(RR73_POSITIONS[1]);
-    expect(scalePosition(3)).toBeCloseTo(RR73_POSITIONS[2], 6);
-    expect(scalePosition(6)).toBeCloseTo(RR73_POSITIONS[3], 6);
-    expect(scalePosition(20)).toBeCloseTo(1, 6);
+    expect(scalePosition(5)).toBeCloseTo(RR73_POSITIONS[2], 6);
+    expect(scalePosition(10)).toBeCloseTo(RR73_POSITIONS[3], 6);
+    expect(scalePosition(26)).toBeCloseTo(1, 6);
   });
 
   it('reaches the top sooner with more contrast', () => {
@@ -104,14 +104,14 @@ describe('LevelMapper', () => {
     for (const edge of [range(bin(250), bin(350)), range(bin(2650), bin(2750))]) expect(Math.abs(meanPosition(rows, edge) - middle)).toBeLessThan(0.04);
   });
 
-  it('shows a signal 3 dB over the noise on the cyan stop, and 20 dB at the top', () => {
+  it('shows a signal 5 dB over the noise on the cyan stop, and 26 dB at the top', () => {
     const r = prng(6);
     const m = new LevelMapper();
     for (let i = 0; i < 120; i++) m.map(noiseRow(-60, r));
-    // Steady bins at the average noise power, plus 3 and 20 dB: the noise mean is 0 dB over itself.
+    // Steady bins at the average noise power, plus 5 and 26 dB: the noise mean is 0 dB over itself.
     const row = noiseRow(-60, r);
-    row[bin(1000)] = -60 + 3;
-    row[bin(2000)] = -60 + 20.5;
+    row[bin(1000)] = -60 + 5;
+    row[bin(2000)] = -60 + 27;
     const levels = m.map(row);
     expect(Math.abs(levels[bin(1000)] / 255 - RR73_POSITIONS[2])).toBeLessThan(0.03);
     expect(levels[bin(2000)]).toBe(255);
@@ -149,6 +149,33 @@ describe('LevelMapper', () => {
     }
     expect(meanPosition(on, sig)).toBeGreaterThan(scalePosition(5.5));
     expect(Math.abs(meanPosition(off, quiet) - NOISE_POSITION)).toBeLessThan(0.04);
+  });
+
+  it('follows the noise into the pause between slots, where the AGC raises it 6 dB', () => {
+    // 23 FFTs a second, as the renderer feeds them on a phone; the pause lasts 1.5 s.
+    const r = prng(12);
+    const m = new LevelMapper(23);
+    for (let i = 0; i < 40 * 23; i++) m.map(noiseRow(-60, r));
+    const rows: Uint8Array[] = [];
+    for (let i = 0; i < 34; i++) {
+      const levels = m.map(noiseRow(-54, r));
+      if (i >= 17) rows.push(levels);
+    }
+    // Its second half reads as noise again, within 1.5 dB of the noise position.
+    expect(meanPosition(rows, range(bin(300), bin(2700)))).toBeLessThan(scalePosition(1.5));
+  });
+
+  it('learns from an FFT the way map does', () => {
+    const a = new LevelMapper();
+    const b = new LevelMapper();
+    const r = prng(13);
+    for (let i = 0; i < 60; i++) {
+      const row = noiseRow(-70, r);
+      a.map(row);
+      b.learn(row);
+    }
+    const next = noiseRow(-70, r);
+    expect(b.peek(next)).toEqual(a.peek(next));
   });
 
   it('shows silence as the bottom of the scale', () => {
