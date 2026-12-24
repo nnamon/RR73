@@ -49,12 +49,9 @@ function repoDir(id: string, path: string): Plugin {
       const pages: Record<string, string> = {};
       const images: string[] = [];
       const imgDir = `${dir}/img`;
-      if (existsSync(imgDir)) {
-        this.addWatchFile(imgDir);
-        images.push(...readdirSync(imgDir).filter((n) => n.endsWith('.webp')).sort());
-      }
+      // Files only: the dev server resolves each watched path as an import, and fails on a directory.
+      if (existsSync(imgDir)) images.push(...readdirSync(imgDir).filter((n) => n.endsWith('.webp')).sort());
       if (existsSync(dir)) {
-        this.addWatchFile(dir);
         for (const name of readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) {
           const file = `${dir}/${name}`;
           this.addWatchFile(file);
