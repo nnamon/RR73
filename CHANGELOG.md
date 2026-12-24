@@ -33,6 +33,11 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The Log's list shows every callsign whole. The country beside it gives way when room is short.
 - On an iPad held upright, On air and Halt no longer cover the tabs at the top.
 - The line about transmitting under Settings › Station goes once your callsign and grid are set.
+- On a phone on its side, Halt shows whole while the audio banner is up, and sheets taller than the screen scroll from their title.
+- On a phone on its side, the list, the banner and the back button keep clear of the notch.
+- An iPhone SE on its side shows the list beside the waterfall and the buttons.
+- On a phone or an iPad on its side, the notice of a logged QSO no longer covers Halt.
+- On an iPad or a computer, and on a phone on its side, the list in Settings scrolls to the section that is open.
 
 ## 0.29.0 · 2026-12-24
 

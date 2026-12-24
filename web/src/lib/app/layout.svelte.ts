@@ -3,7 +3,7 @@
  *
  * - compact: under 700 pt wide. The phone layout, also iPad Slide Over and Split View up to half
  *   the screen.
- * - compact height: 700 pt wide or more and under 500 pt tall, a phone on its side. Operate puts
+ * - compact height: 640 pt wide or more and under 500 pt tall, a phone on its side. Operate puts
  *   the decodes on the left and the waterfall and controls on the right; Log, Spots and Settings
  *   show their list and detail side by side.
  * - regular: everything else, iPad and desktop. Tabs in the top bar, Operate with Band activity,
@@ -18,13 +18,14 @@ export type SizeClass = 'compact' | 'compact-height' | 'regular';
 
 /** Windows narrower than this are compact, pt. */
 export const REGULAR_MIN_WIDTH = 700;
-/** Windows at least REGULAR_MIN_WIDTH wide and shorter than this have compact height, pt. */
+/** Windows shorter than this have compact height, from SIDE_MIN_WIDTH wide, pt. */
 export const REGULAR_MIN_HEIGHT = 500;
+/** The narrowest phone on its side, pt: an iPhone SE is 667 wide. */
+export const SIDE_MIN_WIDTH = 640;
 
 export function sizeClassOf(width: number, height: number): SizeClass {
-  if (width < REGULAR_MIN_WIDTH) return 'compact';
-  if (height < REGULAR_MIN_HEIGHT) return 'compact-height';
-  return 'regular';
+  if (height < REGULAR_MIN_HEIGHT) return width < SIDE_MIN_WIDTH ? 'compact' : 'compact-height';
+  return width < REGULAR_MIN_WIDTH ? 'compact' : 'regular';
 }
 
 /** Windows shorter than this have no room for the station map under a list, pt. */

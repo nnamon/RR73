@@ -592,7 +592,7 @@
 
   .decoder-error {
     flex: none;
-    margin: var(--rr-space-1) var(--rr-space-2);
+    margin: var(--rr-space-1) var(--rr-space-2) var(--rr-space-1) calc(var(--rr-space-2) + var(--rr-safe-left));
     padding: var(--rr-space-1-5) var(--rr-space-3);
     border-radius: var(--rr-radius-l);
     background: var(--rr-warn-soft);

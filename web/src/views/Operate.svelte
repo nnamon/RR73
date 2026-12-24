@@ -117,8 +117,6 @@
 </section>
 
 <style>
-  /* On short screens with a banner, Operate scrolls; the bottom bar stays at the bottom, so Halt
-     never leaves the screen. */
   .operate {
     display: flex;
     flex-direction: column;
@@ -137,21 +135,44 @@
     display: contents;
   }
 
+  /* In a window too short for the column, Operate scrolls under the buttons, so Halt never leaves the screen. */
+  .compact > :global([data-part='controls'] > *) {
+    position: sticky;
+    bottom: 0;
+  }
+
   /*
    * A phone on its side: the middle on the left at full height; the waterfall and the controls in
    * a column on the right. Panes that bring no parts of their own fill the frame below the bar.
+   * Short of height, as with the audio banner showing, the waterfall gives way and the controls
+   * keep Halt whole. The middle counts for nothing in the rows, or its list would stretch them.
    */
   .compact-height {
-    --rr-waterfall: var(--rr-side-waterfall);
+    --rr-waterfall: 100%;
 
     display: grid;
     grid-template:
       'top top' auto
       'notes notes' auto
-      'middle wf' auto
-      'middle controls' minmax(0, 1fr)
+      'middle wf' minmax(0, var(--rr-side-waterfall))
+      'middle controls' minmax(max-content, 1fr)
       / minmax(0, 1fr) calc(var(--rr-side) + var(--rr-safe-right));
     overflow: hidden;
+  }
+
+  .compact-height > :global([data-part='middle']) {
+    contain: size;
+  }
+
+  /* Side by side, the middle's right edge and the controls' left edge are not the screen's. */
+  .compact-height > :global([data-part='middle']),
+  .regular:not(.upright) > :global([data-part='middle']) {
+    --rr-safe-right: 0px;
+  }
+
+  .compact-height > :global([data-part='controls']),
+  .regular:not(.upright) > :global([data-part='controls']) {
+    --rr-safe-left: 0px;
   }
 
   .compact-height > :global(.top) {

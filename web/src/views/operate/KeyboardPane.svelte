@@ -144,11 +144,12 @@
     });
   }
 
-  // The floating notices (App.svelte) sit above the dock or the bottom bar; 0 while Operate is
-  // hidden, and beside a panel or a column, which leave the bottom edge to the text.
+  // The floating notices (App.svelte) sit above the dock or the bottom bar; beside a panel or a
+  // column, above the text to send. 0 while Operate is hidden.
   let dockH = $state(0);
+  let sendH = $state(0);
   $effect(() => {
-    const h = active && (variant === 'phone' || variant === 'bottom') ? dockH : 0;
+    const h = !active ? 0 : variant === 'phone' || variant === 'bottom' ? dockH : sendH;
     document.documentElement.style.setProperty('--rr-bar-h', `${h}px`);
     return () => document.documentElement.style.removeProperty('--rr-bar-h');
   });
@@ -200,11 +201,11 @@
     </div>
   </div>
 {:else}
-  <div class="middle" class:beside={variant !== 'bottom'} data-part="middle" data-keyboard-pane>
+  <div class="middle" data-part="middle" data-keyboard-pane>
     {#if !keyboard.keyboardUp}<TuningRow />{/if}
     {@render error()}
     {@render text()}
-    <div class="send">
+    <div class="send" bind:offsetHeight={sendH}>
       {#if variant !== 'panel'}{@render strip('strip')}{/if}
       {@render send()}
       {#if variant !== 'side'}{@render macroRow()}{/if}
@@ -261,23 +262,10 @@
     box-shadow: 0 calc(-1 * var(--rr-hairline)) 0 var(--rr-sep);
   }
 
-  /*
-   * Beside the panel or the column on the right, the middle's right edge is not the screen's, and
-   * the column's left edge is not either: neither takes the screen's inset there.
-   */
-  .middle.beside {
-    --rr-safe-right: 0px;
-  }
-
-  .controls.panel,
-  .controls.side {
-    --rr-safe-left: 0px;
-  }
-
   /* Larger windows: the text to send and the macros under the received text, across the middle. */
   .send {
     flex: none;
-    padding: var(--rr-space-2) 0 var(--rr-safe-bottom);
+    padding: var(--rr-space-2) 0 0;
     background: var(--rr-dock);
     box-shadow: 0 calc(-1 * var(--rr-hairline)) 0 var(--rr-sep);
   }
@@ -287,7 +275,10 @@
   }
 
   .controls.side .dock {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
     box-shadow: none;
   }
 
@@ -345,7 +336,7 @@
 
   .decoder-error {
     flex: none;
-    margin: var(--rr-space-1) var(--rr-space-2);
+    margin: var(--rr-space-1) var(--rr-space-2) var(--rr-space-1) calc(var(--rr-space-2) + var(--rr-safe-left));
     padding: var(--rr-space-1-5) var(--rr-space-3);
     border-radius: var(--rr-radius-l);
     background: var(--rr-warn-soft);

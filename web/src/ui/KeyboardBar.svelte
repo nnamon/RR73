@@ -166,11 +166,11 @@
 
   /* As TxBar's: the bottom bar 16 pt in from the edges, the column under the waterfall 12 pt. */
   .bottom {
-    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) calc(var(--rr-space-3) + var(--rr-safe-bottom)) calc(var(--rr-space-4) + var(--rr-safe-left));
+    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-left));
   }
 
   .side {
-    padding: var(--rr-space-2) calc(var(--rr-space-3) + var(--rr-safe-right)) calc(var(--rr-space-2) + var(--rr-safe-bottom)) var(--rr-space-3);
+    padding: var(--rr-space-2) calc(var(--rr-space-3) + var(--rr-safe-right)) var(--rr-space-2) var(--rr-space-3);
   }
 
   /* Regular width: the transmit panel on the right, Halt at its foot. */
@@ -181,7 +181,7 @@
     gap: var(--rr-space-3);
     min-height: 0;
     overflow: hidden;
-    padding: var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-right)) calc(var(--rr-space-4) + var(--rr-safe-bottom)) var(--rr-space-4);
+    padding: var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-4) var(--rr-space-4);
     background: var(--rr-bg);
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }

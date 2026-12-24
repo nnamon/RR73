@@ -386,7 +386,7 @@
   .caption {
     position: absolute;
     top: var(--rr-space-2);
-    left: var(--rr-space-3);
+    left: calc(var(--rr-space-3) + var(--rr-safe-left));
     padding: 0 var(--rr-space-1-5);
     border-radius: var(--rr-radius-s);
     background: var(--rr-map-halo);
@@ -424,7 +424,7 @@
     position: absolute;
     right: var(--rr-space-2);
     bottom: var(--rr-space-2);
-    left: var(--rr-space-2);
+    left: calc(var(--rr-space-2) + var(--rr-safe-left));
   }
 
   /* A short map keeps its room for the stations: the list or the Tx panel beside it has the rest. */

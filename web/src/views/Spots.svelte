@@ -175,8 +175,13 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding-top: var(--rr-safe-top);
+    padding: var(--rr-safe-top) var(--rr-safe-right) 0 var(--rr-safe-left);
     background: var(--rr-bg);
+  }
+
+  .split > :global(*) {
+    --rr-safe-right: 0px;
+    --rr-safe-left: 0px;
   }
 
   :global([data-size='regular']) .split {
@@ -194,7 +199,7 @@
     width: clamp(var(--rr-list-column-narrow), 30vw, var(--rr-list-column));
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 0 var(--rr-space-8) var(--rr-safe-left);
+    padding-bottom: var(--rr-space-8);
     box-shadow: inset calc(-1 * var(--rr-hairline)) 0 0 var(--rr-sep-strong);
   }
 
@@ -204,7 +209,7 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 var(--rr-safe-right) var(--rr-space-8) var(--rr-safe-left);
+    padding-bottom: var(--rr-space-8);
   }
 
   .one > :global(*) {

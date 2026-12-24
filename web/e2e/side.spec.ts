@@ -1,0 +1,178 @@
+// A phone on its side with its insets: 59 pt for the notch on each side and 21 pt for the home
+// indicator on an iPhone 15, none on an iPhone SE. Playwright reports none, so each test sets the
+// tokens that carry them. Audio stays off, so its banner takes 56 pt of a short screen, and the
+// decodes come through the screen-review hooks. Runs in WebKit with touch (playwright.config.ts).
+import { expect, test, type Page } from '@playwright/test';
+import { SLOT, d, inject, rowOf } from './operate-checks';
+
+interface Screen {
+  name: string;
+  width: number;
+  height: number;
+  side: number;
+  foot: number;
+}
+
+const SE: Screen = { name: 'iPhone SE', width: 667, height: 375, side: 0, foot: 0 };
+const MINI: Screen = { name: 'iPhone 13 mini', width: 812, height: 375, side: 50, foot: 21 };
+const IPHONE: Screen = { name: 'iPhone 15', width: 852, height: 393, side: 59, foot: 21 };
+const MAX: Screen = { name: 'iPhone 15 Pro Max', width: 932, height: 430, side: 59, foot: 21 };
+const IPAD: Screen = { name: 'iPad', width: 1080, height: 810, side: 0, foot: 20 };
+
+const MODES = ['FT8', 'WSPR', 'RTTY'];
+
+async function hold(page: Page, s: Screen) {
+  await page.setViewportSize({ width: s.width, height: s.height });
+  await page.evaluate(({ side, foot }) => {
+    const root = document.documentElement.style;
+    root.setProperty('--rr-safe-right', `${side}px`);
+    root.setProperty('--rr-safe-left', `${side}px`);
+    root.setProperty('--rr-safe-bottom', `${foot}px`);
+  }, s);
+}
+
+const settings = (page: Page, s: Record<string, unknown>) => page.evaluate((v) => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11', freqPicked: true, ...v }), s);
+
+async function open(page: Page, s: Screen, more: Record<string, unknown> = {}) {
+  await page.goto('./');
+  await page.waitForFunction(() => !!window.__rr73);
+  await settings(page, more);
+  await hold(page, s);
+}
+
+async function band(page: Page) {
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('CQ JA1QXD PM95', -7, 1959), d('CQ 4X1RF KM72', -19, 2120), d('9V1NE VK3ZOI -12', -12, 902), d('JA7KTT 9M2TRX R-09', -14, 1141)]);
+  await expect(rowOf(page, 'CQ 4X1RF KM72')).toBeVisible();
+}
+
+const box = async (page: Page, selector: string) => {
+  const b = (await page.locator(selector).filter({ visible: true }).first().boundingBox())!;
+  return { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height, height: b.height };
+};
+
+test('Halt is whole and in reach at every size, with the audio banner showing', async ({ page }) => {
+  await open(page, IPHONE);
+  for (const mode of MODES) {
+    await settings(page, { mode });
+    await expect(page.locator('[data-id=halt]').filter({ visible: true })).toHaveCount(1);
+    for (const s of [SE, MINI, IPHONE, MAX]) {
+      await hold(page, s);
+      await expect(page.getByRole('button', { name: 'Start audio' })).toBeVisible();
+      const halt = await box(page, '[data-id=halt]');
+      const on = `${mode} on an ${s.name}`;
+      expect(halt.bottom, on).toBeLessThanOrEqual(s.height - s.foot);
+      expect(halt.right, on).toBeLessThanOrEqual(s.width - s.side);
+      expect(halt.height, on).toBeGreaterThanOrEqual(44);
+      // The waterfall gives way for it, and keeps its ruler.
+      expect((await box(page, '[data-testid=waterfall-area]')).height, on).toBeGreaterThanOrEqual(48);
+    }
+  }
+});
+
+test('the notice of a logged QSO keeps clear of Operate’s buttons, and of RTTY’s text to send', async ({ page }) => {
+  await open(page, IPHONE);
+  for (const mode of MODES) {
+    await settings(page, { mode });
+    const now = Date.now();
+    await page.evaluate((t) => window.__rr73!.logged({ call: 'JA1KXM', grid: 'PM95', band: '20m', mode: 'FT8', dialHz: 14_074_000, audioHz: 1500, startUtcMs: t - 60_000, endUtcMs: t, reportSent: -10, reportRcvd: -12 }), now);
+    await expect(page.getByTestId('log-notice')).toBeVisible();
+    for (const s of [SE, IPHONE, IPAD]) {
+      await hold(page, s);
+      const notice = await box(page, '[data-testid=log-notice] > *');
+      const covered = await page.locator('[data-part=controls] button, [aria-label="Text to send"]').evaluateAll(
+        (els, n) =>
+          els
+            .filter((el) => el.checkVisibility())
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top;
+            })
+            .map((el) => el.textContent?.trim() || el.getAttribute('aria-label')),
+        notice,
+      );
+      expect(covered, `${mode} on an ${s.name}`).toEqual([]);
+      expect(notice.left).toBeGreaterThanOrEqual(s.side);
+    }
+  }
+});
+
+/** Text and controls on screen that reach under the notch or the far edge's inset, rows that scroll sideways aside. */
+const underNotch = (page: Page, side: number) =>
+  page.evaluate((side) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('main .pane:not([hidden]) *')) {
+      const words = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      if (!(words || el.matches('button:not(.dr, .sr), a[href], input')) || el.closest('.visually-hidden, .bar.hidden, [data-scroll-x]') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = words ? range.getBoundingClientRect() : el.getBoundingClientRect();
+      if (!r.width || r.bottom <= 0 || r.top >= innerHeight) continue;
+      if (r.left < side - 0.5 || r.right > innerWidth - side + 0.5) out.push(`${el.textContent?.trim().slice(0, 30) || el.getAttribute('aria-label')} ${Math.round(r.left)} to ${Math.round(r.right)}`);
+    }
+    return [...new Set(out)];
+  }, side);
+
+test('nothing to read or tap sits under the notch', async ({ page }) => {
+  await open(page, IPHONE);
+  // The waterfall places its ruler a moment after the insets change.
+  const clear = (screen: string) => expect.poll(() => underNotch(page, IPHONE.side), { message: screen }).toEqual([]);
+  await clear('Operate before the first decode');
+  await band(page);
+  await clear('the decode list');
+  // The slot bars and the rows' tints run to the edge.
+  expect((await box(page, '[data-testid=decode-list] .slot-bar')).left).toBe(0);
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(page.getByTestId('station-map')).toHaveAttribute('data-dots', /JA1QXD/);
+  await clear('the map');
+  for (const [hash, there] of [
+    ['log', 'Add QSO'],
+    ['settings/station', 'Use GPS'],
+  ]) {
+    await page.goto(`./#/${hash}`);
+    await expect(page.getByRole('button', { name: there })).toBeVisible();
+    await clear(hash);
+  }
+  // The sections beside the detail keep their whole width inside the inset.
+  const sections = (await page.getByRole('navigation', { name: 'Settings sections' }).boundingBox())!;
+  expect([sections.x, sections.width]).toEqual([IPHONE.side, 320]);
+  await page.goto('./#/operate');
+  await settings(page, { mode: 'WSPR' });
+  await page.evaluate(() => {
+    const start = Math.floor(Date.now() / 120_000) * 120_000 - 120_000;
+    window.__rr73!.wsprDecoded(start, [{ text: 'ZL2BRG RE78 23', freq_hz: 1452, dt_s: 0.2, drift_hz_per_s: 0, snr_db: -27 }]);
+  });
+  await expect(page.getByRole('button', { name: /^ZL2BRG/ })).toBeVisible();
+  await clear('the WSPR spots');
+});
+
+test('Settings keeps the chosen section in view in its list', async ({ page }) => {
+  await open(page, SE);
+  const section = (name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name });
+  for (const [hash, name] of [
+    ['appearance', 'Appearance'],
+    ['station', 'Station'],
+  ]) {
+    await page.goto(`./#/settings/${hash}`);
+    await expect(section(name)).toHaveAttribute('aria-current', 'page');
+    await expect(section(name)).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('a station’s sheet opens at its title, with Call in reach', async ({ page }) => {
+  for (const s of [IPHONE, SE]) {
+    await open(page, s);
+    await band(page);
+    const row = rowOf(page, 'CQ 4X1RF KM72');
+    await row.hover();
+    await page.mouse.down();
+    const sheet = page.getByRole('dialog', { name: '4X1RF' });
+    await expect(sheet).toBeVisible();
+    await page.mouse.up();
+    const b = await box(page, 'dialog[open]');
+    expect(b.top, s.name).toBeGreaterThanOrEqual(0);
+    expect(b.bottom, s.name).toBeLessThanOrEqual(s.height);
+    for (const part of [sheet.getByRole('heading', { name: '4X1RF' }), sheet.getByRole('button', { name: 'Done' }), sheet.getByRole('button', { name: /^Call 4X1RF/ })]) await expect(part).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+  }
+});

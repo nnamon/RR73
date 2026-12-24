@@ -42,7 +42,7 @@
   .setup {
     max-width: var(--rr-form);
     margin: 0 auto;
-    padding-bottom: var(--rr-space-4);
+    padding: 0 0 var(--rr-space-4) var(--rr-safe-left);
   }
 
   .err {

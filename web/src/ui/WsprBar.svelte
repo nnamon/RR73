@@ -233,7 +233,7 @@
     flex-direction: column;
     gap: var(--rr-space-3);
     min-height: 0;
-    padding: var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-right)) calc(var(--rr-space-4) + var(--rr-safe-bottom)) var(--rr-space-4);
+    padding: var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-4) var(--rr-space-4);
     background: var(--rr-bg);
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }
@@ -256,7 +256,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--rr-space-2);
-    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) calc(var(--rr-space-3) + var(--rr-safe-bottom)) calc(var(--rr-space-4) + var(--rr-safe-left));
+    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-left));
   }
 
   .side {
@@ -265,7 +265,7 @@
     flex-direction: column;
     gap: var(--rr-space-2);
     justify-content: flex-end;
-    padding: var(--rr-space-2) calc(var(--rr-space-3) + var(--rr-safe-right)) calc(var(--rr-space-2) + var(--rr-safe-bottom)) var(--rr-space-3);
+    padding: var(--rr-space-2) calc(var(--rr-space-3) + var(--rr-safe-right)) var(--rr-space-2) var(--rr-space-3);
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }
 </style>

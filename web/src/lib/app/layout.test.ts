@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { sizeClassOf, uprightOf } from './layout.svelte';
 
 describe('size classes', () => {
-  it('gives windows under 700 pt wide the phone layout, whatever their height', () => {
-    // iPhone SE, iPhone 15, iPad Slide Over, iPad Split View up to half, iPhone SE on its side.
+  it('gives windows under 700 pt wide and 500 pt tall or more the phone layout', () => {
+    // iPhone SE, iPhone 15, iPad Slide Over, iPad Split View up to half, a small desktop window.
     for (const [w, h] of [
       [375, 667],
       [393, 852],
@@ -11,21 +11,31 @@ describe('size classes', () => {
       [507, 1180],
       [694, 1024],
       [699, 1200],
-      [667, 375],
+      [667, 500],
     ]) {
       expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact');
     }
   });
 
-  it('gives a window 700 pt wide or more and under 500 pt tall compact height', () => {
-    // iPhone 15 and iPhone Pro Max on their side, a short desktop window.
+  it('gives a window 640 pt wide or more and under 500 pt tall compact height', () => {
+    // iPhone SE, iPhone 15 and iPhone Pro Max on their side, a short desktop window.
     for (const [w, h] of [
+      [667, 375],
+      [640, 360],
       [852, 393],
       [932, 430],
       [700, 499],
       [1440, 480],
     ]) {
       expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact-height');
+    }
+    // Too narrow for the list beside the controls: an iPhone 5 on its side, a phone's keyboard up.
+    for (const [w, h] of [
+      [568, 320],
+      [639, 375],
+      [393, 420],
+    ]) {
+      expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact');
     }
   });
 

@@ -131,10 +131,14 @@
     box-shadow: 0 24px 64px var(--rr-shadow-thumb);
   }
 
+  /* No taller than the window, so a long sheet scrolls from its title. Centred, it is clear of the insets at the sides. */
   :global([data-size='compact-height']) .sheet {
-    top: var(--rr-space-2);
+    --rr-safe-right: 0px;
+    --rr-safe-left: 0px;
+
+    top: calc(var(--rr-safe-top) + var(--rr-space-2));
     bottom: 0;
-    max-height: none;
+    max-height: calc(100dvh - var(--rr-safe-top) - var(--rr-space-2));
     margin-bottom: 0;
   }
 
@@ -143,6 +147,10 @@
     position: relative;
     max-width: none;
     padding: 0 var(--rr-space-4) var(--rr-space-5);
+  }
+
+  :global([data-size='compact-height']) .body {
+    padding-bottom: calc(var(--rr-space-5) + var(--rr-safe-bottom));
   }
 
   :global([data-size='regular']) .grab,

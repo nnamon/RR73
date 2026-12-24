@@ -70,6 +70,17 @@
     return groups.flat().some((i) => i.id === sub) ? sub : 'station';
   });
 
+  // The chosen section's row stays in view, also when a link on another screen chose it.
+  let sections: HTMLElement | undefined = $state();
+  $effect(() => {
+    void current;
+    const row = sections?.querySelector('.it.on')?.getBoundingClientRect();
+    if (!sections || !row) return;
+    const list = sections.getBoundingClientRect();
+    if (row.top < list.top) sections.scrollTop -= list.top - row.top;
+    else if (row.bottom > list.bottom) sections.scrollTop += row.bottom - list.bottom;
+  });
+
   // Another section starts at the top of the detail column.
   let detail: HTMLDivElement | undefined = $state();
   $effect(() => {
@@ -83,7 +94,7 @@
     <BackLink to={href('operate')} label="Operate" title="Settings" id="settings-split-title" />
   {/if}
   <div class="cols">
-    <nav class="sections" aria-label="Settings sections">
+    <nav class="sections" aria-label="Settings sections" bind:this={sections}>
       {#if layout.size === 'regular'}<p class="large-title" aria-hidden="true">Settings</p>{/if}
       <SettingsSearch>
         {#each groups as group, i (i)}
@@ -114,8 +125,13 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: var(--rr-safe-top) 0 0;
+    padding: var(--rr-safe-top) var(--rr-safe-right) 0 var(--rr-safe-left);
     background: var(--rr-bg);
+  }
+
+  .split > :global(*) {
+    --rr-safe-right: 0px;
+    --rr-safe-left: 0px;
   }
 
   :global([data-size='regular']) .split {
@@ -133,7 +149,7 @@
     width: clamp(var(--rr-list-column-narrow), 28vw, var(--rr-sections));
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 0 var(--rr-space-6) var(--rr-safe-left);
+    padding-bottom: var(--rr-space-6);
     box-shadow: inset calc(-1 * var(--rr-hairline)) 0 0 var(--rr-sep-strong);
   }
 
@@ -248,7 +264,6 @@
     min-width: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: var(--rr-safe-right);
   }
 
   .detail :global(.screen) {

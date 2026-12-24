@@ -346,6 +346,16 @@
     bottom: calc(var(--rr-safe-bottom) + var(--rr-bar-h, 0px) + var(--rr-space-2));
   }
 
+  /* With the controls down the right side, they keep to the list, clear of Halt. */
+  :global([data-size='compact-height']) .app.on-operate .floats {
+    right: calc(var(--rr-side) + var(--rr-safe-right));
+    left: var(--rr-safe-left);
+  }
+
+  :global([data-size='regular']:not([data-upright])) .app.on-operate .floats {
+    right: calc(var(--rr-panel) + var(--rr-safe-right));
+  }
+
   .main {
     position: relative;
     flex: 1;

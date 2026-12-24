@@ -90,7 +90,7 @@
     flex: none;
     gap: var(--rr-space-2);
     align-items: center;
-    margin: var(--rr-space-1) var(--rr-space-2);
+    margin: var(--rr-space-1) calc(var(--rr-space-2) + var(--rr-safe-right)) var(--rr-space-1) calc(var(--rr-space-2) + var(--rr-safe-left));
     padding: var(--rr-space-1) var(--rr-space-1) var(--rr-space-1) var(--rr-space-3);
     border-radius: var(--rr-radius-l);
     background: var(--rr-accent-soft);

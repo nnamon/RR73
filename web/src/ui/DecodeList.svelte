@@ -296,7 +296,7 @@
     gap: var(--rr-space-2);
     align-items: center;
     height: var(--rr-slot-bar);
-    padding: 0 var(--rr-space-3);
+    padding: 0 var(--rr-space-3) 0 calc(var(--rr-space-3) + var(--rr-safe-left));
     border-top: var(--rr-slot-rule) solid var(--rr-slot-even-rule);
     background: var(--rr-slot-even);
     color: var(--rr-slot-even-text);
@@ -365,7 +365,7 @@
     align-items: center;
     width: 100%;
     height: var(--rr-row-decode);
-    padding: 0 var(--rr-space-3) 0 calc(var(--rr-space-3) + var(--rr-space-half));
+    padding: 0 var(--rr-space-3) 0 calc(var(--rr-space-3) + var(--rr-space-half) + var(--rr-safe-left));
     overflow: hidden;
     font-family: var(--rr-sans);
     letter-spacing: 0;
@@ -395,7 +395,7 @@
     position: absolute;
     top: 0;
     right: 0;
-    left: var(--rr-space-3);
+    left: calc(var(--rr-space-3) + var(--rr-safe-left));
     height: var(--rr-hairline);
     background: var(--rr-sep-strong);
     transform: scaleY(0.5);
