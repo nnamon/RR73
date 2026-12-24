@@ -137,6 +137,8 @@ The references of the six receivers that stay unmatched, and how many of them th
 | Outside the DT range, or decoded outside the match tolerance | 15 | | 17 | |
 | All | 1890 | 520 | 1269 | 279 |
 
+Experiment 0015 first set apart the references that only `jt9`'s a priori decoding gives (435) and those decodable at their exact position (116), which left 831 of the same 1890 misses beside another signal. Here they count where they lie.
+
 Misses beside another signal fall by almost half. The ones that stand alone stay: 244 of the 264 strong ones and 137 of the 160 weak ones are the same references as before.
 
 ## Expected and measured
