@@ -16,6 +16,7 @@ vi.mock('../audio/unlock', async (importOriginal) => {
 import { silentClipUri } from '../audio/unlock';
 import { addSlot, clearSpots, haltWspr, nextText, resetWspr, setBeacon, setBeaconStop, setPowerDbm, setSpotSort, setTxPct, tick, transmitNextSlot, wspr } from './wspr.svelte';
 import { WSPR_DEFAULTS, settings, updateSettings } from './settings.svelte';
+import { setup, stationSaved } from './setup.svelte';
 import { audio } from './station.svelte';
 
 const at = (h: number, m: number, s = 0) => Date.UTC(2026, 9, 14, h, m, s);
@@ -56,6 +57,17 @@ describe('the beacon', () => {
     setBeacon(true, at(14, 5, 29));
     expect(wspr.beacon.on).toBe(false);
     expect(wspr.notice?.text).toBe('Set callsign and grid in Settings');
+  });
+
+  it('asks for a missing grid, and starts once it is set', async () => {
+    await updateSettings({ grid: '' });
+    setBeacon(true, at(14, 5, 29));
+    expect(setup.open).toBe(true);
+    expect(setup.gridNeeded).toBe(true);
+    await updateSettings({ grid: 'OJ11' });
+    stationSaved();
+    expect(setup.open).toBe(false);
+    expect(wspr.beacon.on).toBe(true);
   });
 
   it('turns off after Stop beacon after, counted from Beacon on, with a notice', () => {

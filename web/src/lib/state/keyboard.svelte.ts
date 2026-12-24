@@ -21,6 +21,7 @@ import { encodeWav16 } from '../slots/wav';
 import { features } from './features.svelte';
 import { log } from '../log/log.svelte';
 import { txLevel } from './practice.svelte';
+import { askStation } from './setup.svelte';
 import { settings, updateSettings } from './settings.svelte';
 import { dialNow, onRadioNotice, rigGate, txKeyer } from './radio.svelte';
 import { onAudioChunk, onAudioStatus, onHalt, outputContext } from './station.svelte';
@@ -97,6 +98,7 @@ function config(): SessionConfig {
 export const session = new KeyboardSession({
   now: () => utcNow(),
   config,
+  needCall: (again) => askStation(again, false),
   async startTx(cb) {
     const ctx = outputContext();
     if (!ctx) return STATUS.audioOff;

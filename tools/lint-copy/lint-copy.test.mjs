@@ -109,6 +109,9 @@ test('flags contrast across a semicolon anywhere', () => {
 test('screen text flags internal names, semicolons, number words and hyphen-minus dB', () => {
   assert.deepEqual(screen("Spots shows in Operate's top bar."), ['error:internal-name']);
   assert.deepEqual(screen('The dock shows the steps.'), ['error:internal-name']);
+  assert.deepEqual(screen('Tap it in the Dock.'), ['error:internal-name']);
+  assert.deepEqual(screen('Add to Dock'), []);
+  assert.deepEqual(screen('Open it from the Dock on a Mac.'), []);
   assert.deepEqual(screen('Send it again; if it fails, export it.'), ['error:semicolon']);
   assert.deepEqual(screen('The app has three tabs.'), ['error:number-word']);
   assert.deepEqual(screen('Band noise at -15 dB.'), ['error:minus-sign']);

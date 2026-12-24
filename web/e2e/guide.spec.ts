@@ -77,20 +77,9 @@ test('Guide is the first row of Settings, and About does not repeat it', async (
 
 test('on first start, the empty decode list links to Getting started', async ({ page }) => {
   await page.goto('./#/operate');
-  const list = page.getByTestId('decode-list');
-  await expect(list.getByText('No decodes yet')).toBeVisible();
-  await list.getByRole('link', { name: 'Getting started guide' }).click();
+  await page.getByTestId('decode-list').getByRole('link', { name: 'Getting started guide' }).click();
   await expect(page).toHaveURL(/#\/settings\/guide\/getting-started$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
-
-  // With a callsign set the link goes.
-  await page.goto('./#/settings');
-  const call = page.getByRole('textbox', { name: 'Callsign' });
-  await call.fill('9V1NE');
-  await call.press('Enter');
-  await page.goto('./#/operate');
-  await expect(list.getByText('No decodes yet')).toBeVisible();
-  await expect(list.getByRole('link', { name: 'Getting started guide' })).toHaveCount(0);
 });
 
 test.describe('with the service worker', () => {
@@ -126,7 +115,7 @@ test.describe('with the service worker', () => {
     await expect(answering.locator('.you code').first()).toHaveCSS('font-family', /mono|Mono|Menlo|Courier/);
     await expect(ladders.nth(3).getByText('Nothing decoded')).toHaveCount(4);
 
-    await expect(page.getByRole('table').first().getByRole('row')).toHaveCount(10);
+    await expect(page.getByRole('table').first().getByRole('row')).toHaveCount(11);
     await expect(page.getByRole('cell', { name: 'Repeat CQ', exact: true })).toBeVisible();
   });
 

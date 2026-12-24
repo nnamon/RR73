@@ -19,6 +19,7 @@
   import { qsoPane } from '../lib/log/editor-pane.svelte';
   import ActivationCard from '../ui/ActivationCard.svelte';
   import Icon from '../ui/Icon.svelte';
+  import KeepLogRow from '../ui/KeepLogRow.svelte';
   import { practice } from '../lib/state/practice.svelte';
   import BackLink from '../ui/BackLink.svelte';
   import QsoRow from '../ui/QsoRow.svelte';
@@ -223,6 +224,7 @@
             {:else}
               <a class="row count" href={href('log', 'stats')}>{@render counted()}</a>
             {/if}
+            {#if !practice.on}<KeepLogRow />{/if}
           </div>
         </div>
         {#each groups as g (g.key)}

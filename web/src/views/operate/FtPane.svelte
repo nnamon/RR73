@@ -17,6 +17,7 @@
   import Icon from '../../ui/Icon.svelte';
   import MapButton from '../../ui/MapButton.svelte';
   import SaveSlotSheet from '../../ui/SaveSlotSheet.svelte';
+  import SetUp from '../../ui/SetUp.svelte';
   import TxBar from '../../ui/TxBar.svelte';
   import MessagesSheet from '../../ui/MessagesSheet.svelte';
   import StationDetailSheet from '../../ui/StationDetailSheet.svelte';
@@ -24,7 +25,6 @@
   import { callStation, clearDecodeList, qso, select, setFrequencies, showNotice, tapRow, type Selected } from '../../lib/state/qso.svelte';
   import { edgeFade } from '../../lib/app/edge-fade';
   import { layout } from '../../lib/app/layout.svelte';
-  import { href } from '../../lib/app/router.svelte';
   import { setListKeys, stepSelection } from '../../lib/app/shortcuts';
   import type { ListItem } from '../../lib/decode/list';
   import { EARLY_S, SLOT_MS, isFt } from '../../lib/clock/slots';
@@ -40,10 +40,11 @@
   import { log } from '../../lib/log/log.svelte';
   import { buildLogIndex, mergeLogIndex } from '../../lib/log/worked';
   import { wavelogIndex } from '../../lib/log/wavelog-worked.svelte';
-  import { dupeOf, orderQueue } from '../../lib/qso/sequencer';
+  import { dupeOf, notReady, orderQueue } from '../../lib/qso/sequencer';
   import { STATUS } from '../../lib/qso/status';
   import { clock } from '../../lib/state/now.svelte';
   import { settings, updateSettings } from '../../lib/state/settings.svelte';
+  import { newHere, stationSet } from '../../lib/state/setup.svelte';
   import { audio, band, type DecodedSlot } from '../../lib/state/station.svelte';
   import { reference } from '../../lib/reference';
   import { device } from '../../lib/app/platform';
@@ -92,6 +93,7 @@
   if (!reference.loadedCountries()) void reference.warm().then(() => (countries = reference.loadedCountries()));
 
   const live = $derived(audio.status === 'running');
+  const fresh = $derived(newHere());
   const slotSeconds = $derived(SLOT_MS[ftMode] / 1000);
   // The early pass lists a slot this far in (EARLY_S).
   const earlySeconds = $derived(EARLY_S[ftMode] ?? slotSeconds);
@@ -257,9 +259,10 @@
   // Recomputed when the chase changes or lapses, not on every clock tick.
   const chaseLive = $derived(spots.chase !== null && clock.ms - spots.chase.atMs <= CHASE_MS);
   const chase = $derived(chaseLive ? chaseMark(spots.chase, spots.chase?.atMs ?? 0) : null);
-  // Our transmission at the top of the list: planned while Tx is on, then on air. Kept to plain
-  // values first, so the sequencer's 1 s tick does not rebuild the list.
-  const planSlot = $derived(qso.st.txEnabled && qso.st.next && !qso.onAir ? qso.st.next.slotStartMs : null);
+  // Our transmission at the top of the list: planned while Tx is on, audio runs and nothing else is
+  // missing (the status line says what is), then on air. Kept to plain values first, so the
+  // sequencer's 1 s tick does not rebuild the list.
+  const planSlot = $derived(live && qso.st.txEnabled && qso.st.next && !qso.onAir && !notReady(qso.st) ? qso.st.next.slotStartMs : null);
   const planStart = $derived(qso.st.next ? qso.st.next.slotStartMs + qso.st.next.offsetS * 1000 : 0);
   const planText = $derived(qso.st.next?.text ?? '');
   const outgoing: Outgoing = $derived.by(() => {
@@ -379,26 +382,25 @@
     {#if unseen > 0}
       <button class="newpill" onclick={showNewest}><Icon name="chevdown" size={13} class="up" />{unseen} new {unseen === 1 ? 'decode' : 'decodes'}</button>
     {/if}
-    <div class="list" bind:this={listEl} role="region" aria-label={label} data-testid="decode-list" data-keys="list">
+    <div class="list" class:grouped={fresh && !items.length} bind:this={listEl} role="region" aria-label={label} data-testid="decode-list" data-keys="list">
       {#if items.length}
         <DecodeList {items} highlights={settings.highlights} nowMs={clock.ms} selectedId={qso.selected?.id ?? null} {countries} lost={qso.lostTo} {queue} {chase} {onselect} {oncall} {ondetail} />
       {:else if band.decoder.state !== 'failed'}
-        <div class="empty">
-          {#if band.decoder.state === 'loading'}
-            <h2>Loading the decoder</h2>
-            <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot.</p>
-          {:else if live}
-            <h2>No decodes yet</h2>
-            <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot. {callWord} one to call the station.</p>
-          {:else}
-            <h2>No decodes yet</h2>
-            <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot, while audio runs.</p>
-          {/if}
-          {#if !settings.callsign && band.decoder.state !== 'loading'}
-            <!-- First start: the station is not set up yet. -->
-            <a class="guide" href={href('settings', 'guide', 'getting-started')}>Getting started guide</a>
-          {/if}
-        </div>
+        {#if !fresh || stationSet()}
+          <div class="empty" class:over={fresh}>
+            {#if band.decoder.state === 'loading'}
+              <h2>Loading the decoder</h2>
+              <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot.</p>
+            {:else if live}
+              <h2>No decodes yet</h2>
+              <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot. {callWord} one to call the station.</p>
+            {:else}
+              <h2>No decodes yet</h2>
+              <p>Decodes appear here {earlySeconds} s into each {slotSeconds} s slot, while audio runs.</p>
+            {/if}
+          </div>
+        {/if}
+        {#if fresh}<SetUp />{/if}
       {/if}
     </div>
   </div>
@@ -580,6 +582,15 @@
     overscroll-behavior: contain;
   }
 
+  /* A new operator's rows (SetUp) stand on the grouped background, as in Settings. */
+  .list.grouped {
+    background: var(--rr-bg);
+  }
+
+  .empty.over {
+    margin-top: var(--rr-space-6);
+  }
+
   .decoder-error {
     flex: none;
     margin: var(--rr-space-1) var(--rr-space-2);
@@ -624,15 +635,6 @@
 
   .empty {
     margin-top: var(--rr-space-6);
-  }
-
-  .guide {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--rr-tap);
-    padding: 0 var(--rr-space-2);
-    font-size: var(--rr-text-sub);
-    color: var(--rr-accent);
   }
 
   /* Regular width: Band activity and Rx frequency side by side, each with a 44 pt header. */
@@ -689,7 +691,7 @@
       padding-left: var(--rr-space-2);
     }
 
-    .pane.band h2 {
+    .pane.band .phd h2 {
       position: absolute;
       width: 1px;
       height: 1px;

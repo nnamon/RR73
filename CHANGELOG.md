@@ -19,6 +19,11 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - A tap on a station on the map selects it, a double-tap calls it, and touch and hold opens its details.
 - Heard you puts the stations that heard you on a map.
 - A station's details show the path to it on a map, with its country, zones and continent.
+- On first start, Operate takes your callsign and grid in place of the empty list. The practice band and the guide are under them until your first QSO.
+- CQ, Tx, Hunt or a call tapped before your callsign and grid are set opens a sheet for them, then goes ahead.
+- In a Safari tab, Operate and Log say how to add RR73 to the Home Screen. Safari deletes a tab's log after 7 days without use.
+- The list no longer announces a next transmission while audio is off.
+- The Tx marker no longer crosses the hint on the waterfall.
 - Log's search also finds countries, bands, modes and dates. With several words, it lists the QSOs that match them all.
 - Log shows how many QSOs match. Tap the number for Statistics: countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour.
 - On an iPad or a computer, Statistics fills the space beside the list while no QSO is open.

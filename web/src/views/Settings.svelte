@@ -2,12 +2,10 @@
   import { PALETTES, paletteSpec, stopTokens, type PaletteId } from '../lib/waterfall/colormap';
   import Icon from '../ui/Icon.svelte';
   import BackLink from '../ui/BackLink.svelte';
-  import LocateButton from '../ui/LocateButton.svelte';
-  import type { LocateResult } from '../lib/location/locate';
+  import StationFields, { type FieldMessage } from '../ui/StationFields.svelte';
   import { href } from '../lib/app/router.svelte';
   import { split } from '../lib/app/layout.svelte';
-  import { NIGHT_AFTER, normaliseCallsign, normaliseGrid, normaliseText, settings, updateSettings, type FontChoice, type MonoChoice, type Theme } from '../lib/state/settings.svelte';
-  import { isGrid } from '../lib/qso/messages';
+  import { NIGHT_AFTER, normaliseText, settings, updateSettings, type FontChoice, type MonoChoice, type Theme } from '../lib/state/settings.svelte';
   import { busy } from '../lib/state/station.svelte';
   import { clearCacheAndReload, reloadApp } from '../lib/app/update.svelte';
   import { features, setFeature, type FeatureId } from '../lib/state/features.svelte';
@@ -48,39 +46,7 @@
     { id: 'clusterSpots', title: 'Cluster spots' },
   ];
 
-  let callsign = $state(settings.callsign);
-  $effect(() => {
-    callsign = settings.callsign;
-  });
-
-  let grid = $state(settings.grid);
-  let gridError = $state('');
-  let gridNote = $state('');
-  $effect(() => {
-    grid = settings.grid;
-  });
-
-  function saveGrid() {
-    const g = grid.trim();
-    if (g && !isGrid(g)) {
-      gridError = 'A grid square is 4 or 6 characters, such as OJ11 or OJ11ab.';
-      return;
-    }
-    gridError = '';
-    grid = g ? normaliseGrid(g) : '';
-    if (grid !== settings.grid) void updateSettings({ grid });
-  }
-
-  function useGps(r: LocateResult) {
-    if (!r.ok) {
-      gridError = r.message;
-      gridNote = '';
-      return;
-    }
-    grid = r.grid;
-    saveGrid();
-    gridNote = r.note;
-  }
+  let stationMessage = $state<FieldMessage | null>(null);
 
   let myName = $state(settings.myName);
   let myQth = $state(settings.myQth);
@@ -94,12 +60,6 @@
     if (key === 'myName') myName = v;
     else myQth = v;
     if (v !== settings[key]) void updateSettings({ [key]: v });
-  }
-
-  function saveCallsign() {
-    const v = normaliseCallsign(callsign);
-    callsign = v;
-    if (v !== settings.callsign) void updateSettings({ callsign: v });
   }
 
   const radioSummary = $derived(radio());
@@ -168,39 +128,7 @@
   <div class="section">
     {#if !one}<h2 class="section-head">Station</h2>{/if}
     <div class="group">
-      <label class="row">
-        <span class="row-title">Callsign</span>
-        <input
-          class="field mono"
-          type="text"
-          bind:value={callsign}
-          onblur={saveCallsign}
-          onkeydown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-          placeholder="Required"
-          autocapitalize="characters"
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="13"
-        />
-      </label>
-      <div class="row">
-        <label class="row-title" for="settings-grid">Grid</label>
-        <input
-          id="settings-grid"
-          class="field mono"
-          type="text"
-          bind:value={grid}
-          oninput={() => (gridNote = '')}
-          onblur={saveGrid}
-          onkeydown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-          placeholder="Required"
-          autocapitalize="characters"
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="6"
-        />
-        <LocateButton chars={6} onresult={useGps} />
-      </div>
+      <StationFields bind:message={stationMessage} />
       <label class="row">
         <span class="row-title">Name</span>
         <input
@@ -232,7 +160,7 @@
         />
       </label>
     </div>
-    {#if gridError}<p class="section-foot err" role="alert">{gridError}</p>{:else if gridNote}<p class="section-foot" role="status">{gridNote}</p>{/if}
+    {#if stationMessage}<p class="section-foot" class:err={stationMessage.bad} role={stationMessage.bad ? 'alert' : 'status'}>{stationMessage.text}</p>{/if}
     <p class="section-foot">You need a callsign and grid to transmit.</p>
   </div>
 
@@ -553,7 +481,6 @@
   .link :global(.row-chevron) {
     color: var(--rr-chev);
   }
-
 
   .field {
     flex: 1;

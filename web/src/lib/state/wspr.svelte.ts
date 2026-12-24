@@ -22,6 +22,7 @@ import { SORT_LABELS, learnGrids, toSpots, type Spot, type SpotSort } from '../w
 import { log } from '../log/log.svelte';
 import { features } from './features.svelte';
 import { txLevel } from './practice.svelte';
+import { askStation, stationSet } from './setup.svelte';
 import { settings, updateSettings } from './settings.svelte';
 import { dialNow, onRadioNotice, rigGate, txKeyer } from './radio.svelte';
 import { audio, audioOut, codec, cutTx, markTransmitted, onAudioStatus, onHalt, onWsprDecoded, showTx, txClockFixS, type WsprSlotResult } from './station.svelte';
@@ -146,14 +147,15 @@ function unmute() {
   playClip(silentClipUri());
 }
 
-/** Checks the beacon can transmit now; on failure the status line says why. */
-function ready(nowMs: number): boolean {
+/** Checks the beacon can transmit now; on failure the status line says why. `again` runs once a missing callsign or grid is set. */
+function ready(nowMs: number, again: () => void): boolean {
   if (audio.status !== 'running') {
     notice(STATUS.audioOff, nowMs);
     return false;
   }
   if (!beaconTexts().ok) {
     notice(STATUS.setUp, nowMs);
+    if (!stationSet()) askStation(again);
     return false;
   }
   const rigWhy = rigGate();
@@ -168,7 +170,7 @@ function ready(nowMs: number): boolean {
 export function setBeacon(on: boolean, nowMs = utcNow()) {
   if (on) {
     unmute();
-    if (!ready(nowMs)) return;
+    if (!ready(nowMs, () => setBeacon(true))) return;
     void checkCall(nowMs);
     wspr.beacon = { on: true, startedAtMs: nowMs, stopsAtMs: stopsAtMs(nowMs, settings.wspr.stopAfterMin) };
     beaconSlot = beaconOnSlot(nowMs, settings.wspr.txPct, lastTxSlot);
@@ -203,7 +205,7 @@ async function checkCall(nowMs: number) {
  */
 export function transmitNextSlot(nowMs = utcNow()) {
   unmute();
-  if (!ready(nowMs)) return;
+  if (!ready(nowMs, () => transmitNextSlot())) return;
   void checkCall(nowMs);
   const busy = [lastTxSlot, wspr.onAir?.slotStartMs ?? null, beaconSlot].filter((s): s is number => s !== null);
   onceSlot = onceSlotAt(nowMs, settings.wspr.txPct, busy);

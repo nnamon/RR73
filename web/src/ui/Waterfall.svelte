@@ -587,15 +587,16 @@
     transform: translateX(-50%);
   }
 
-  /* A small pill at the bottom left of the picture, above the ruler. */
+  /* A small pill at the bottom left of the picture, above the ruler and over the Tx and Rx lines. */
   .hint {
     position: absolute;
     bottom: calc(var(--rr-ruler) + var(--rr-space-1-5));
     left: var(--rr-space-1-5);
+    z-index: 2;
     max-width: calc(100% - 2 * var(--rr-space-1-5));
     padding: var(--rr-space-half) var(--rr-space-2);
     border-radius: var(--rr-radius-pill);
-    background: var(--rr-wf-tag-bg);
+    background: var(--rr-wf-bg);
     color: var(--rr-wf-text);
     font-size: var(--rr-text-caption);
     font-weight: var(--rr-weight-medium);

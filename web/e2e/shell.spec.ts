@@ -36,6 +36,7 @@ test('Operate shows the band, the frequency and the empty decode list', async ({
   await expect(band).toContainText('FT8');
   await expect(band).toContainText('14.074');
   await expect(band).toHaveAccessibleName('Change band from 20m FT8, 14.074 MHz USB.');
+  await page.evaluate(() => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11' }));
   await expect(page.getByText('No decodes yet')).toBeVisible();
   await expect(page.getByText('Decodes appear here 13.5 s into each 15 s slot, while audio runs.')).toBeVisible();
 });
@@ -170,7 +171,7 @@ test('Settings › About › Credits shows each third-party licence in full', as
   await page.goto('./#/settings');
   await page.getByRole('link', { name: 'Credits' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['ft8_lib', 'lq_lib', 'Lucide', 'Inter', 'JetBrains Mono', 'Roboto Mono', 'Tauri', 'serialport']);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['ft8_lib', 'lq_lib', 'Lucide', 'Inter', 'JetBrains Mono', 'Roboto Mono', 'Tauri', 'serialport', 'Natural Earth']);
   const text = (await page.locator('main .pane:not([hidden])').innerText()).replace(/\s+/g, ' ');
   // Lucide's ISC licence, word for word.
   const isc = readFileSync(new URL('../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8').split('```text\nISC License')[1].split('```')[0];
@@ -262,7 +263,7 @@ test('Clear cached copy waits for a connection', async ({ page, context }) => {
 test('taps select no text in the app, and fields stay selectable', async ({ page }) => {
   await page.goto('./#/operate');
   // A double-click selected the word under it before 0.12.5.
-  await page.getByText('No decodes yet').dblclick();
+  await page.getByText('You need a callsign and grid to transmit.').dblclick();
   expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
   await page.goto('./#/settings');
   const field = page.getByRole('textbox', { name: 'Callsign' });

@@ -39,6 +39,7 @@ function rig(over: Partial<SessionConfig> = {}) {
   let stopped = 0;
   let drained: (() => void) | null = null;
   let refuse: string | null = null;
+  let asked: (() => void) | null = null;
   const s = new KeyboardSession({
     now: () => now,
     config: () => config,
@@ -58,6 +59,9 @@ function rig(over: Partial<SessionConfig> = {}) {
     stepSerial() {
       config.nextSerial++;
     },
+    needCall: (then) => {
+      asked = then;
+    },
   });
   const settle = async () => {
     await Promise.resolve();
@@ -70,6 +74,10 @@ function rig(over: Partial<SessionConfig> = {}) {
     sent,
     logged,
     settle,
+    /** What runs once the callsign asked for is set; null while none was asked for. */
+    get asked() {
+      return asked;
+    },
     get onAir() {
       return sent.join('');
     },
@@ -257,6 +265,30 @@ describe('macros', () => {
     expect(r.s.field).toBe('');
     expect(r.s.tx).toBe('off');
     expect(r.s.notice?.text).toBe('No callsign to call');
+  });
+
+  it('asks for the station callsign where it is missing, and sends once it is set', async () => {
+    const r = rig({ myCall: '' });
+    r.s.tapMacro(macro('CQ'));
+    expect(r.s.notice?.text).toBe('Set callsign in Settings');
+    expect(r.s.field).toBe('');
+    r.config.myCall = '9V1NE';
+    r.asked?.();
+    await r.settle();
+    expect(r.s.tx).toBe('ending');
+    expect(r.onAir + r.s.field).toContain('9V1NE');
+
+    // Text typed by hand waits in the field.
+    const t = rig({ myCall: '' });
+    t.s.typed('CQ');
+    t.s.returnKey();
+    await t.settle();
+    expect(t.s.tx).toBe('off');
+    t.config.myCall = '9V1NE';
+    t.asked?.();
+    await t.settle();
+    expect(t.s.tx).toBe('ending');
+    expect(t.onAir + t.s.field).toContain('CQ');
   });
 
   it('logs the strip once a Log QSO when sent macro has gone, and the serial steps on in the Contest set', async () => {

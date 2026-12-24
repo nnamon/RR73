@@ -39,6 +39,18 @@ export function capturesHidden(nav: NavigatorLike | undefined): boolean {
   return (p === 'windows' || p === 'other') && nav.userAgentData?.mobile === false;
 }
 
+/**
+ * How to keep the log where Safari would delete it. WebKit removes what a site stored after 7 days
+ * of browsing without a visit to it. A web app on the Home Screen or in the Dock keeps its data, in a
+ * store of its own. Null where nothing is deleted.
+ */
+export function keepLogBy(nav: NavigatorLike | undefined, standalone: boolean): 'home-screen' | 'dock' | null {
+  if (!nav || standalone) return null;
+  if (platformOf(nav) === 'ios') return 'home-screen';
+  const ua = nav.userAgent ?? '';
+  return /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrom|Edg|OPR|Firefox/.test(ua) ? 'dock' : null;
+}
+
 /** What the operator calls the device in a sentence: a phone on iOS and Android, a computer elsewhere. */
 export function deviceOf(p: Platform): 'phone' | 'computer' {
   return p === 'ios' || p === 'android' ? 'phone' : 'computer';
@@ -54,3 +66,10 @@ export const device = deviceOf(platform);
 
 /** `device` with a capital, for a row title or the start of a sentence. */
 export const Device = device === 'phone' ? 'Phone' : 'Computer';
+
+/** Opened from the Home Screen or the Dock, in a window of its own. */
+const standalone =
+  typeof window !== 'undefined' && ((navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches);
+
+/** keepLogBy for this page. */
+export const keepLog = keepLogBy(nav, standalone);

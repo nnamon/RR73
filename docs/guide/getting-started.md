@@ -11,7 +11,7 @@ RR73 runs in Safari on an iPhone or iPad, in Chrome or Edge on a computer, and a
 
 ## Callsign and grid
 
-RR73 won't transmit until it has your callsign and grid. Enter them in Settings › Station, where Use GPS sets the grid from your position.
+RR73 won't transmit until it has your callsign and grid. Operate asks for both on first start, and Settings › Station changes them later. Use GPS sets the grid from your position.
 
 ## Starting audio
 

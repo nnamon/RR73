@@ -31,6 +31,7 @@ import type { Qso } from '../log/types';
 import { normaliseCallsign, settings, updateSettings } from './settings.svelte';
 import { looksLikeCall } from '../decode/marking';
 import { txLevel } from './practice.svelte';
+import { askStation } from './setup.svelte';
 import { dialNow, onRadioNotice, rigGate, txKeyer, txShiftHz } from './radio.svelte';
 import { audio, audioOut, clearDecodes, codec, cutTx, markTransmitted, onAudioStatus, onClockWarning, onHalt, onSlotDecoded, provideQsoContext, showTx, txClockFixS } from './station.svelte';
 import type { QsoContext } from '../decode/types';
@@ -183,6 +184,8 @@ export function dispatch(e: SeqEvent) {
         break;
       case 'notice':
         qso.notice = { kind: f.kind, text: f.text, atMs: e.nowMs };
+        // Tx, CQ, Hunt or a call tapped before the station is set up: Tx waits for the sheet.
+        if (f.kind === 'not-ready' && f.text === STATUS.setUp) askStation();
         break;
       case 'queueChanged':
         break;

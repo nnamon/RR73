@@ -3,6 +3,7 @@
   import LogNotice from './ui/LogNotice.svelte';
   import QsoSheet from './ui/QsoSheet.svelte';
   import SettingsSplit from './ui/SettingsSplit.svelte';
+  import SetUpSheet from './ui/SetUpSheet.svelte';
   import ShortcutsSheet from './ui/ShortcutsSheet.svelte';
   import PortChooser from './ui/PortChooser.svelte';
   import { isDesktop } from './lib/app/desktop';
@@ -290,6 +291,7 @@
 
 <QsoSheet />
 <ShortcutsSheet bind:open={sheets.shortcuts} />
+<SetUpSheet />
 {#if isDesktop()}<PortChooser />{/if}
 
 <style>

@@ -60,3 +60,14 @@ When Wavelog refuses a QSO, Log shows the reason with Fix or Send again. QSOs wa
 | Import a log | Reads a backup or any ADIF file. It skips QSOs the log already holds, and doesn't send imported QSOs to Wavelog |
 
 Backup and import wait until you turn off the practice band.
+
+## A log in a browser tab
+
+Safari deletes what a web page has stored after 7 days without a visit, and the log goes with it. This applies to tabs on an iPhone, an iPad and a Mac. RR73 opened from the Home Screen, or from the Dock on a Mac, keeps its log.
+
+The app on the Home Screen starts with an empty log. To move yours:
+
+1. In the tab, choose Back up the log in Settings › Logging.
+2. Choose Share › Add to Home Screen. On a Mac, choose File › Add to Dock.
+3. Open RR73 from its icon and set your callsign and grid.
+4. Choose Import a log in Settings › Logging, and pick the backup.

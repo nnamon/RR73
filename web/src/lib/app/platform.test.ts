@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capturesHidden, deviceOf, platformOf, type NavigatorLike } from './platform';
+import { capturesHidden, deviceOf, keepLogBy, platformOf, type NavigatorLike } from './platform';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 // iPadOS Safari asks for desktop sites: it reports a Mac, and has a touch screen.
@@ -29,6 +29,21 @@ describe('platformOf', () => {
 
   it('calls the device a phone on iOS and Android and a computer elsewhere', () => {
     expect([deviceOf('ios'), deviceOf('android'), deviceOf('windows'), deviceOf('other')]).toEqual(['phone', 'phone', 'computer', 'computer']);
+  });
+});
+
+describe('keepLogBy', () => {
+  it('names the Home Screen in a tab on an iPhone or iPad, and the Dock in Safari on a Mac', () => {
+    expect(keepLogBy(nav(IPHONE, { maxTouchPoints: 5 }), false)).toBe('home-screen');
+    expect(keepLogBy(nav(IPAD, { maxTouchPoints: 5 }), false)).toBe('home-screen');
+    expect(keepLogBy(nav(IPAD), false)).toBe('dock');
+  });
+
+  it('says nothing in a web app of its own, or in browsers that keep the log', () => {
+    expect(keepLogBy(nav(IPHONE, { maxTouchPoints: 5 }), true)).toBeNull();
+    expect(keepLogBy(nav(IPAD), true)).toBeNull();
+    for (const ua of [CHROME_WIN, EDGE_WIN, FIREFOX_WIN, CHROME_MAC, CHROME_ANDROID]) expect(keepLogBy(nav(ua), false), ua).toBeNull();
+    expect(keepLogBy(undefined, false)).toBeNull();
   });
 });
 

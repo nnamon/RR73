@@ -36,6 +36,8 @@ CI runs the suite on two machines: `RR73_E2E_PART=transmit` runs the transmit an
 
 `e2e/map.spec.ts` (projects `chromium` and `webkit`) checks the station map with decodes injected. The map is a canvas, so in the test build its wrapper lists each dot's callsign and place in `data-dots`, and the tests press those places. `lib/map/*.test.ts` checks the projection against known distances and bearings, the outlines, the night side, the labels and which stations get a dot.
 
+`e2e/set-up.spec.ts` (projects `chromium` and `webkit`) opens the app with nothing stored: the callsign and grid typed on Operate, the sheet that CQ opens while they are missing, and the row a Safari tab gets about its log.
+
 `e2e/log-search.spec.ts` (project `chromium`) seeds the log and checks the search by country, band, mode, date and part of a callsign, and Statistics: its totals, a tap that narrows the search, and its place in the detail pane at 1180 x 820. `lib/log/search.test.ts` and `lib/log/stats.test.ts` hold the rules.
 
 `e2e/busy-band.spec.ts` (project `chromium`) imports 3000 QSOs, injects an hour's worth of decodes from stations in that log and checks that the page then idles: under 300 ms of long tasks in 3 s, with the sequencer ticking every second. Working through the list on each tick, as RR73 did up to 0.28.7, took the whole second and more.

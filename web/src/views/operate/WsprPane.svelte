@@ -13,6 +13,7 @@
   import { tick } from 'svelte';
   import MapButton from '../../ui/MapButton.svelte';
   import SaveSlotSheet from '../../ui/SaveSlotSheet.svelte';
+  import SetUp from '../../ui/SetUp.svelte';
   import SpotMap from '../../ui/SpotMap.svelte';
   import SpotDetailSheet from '../../ui/SpotDetailSheet.svelte';
   import WsprSpotList from '../../ui/WsprSpotList.svelte';
@@ -22,6 +23,7 @@
   import type { Spot } from '../../lib/wspr/spots';
   import { clock } from '../../lib/state/now.svelte';
   import { settings, updateSettings } from '../../lib/state/settings.svelte';
+  import { newHere, stationSet } from '../../lib/state/setup.svelte';
   import { audio, band, wsprDecoding } from '../../lib/state/station.svelte';
   import { nextText, wspr } from '../../lib/state/wspr.svelte';
 
@@ -35,6 +37,7 @@
   let listEl: HTMLDivElement | undefined = $state();
 
   const live = $derived(audio.status === 'running');
+  const fresh = $derived(newHere());
   const regular = $derived(layout.size === 'regular');
   // The list follows the clock only across slot edges and Next's countdown: the 1 s clock is
   // read through these, so a tick rebuilds nothing else.
@@ -106,23 +109,26 @@
   <div class="body">
     {#if regular || !mapOpen}
       <div class="list-wrap">
-        <div class="list" bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
+        <div class="list" class:grouped={fresh && !decoded} bind:this={listEl} role="region" aria-label="Spots, newest slot first" data-testid="spot-list">
           {#if items.length}
             <WsprSpotList {items} nowMs={clock.ms} selectedId={wspr.selected} {myCallColour} {sentColour} {onselect} {ondetail} table={regular} />
           {/if}
           {#if !decoded && band.decoder.state !== 'failed'}
-            <div class="empty">
-              {#if band.decoder.state === 'loading'}
-                <h2>Loading the decoder</h2>
-                <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
-              {:else if live}
-                <h2>No spots yet</h2>
-                <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
-              {:else}
-                <h2>No spots yet</h2>
-                <p>Spots appear here after each 2 min slot ends, while audio runs.</p>
-              {/if}
-            </div>
+            {#if !fresh || stationSet()}
+              <div class="empty" class:over={fresh}>
+                {#if band.decoder.state === 'loading'}
+                  <h2>Loading the decoder</h2>
+                  <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
+                {:else if live}
+                  <h2>No spots yet</h2>
+                  <p>Spots appear here after each 2 min slot ends, on even minutes.</p>
+                {:else}
+                  <h2>No spots yet</h2>
+                  <p>Spots appear here after each 2 min slot ends, while audio runs.</p>
+                {/if}
+              </div>
+            {/if}
+            {#if fresh}<SetUp />{/if}
           {/if}
         </div>
       </div>
@@ -200,6 +206,15 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* A new operator's rows (SetUp) stand on the grouped background, as in Settings. */
+  .list.grouped {
+    background: var(--rr-bg);
+  }
+
+  .empty.over {
+    margin-top: var(--rr-space-6);
   }
 
   .decoder-error {

@@ -84,7 +84,8 @@ const ERROR_RULES = [
 const SCREEN_RULES = [
   {
     id: 'internal-name',
-    re: /\b(top bar|bottom bar|BackLink|feature flags?|calling card|dock)\b/gi,
+    // The Dock is a Mac's, and Add to Dock Safari's own menu item.
+    re: /\b(top bar|bottom bar|BackLink|feature flags?|calling card|dock(?<!Add to Dock|the Dock)|(?<=the )Dock(?! on a Mac))\b/gi,
     message: 'internal name on screen; name what the operator sees',
   },
   {
