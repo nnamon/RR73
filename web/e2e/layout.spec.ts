@@ -341,6 +341,38 @@ for (const theme of ['light', 'dark', 'sun'] as const) {
 }
 
 // Safari has no Web Serial, so rig control never shows on the iPhone (docs/design/cat.md).
+test('Spots and a badge leave the band and the mode in the top bar', ci('light', 375), async ({ page }) => {
+  await open(page, '#/operate', 'light', undefined, { activations: true }, true);
+  const top = page.locator('header.top');
+  await expect(top.getByRole('link', { name: 'Spots' })).toBeVisible();
+  /** Checks that a part of the band button lies inside the bar, clear of the badge. */
+  const inBar = async (part: string, at: string) => {
+    const [bar, el, badge] = [(await top.boundingBox())!, (await top.locator('.band').locator(part).boundingBox())!, (await top.locator('.practice').boundingBox())!];
+    expect(el, `${part} ${at}`).not.toBeNull();
+    expect(el.y, `${part} ${at}`).toBeGreaterThanOrEqual(bar.y);
+    expect(el.y + el.height, `${part} ${at}`).toBeLessThanOrEqual(bar.y + bar.height);
+    expect(el.x + el.width, `${part} ${at}`).toBeLessThanOrEqual(badge.x);
+  };
+  const more = page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'More' });
+  for (const mode of ['FT8', 'Hound']) {
+    if (mode === 'Hound') {
+      await more.click();
+      await page.getByRole('menuitemcheckbox', { name: /^Hound/ }).click();
+      await page.keyboard.press('Escape');
+    }
+    for (const width of [375, 390, 393, 430]) {
+      await page.setViewportSize({ width, height: 852 });
+      // Beside the band "FT8 Hound", under it "Hound".
+      await expect(top.locator('.mode')).toHaveText(new RegExp(`${mode}$`));
+      await expect(async () => {
+        await inBar('.b', `at ${width} in ${mode}`);
+        await inBar('.mode', `at ${width} in ${mode}`);
+      }).toPass({ timeout: 3000 });
+    }
+    await page.setViewportSize({ width: 375, height: 667 });
+  }
+});
+
 test('Settings shows no Rig control where the browser has no Web Serial', ci('light', 375), async ({ page }) => {
   await open(page, '#/settings', 'light');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached();

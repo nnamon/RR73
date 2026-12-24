@@ -17,8 +17,11 @@
    * While rig control is on (desktop Chrome and Edge only), a radio badge beside the band shows the
    * connection and opens Rig control: green while all is well, amber while the radio is not as RR73
    * needs it, red while the link is down. Then the dial shown is the band's own, and it shows in the
-   * warning tint (`dialFallback`). Short of room, the band button's chevron and dial give way
-   * first, then the badge, to Rig control's plug glyph in a 44 pt target, then to nothing.
+   * warning tint (`dialFallback`).
+   *
+   * Short of room, the band button's chevron and dial give way first, then the radio badge, to Rig
+   * control's plug glyph in a 44 pt target. Then the mode moves under the band, so that a phone
+   * with Spots on and a badge still shows it.
    */
   import Icon from './Icon.svelte';
   import LevelMeter from './LevelMeter.svelte';
@@ -94,8 +97,13 @@
   const dial = $derived(dialText ?? (dialHz === null ? '' : mhz(dialHz).replace(/\sMHz$/, '')));
 
   let topEl = $state<HTMLElement>();
+  let namesEl = $state<HTMLElement>();
   /** How much of the radio badge the row holds: whole, its plug glyph alone in a 44 pt target, or none of it. */
   let fit = $state<'text' | 'glyph' | 'none'>('text');
+  /** Where the mode shows: beside the band, under it, or nowhere, with room for the band alone. */
+  let names = $state<'beside' | 'under' | 'band'>('beside');
+  /** The mode as it stands under the band: "Hound" for FT8 Hound, which is FT8 only. */
+  const lastWord = $derived(mode.split(' ').at(-1) ?? mode);
 
   /** The width an element takes in its row, margins included, px. */
   function span(el: Element): number {
@@ -104,43 +112,48 @@
   }
 
   /**
-   * Decides how much of the radio badge shows, from the room left in its row once everything else
-   * has its own: the badge whole while the band button keeps its band and mode, else the glyph
-   * alone while it keeps its band, else none of it. The band button's chevron and dial give way
-   * first, as they do for the other badges.
+   * Fits the band button and the radio badge to the room left in their row once everything else
+   * has its own: the badge whole while the mode stands beside the band, else its glyph alone while
+   * the mode stands under it, else none of it. The band button's chevron and dial give way first,
+   * by wrapping out of sight.
    */
-  function fitRadio() {
+  function fitRow() {
     const top = topEl;
-    if (!top || !radio) return;
-    const row = regular ? top.querySelector<HTMLElement>('.side') : top;
-    const band = top.querySelector<HTMLElement>('.band');
-    const whole = top.querySelector<HTMLElement>('.radio-measure');
-    if (!row || !band || !whole) return;
+    const row = regular ? top?.querySelector<HTMLElement>('.side') : top;
+    const button = top?.querySelector<HTMLElement>('.band');
+    if (!row || !button || !namesEl) return;
     const cs = getComputedStyle(row);
     const gap = parseFloat(cs.columnGap) || 0;
     const tap = parseFloat(cs.getPropertyValue('--rr-tap')) || 44;
-    const others = [...row.children].filter((el) => !el.matches('.band, .radio, .radio-measure, .grow') && getComputedStyle(el).position !== 'absolute');
-    const room = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - others.reduce((sum, el) => sum + span(el) + gap, 0);
-    const bs = getComputedStyle(band);
-    const pad = parseFloat(bs.paddingLeft) + parseFloat(bs.paddingRight);
-    const [b, m] = [band.querySelector('.b'), band.querySelector('.mode')].map((el) => (el ? el.getBoundingClientRect().width : 0));
-    // The band and mode keep their room before the badge's text; the glyph, the radio's state,
-    // keeps its own before the mode, which then drops out of sight as the dial does.
-    const withMode = room - Math.max(tap, b + m + (parseFloat(bs.columnGap) || 0) + pad) - gap;
-    const bandOnly = room - Math.max(tap, b + pad) - gap;
-    fit = withMode >= span(whole) ? 'text' : bandOnly >= tap ? 'glyph' : 'none';
+    const others = [...row.children].filter((el) => !el.matches('.band, .radio, .grow') && getComputedStyle(el).position !== 'absolute');
+    let room = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - others.reduce((sum, el) => sum + span(el) + gap, 0);
+    const bs = getComputedStyle(button);
+    // The padding on each side; short of room the button leaves out the one on the right.
+    const pad = parseFloat(bs.paddingLeft);
+    const [b, m, s] = [...namesEl.children].map((el) => el.getBoundingClientRect().width);
+    const beside = Math.max(tap, pad + b + (parseFloat(bs.columnGap) || 0) + m + pad);
+    const under = Math.max(tap, pad + b, pad + s);
+    const whole = radio && row.querySelector('.radio-measure');
+    if (whole) {
+      const badge = span(whole);
+      fit = room - gap - beside >= badge ? 'text' : room - gap - under >= tap ? 'glyph' : 'none';
+      if (fit !== 'none') room -= gap + (fit === 'text' ? badge : tap);
+    }
+    names = room >= beside ? 'beside' : room >= under ? 'under' : 'band';
   }
 
-  // Again whenever the row's width or what shares it changes.
+  /** The clock has its slot ring. */
+  const ring = $derived(progress !== null);
+  // Again whenever what shares the row changes, or the row's width or the font of the names does.
   $effect(() => {
-    void [radio?.text, practice, sdr, clockOff, spots, regular, band, mode, air, tab];
-    fitRadio();
+    void [radio?.text, practice, sdr, clockOff, spots, regular, band, mode, air?.text, tab, ring];
+    fitRow();
   });
   $effect(() => {
-    const top = topEl;
-    if (!top || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => fitRadio());
-    ro.observe(top);
+    if (!topEl || !namesEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => fitRow());
+    ro.observe(topEl);
+    ro.observe(namesEl);
     return () => ro.disconnect();
   });
   const tabs = $derived<{ id: Tab; label: string }[]>([
@@ -152,12 +165,18 @@
 </script>
 
 {#snippet bandButton()}
-  <button class="band" onclick={onband} aria-label="Change band from {band} {mode}, {dialHz === null ? '' : mhz(dialHz)} USB{dialFallback ? ', the band’s own dial: the radio’s is not in use' : ''}.">
-    <b class="b">{band}</b>
-    <span class="mode">{mode}</span>
-    <Icon name="chevdown" size={12} class="chev" />
-    <span class="dial" class:fallback={dialFallback} data-testid="top-dial">{dial}</span>
+  <button class="band" class:short={names !== 'beside'} onclick={onband} aria-label="Change band from {band} {mode}, {dialHz === null ? '' : mhz(dialHz)} USB{dialFallback ? ', the band’s own dial: the radio’s is not in use' : ''}.">
+    <span class="names {names}">
+      <b class="b">{band}</b>
+      <span class="mode">{names === 'under' ? lastWord : mode}</span>
+    </span>
+    <span class="extras">
+      <Icon name="chevdown" size={12} class="chev" />
+      <span class="dial" class:fallback={dialFallback} data-testid="top-dial">{dial}</span>
+    </span>
   </button>
+  <!-- The band, the mode beside it and the mode under it, out of sight, to measure. -->
+  <span class="names-measure" aria-hidden="true" bind:this={namesEl}><b class="b">{band}</b><span class="tag">{mode}</span><span class="line">{lastWord}</span></span>
   {#if radio}
     {#if fit !== 'none'}
       <a class="badge-link radio" href={href('settings', 'rig')} aria-label={radio.label} data-testid="radio-badge"
@@ -240,15 +259,14 @@
   }
 
   /*
-   * The band button gives way first when the bar is short of room (Spots on, a 375 pt screen):
-   * it wraps, and whatever no longer fits on its one 44 pt line, the dial first, drops out of
-   * sight whole. The band sheet shows the dial.
+   * The band button gives way first when the bar is short of room (Spots on, a 375 pt screen): its
+   * chevron and dial wrap, and whatever no longer fits on their one 44 pt line, the dial first,
+   * drops out of sight whole. The band sheet shows the dial. The names stay, in the form fitRow
+   * chooses.
    */
   .band {
     display: flex;
     flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-content: flex-start;
     column-gap: var(--rr-space-1-5);
     align-items: center;
     min-width: 0;
@@ -259,12 +277,51 @@
     white-space: nowrap;
   }
 
+  .band.short {
+    padding-right: 0;
+  }
+
+  .extras {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: var(--rr-space-1-5);
+    align-items: center;
+    min-width: 0;
+    height: var(--rr-tap);
+    overflow: hidden;
+  }
+
   /* Holds the first line at the full 44 pt, so the items stay centred when the dial wraps away. */
-  .band::before {
+  .extras::before {
     content: '';
     width: 0;
     height: var(--rr-tap);
     margin-right: calc(-1 * var(--rr-space-1-5));
+  }
+
+  /* The dial keeps the padding, clear of the badge beside it. */
+  .band.short .dial {
+    margin-right: var(--rr-space-1-5);
+  }
+
+  .names {
+    display: flex;
+    flex: none;
+    gap: var(--rr-space-1-5);
+    align-items: center;
+  }
+
+  /* Short of room: the mode on a line of its own, without its capsule. */
+  .names.under {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-start;
+  }
+
+  .names.band .mode {
+    display: none;
   }
 
   .b {
@@ -273,17 +330,33 @@
     letter-spacing: -0.01em;
   }
 
-  .mode {
-    padding: var(--rr-space-px) var(--rr-space-1);
-    border-radius: var(--rr-radius-s);
-    background: var(--rr-fill-bg);
-    color: var(--rr-label);
+  .names.under .b {
+    line-height: var(--rr-leading-sub);
+  }
+
+  .mode,
+  .tag,
+  .line {
     font-size: var(--rr-text-caption);
     font-weight: var(--rr-weight-bold);
     line-height: var(--rr-leading-caption);
   }
 
-  .band :global(.chev) {
+  .mode,
+  .tag {
+    padding: var(--rr-space-px) var(--rr-space-1);
+    border-radius: var(--rr-radius-s);
+    background: var(--rr-fill-bg);
+    color: var(--rr-label);
+  }
+
+  .names.under .mode {
+    padding: 0;
+    background: none;
+    color: var(--rr-label2);
+  }
+
+  .extras :global(.chev) {
     color: var(--rr-label2);
   }
 
@@ -348,11 +421,13 @@
     align-items: center;
   }
 
+  .names-measure,
   .radio-measure {
     position: absolute;
     top: 0;
     left: 0;
     visibility: hidden;
+    white-space: nowrap;
     pointer-events: none;
   }
 

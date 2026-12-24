@@ -1,6 +1,6 @@
 # Hound mode
 
-Hound mode works a DXpedition that runs WSJT-X's FT8 DXpedition mode as the Fox. It is a switch per band, in the band sheet and in Operate's ••• menu, stored and off by default, and applies to FT8 only. The top bar shows "FT8 Hound" while it is on. Code lives in `web/src/lib/qso/sequencer.ts` (`houndDecide`), `web/src/lib/qso/messages.ts` (`parseParts`) and `web/src/lib/practice/fox.ts`.
+Hound mode works a DXpedition that runs WSJT-X's FT8 DXpedition mode as the Fox. It is a switch per band, in the band sheet and in Operate's ••• menu, stored and off by default, and applies to FT8 only. The top bar shows "FT8 Hound" while it is on, or "Hound" under the band where room is short. Code lives in `web/src/lib/qso/sequencer.ts` (`houndDecide`), `web/src/lib/qso/messages.ts` (`parseParts`) and `web/src/lib/practice/fox.ts`.
 
 ## Sources
 
