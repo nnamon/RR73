@@ -29,9 +29,9 @@ export interface SlotFeed {
 }
 
 /**
- * The loops the band's noise is the sum of, s. One loop alone repeats the whole band, which the
- * long averages of WSPR's waterfall draw as a ripple. These 3 together repeat after 25 h, and none
- * lines up with the slots.
+ * The loops the band's noise is the sum of, s. One loop alone repeats the whole band, which shows
+ * as a pattern in the 240 s of WSPR's waterfall. These 3 together repeat after 25 h, and none lines
+ * up with the slots.
  */
 const NOISE_LOOPS_S = [7.3, 9.7, 13.1];
 

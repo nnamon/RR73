@@ -3,9 +3,9 @@
  * from tokens.css (--rr-wf-<palette>-c0 onwards); positions on the 0 to 1 display scale are fixed
  * here.
  *
- * - RR73, the default: navy for average noise, cyan from 5 dB over it, then mint, yellow and a
+ * - RR73, the default: navy for average noise, cyan from 3 dB over it, then mint, yellow and a
  *   warm white for the strongest signals. With the default contrast (levels.ts) the stops sit at
- *   the average noise and 5, 10, 15, 20 and 26 dB over it.
+ *   the average noise and 3, 6, 10, 14.5 and 20 dB over it.
  * - Fire: CIELAB lightness L* rises evenly from 2 to 97 while the hue turns from indigo through
  *   purple, crimson and orange to a pale yellow, so equal steps in dB look like equal steps.
  * - Grey: L* rises evenly from 1 to 100.
@@ -27,8 +27,8 @@ export interface PaletteSpec {
   positions: readonly number[];
 }
 
-/** RR73's stops: average noise at 0.2, then 5, 10, 15, 20 and 26 dB over it at Normal contrast (levels.ts). */
-export const RR73_POSITIONS = [0, 0.2, ...[5, 10, 15, 20, 26].map((db) => 0.2 + (0.8 * db) / 26)];
+/** RR73's stops: average noise at 0.2, then 3, 6, 10, 14.5 and 20 dB over it at Normal contrast. */
+export const RR73_POSITIONS = [0, 0.2, 0.32, 0.44, 0.6, 0.78, 1] as const;
 /** Nine stops 1/8 apart, for the palettes even in lightness. */
 const EVEN_POSITIONS = Array.from({ length: 9 }, (_, i) => i / 8);
 

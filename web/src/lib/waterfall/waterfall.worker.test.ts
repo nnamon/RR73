@@ -73,8 +73,8 @@ describe('the waterfall worker', () => {
     expect(moves).toBe(0);
     vi.runAllTimers();
     expect(moves).toBe(1);
-    // The newest row is on time: half a second at most behind the last sample, for its average.
-    expect(T0 + 4010 - newest()).toBeLessThan(600);
+    // The newest row is on time: half its window behind the last sample, and up to one row.
+    expect(T0 + 4010 - newest()).toBeLessThan(200);
   });
 
   it('draws after each message when it keeps up', () => {
@@ -90,7 +90,7 @@ describe('the waterfall worker', () => {
     for (let i = 0; i < 48; i++) send(samples(i));
     send({ type: 'resize', width: 300, height: 400 });
     expect(moves).toBe(1);
-    expect(T0 + 2048 - newest()).toBeLessThan(600);
+    expect(T0 + 2048 - newest()).toBeLessThan(200);
     vi.runAllTimers();
     expect(moves).toBe(1);
   });

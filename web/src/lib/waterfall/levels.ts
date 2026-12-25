@@ -7,13 +7,9 @@
  * - Across frequency, a smooth floor under those averages is the bin's baseline (baseline()):
  *   signals 50 or 83 Hz wide fall out of it, even when they transmit in both slots, and the slopes
  *   of the passband stay in it.
- * - The 30th percentile of the levelled bins from 200 to 2800 Hz, smoothed over about 0.4 s,
- *   gives the average noise: noise power is exponential, so its average is 4.5 dB over the 30th
- *   percentile. 0.4 s follows the radio's AGC, which raises the noise in the pause between slots:
- *   at 2 s each pause drew a bright bar across the picture.
- *
- * These learn from single FFTs (learn). Rows show averages of several (average.ts), which peek maps
- * with what the single FFTs taught.
+ * - The 30th percentile of the levelled bins from 200 to 2800 Hz, smoothed over about 2 s, gives
+ *   the average noise: noise power is exponential, so its average is 4.5 dB over the 30th
+ *   percentile.
  *
  * For the first 2 s the averages are too noisy for a baseline, and rows follow the noise level only.
  *
@@ -22,8 +18,8 @@
  * comes from every bin of the view (bandFor).
  *
  * Average noise maps to 0.2 of the scale. The contrast setting sets how many dB over the average
- * noise reach the top: 26 dB by default, so a signal 5 dB over the noise sits on the cyan stop
- * (colormap.ts), and strong signals on a crowded band keep their differences.
+ * noise reach the top: 20 dB by default, so a signal 3 dB over the noise sits on the cyan stop
+ * (colormap.ts).
  */
 
 import { BIN_HZ, DISPLAY_BINS, binHz, binsOf, type View } from './spectrum';
@@ -31,7 +27,7 @@ import { BIN_HZ, DISPLAY_BINS, binHz, binsOf, type View } from './spectrum';
 export type Contrast = 'low' | 'normal' | 'high';
 
 /** dB from average noise to the top of the scale, per contrast setting. */
-export const SPAN_DB: Record<Contrast, number> = { low: 34, normal: 26, high: 18 };
+export const SPAN_DB: Record<Contrast, number> = { low: 28, normal: 20, high: 14 };
 /** Where average noise sits on the 0 to 1 scale. */
 export const NOISE_POSITION = 0.2;
 /** Average power of noise bins over their 30th percentile, dB (exponential distribution). */
@@ -107,7 +103,6 @@ export class LevelMapper {
   private readonly base: Float32Array;
   private readonly level: Float32Array;
   private readonly scratch: Float32Array;
-  private readonly unused: Uint8Array;
   private alpha = 0;
   private slow = 0;
   /** Rows averaged so far, for the start of the average. */
@@ -123,14 +118,13 @@ export class LevelMapper {
     this.base = new Float32Array(band.bins);
     this.level = new Float32Array(band.bins);
     this.scratch = new Float32Array(band.high - band.low + 1);
-    this.unused = new Uint8Array(band.bins);
     this.setRate(rowsPerSecond);
   }
 
   /** Rows per second, as the row period changes with the canvas height. */
   setRate(rowsPerSecond: number) {
     const a = (seconds: number) => 1 - Math.exp(-1 / (seconds * rowsPerSecond));
-    this.alpha = a(0.4);
+    this.alpha = a(2);
     this.slow = a(10);
     this.warm = Math.max(1, Math.round(2 * rowsPerSecond));
   }
@@ -147,11 +141,6 @@ export class LevelMapper {
   /** Levels 0..255 for one row of dB values, which the baseline and the noise level learn from. */
   map(db: Float32Array, out = new Uint8Array(db.length)): Uint8Array {
     return this.levels(db, out, true);
-  }
-
-  /** Learns the baseline and the noise level from one FFT's dB values, without levels for it. */
-  learn(db: Float32Array) {
-    this.levels(db, this.unused, true);
   }
 
   /**

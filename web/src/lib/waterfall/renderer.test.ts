@@ -129,6 +129,19 @@ describe('WaterfallRenderer', () => {
     expect(all.flush()).toBeNull();
   });
 
+  it('keeps the picture crisp: a row is one FFT, so a tone of 0.2 s stays a short mark', () => {
+    const ctx = new FakeContext();
+    const r = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 600, 540);
+    const x = signal(8, []);
+    for (let i = 4 * 12000; i < 4.2 * 12000; i++) x[i] += 0.05 * Math.sin((2 * Math.PI * 1000 * i) / 12000);
+    feed(r, x, T0);
+    const column = Array.from({ length: 90 }, (_, y) => bright(ctx.pixel(200, y)));
+    const lit = column.filter((v) => v > Math.max(...column) / 2).length;
+    // Rows are 83 ms apart and see 171 ms each: 0.37 s in all. An average over half a second gave 10.
+    expect(lit).toBeGreaterThanOrEqual(2);
+    expect(lit).toBeLessThanOrEqual(5);
+  });
+
   it('shows tones as bright columns at their frequencies', () => {
     const ctx = new FakeContext();
     const r = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 600, 200);
@@ -137,34 +150,6 @@ describe('WaterfallRenderer', () => {
     const at = (hz: number) => bright(ctx.pixel(Math.floor((hz / 3000) * 600), y));
     expect(at(700)).toBeGreaterThan(3 * at(1300));
     expect(at(1900)).toBeGreaterThan(3 * at(2500));
-  });
-
-  it('makes a weak signal stand out from the noise', () => {
-    // An FT8-like signal at 1000 Hz, 15 dB under the noise in 2500 Hz: 8 tones, a new one every 160 ms.
-    const r = prng(21);
-    const sigma = 0.05;
-    const amplitude = Math.sqrt(2 * sigma * sigma * (2500 / 6000) * 10 ** (-15 / 10));
-    const x = new Float32Array(30 * 12000);
-    let phase = 0;
-    let tone = 0;
-    for (let i = 0; i < x.length; i++) {
-      if (i % 1920 === 0) tone = Math.floor(r() * 8);
-      phase += (2 * Math.PI * (1000 + 6.25 * tone)) / 12000;
-      x[i] = sigma * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()) + amplitude * Math.sin(phase);
-    }
-    const ctx = new FakeContext();
-    const w = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 1179, 390);
-    feed(w, x, T0);
-    const px = (hz: number) => Math.round((hz / 3000) * 1179);
-    const pixels = (from: number, to: number) => {
-      const out: number[] = [];
-      for (let y = 10; y < 160; y++) for (let q = px(from); q < px(to); q++) out.push(bright(ctx.pixel(q, y)));
-      const mean = out.reduce((a, b) => a + b, 0) / out.length;
-      return { mean, sd: Math.sqrt(out.reduce((a, b) => a + (b - mean) ** 2, 0) / out.length) };
-    };
-    const noise = pixels(1500, 2500);
-    // In standard deviations of the noise; one FFT per row gave 0.9.
-    expect((pixels(1000, 1050).mean - noise.mean) / noise.sd).toBeGreaterThan(2);
   });
 
   it('puts the newest row at the top', () => {
@@ -395,18 +380,10 @@ describe('WaterfallRenderer in transmitted slots', () => {
     feed(b, own, T0 + 10_000, 10 * 12000);
     feed(a, signal(4, [1000], 3), T0 + 16_000, 16 * 12000);
     feed(b, signal(4, [1000], 3), T0 + 16_000, 16 * 12000);
-    // 13:15:09, 3 s after the transmission: both draw the received tone and the noise alike.
-    const mean = (ctx: FakeContext, from: number, to: number) => {
-      let sum = 0;
-      for (let y = 1; y < 5; y++) for (let px = from; px < to; px++) sum += bright(ctx.pixel(px, y));
-      return sum / (4 * (to - from));
-    };
-    for (const [from, to] of [
-      [x, x + 1],
-      [Math.floor(x * 1.2), Math.floor(x * 1.9)],
-    ]) {
-      const want = mean(quiet, from, to);
-      expect(Math.abs(mean(loud, from, to) - want)).toBeLessThan(0.1 * want);
+    // 13:15:09.5, 3.5 s after the transmission: both draw the received tone and the noise alike, within a level tracker still settling.
+    for (const px of [x, Math.floor((2500 / 3000) * 300)]) {
+      const want = bright(quiet.pixel(px, 2));
+      expect(Math.abs(bright(loud.pixel(px, 2)) - want)).toBeLessThan(0.25 * want);
     }
   });
 });

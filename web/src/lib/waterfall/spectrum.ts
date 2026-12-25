@@ -24,16 +24,12 @@ export interface View {
   maxHz: number;
   /** Time from the top row to the bottom row, s. */
   visibleS: number;
-  /** Time each row averages power over, s (average.ts). */
-  averageS: number;
-  /** Weight of the bins on each side of a bin in its average, against 1 for the bin itself. */
-  spread: number;
 }
 
-export const FT_VIEW: View = { fft: 2048, minHz: 0, maxHz: 3000, visibleS: 45, averageS: 0.5, spread: 0.5 };
-export const WSPR_VIEW: View = { fft: 8192, minHz: 1400, maxHz: 1600, visibleS: 240, averageS: 4, spread: 0.25 };
+export const FT_VIEW: View = { fft: 2048, minHz: 0, maxHz: 3000, visibleS: 45 };
+export const WSPR_VIEW: View = { fft: 8192, minHz: 1400, maxHz: 1600, visibleS: 240 };
 /** RTTY: FT8's bins over 30 s, so a station that starts sending shows within a few seconds. */
-export const RTTY_VIEW: View = { fft: 2048, minHz: 0, maxHz: 3000, visibleS: 30, averageS: 0.25, spread: 0.25 };
+export const RTTY_VIEW: View = { fft: 2048, minHz: 0, maxHz: 3000, visibleS: 30 };
 
 export function viewOf(mode: Mode): View {
   return mode === 'WSPR' ? WSPR_VIEW : mode === 'RTTY' ? RTTY_VIEW : FT_VIEW;

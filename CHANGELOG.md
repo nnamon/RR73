@@ -6,8 +6,6 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 - FT8 and FT4 decode more weak signals beside and under strong ones. On 2499 recorded FT8 slots that gives 5 % more messages, and 8 to 13 % more in slots with 45 or more messages.
 - A weak decode with /R on a callsign that hasn't sent it before is dropped as a false one. So is one with /P on both callsigns when neither has sent it before.
-- The waterfall averages each row over half a second. Noise draws as an even, dark background, and weak signals stand out from it about 3 times more.
-- Strong signals on a crowded band keep their differences on the waterfall, and the pause between slots no longer draws a bright bar.
 - The waterfall keeps up on a computer that draws it slowly (it fell further behind the longer it ran).
 - While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
 - The ••• menu is in groups. Answer order, Hunt order and WSPR's Sort by and Stop beacon after open a list to choose from.
