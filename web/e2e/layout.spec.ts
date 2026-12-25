@@ -407,6 +407,8 @@ test('Spots and a badge leave the band and the mode in the top bar', ci('light',
 });
 
 test('with room for the band alone, its name starts at the edge of its button', ci('light', 375), async ({ page }) => {
+  // The review run also takes this test at 393 x 852, where the mode has room too.
+  await page.setViewportSize({ width: 375, height: 667 });
   await open(page, '#/operate', 'light', undefined, { activations: true }, false, true);
   await expect(page.locator('header.top .sdr')).toHaveText('Web SDR');
   await page.evaluate(() => window.__rr73!.settings({ band: '160m' }));
