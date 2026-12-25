@@ -402,6 +402,17 @@ test('Spots and a badge leave the band and the mode in the top bar', ci('light',
   }
 });
 
+test('with room for the band alone, its name starts at the edge of its button', ci('light', 375), async ({ page }) => {
+  await open(page, '#/operate', 'light', undefined, { activations: true }, false, true);
+  await expect(page.locator('header.top .sdr')).toHaveText('Web SDR');
+  await page.evaluate(() => window.__rr73!.settings({ band: '160m' }));
+  const button = page.locator('header.top button.band');
+  await expect(button.locator('.b')).toHaveText('160m');
+  await expect(button.locator('.mode')).toBeHidden();
+  const [box, name] = [(await button.boundingBox())!, (await button.locator('.b').boundingBox())!];
+  expect(name.x - box.x).toBeCloseTo(6, 0);
+});
+
 test('Settings shows no Rig control where the browser has no Web Serial', ci('light', 375), async ({ page }) => {
   await open(page, '#/settings', 'light');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached();

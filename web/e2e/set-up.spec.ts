@@ -74,18 +74,57 @@ test('decodes that arrive while the callsign is typed wait until it is', async (
   await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE', grid: 'OJ11' });
 });
 
-test('a tap outside the fields shows the decodes that arrived meanwhile', async ({ page }) => {
+/** Types a callsign after a tap in its field, and lets a slot's decodes arrive. */
+async function typedWhileDecodesWait(page: Page) {
   await page.goto('./#/operate');
-  await card(page).getByRole('textbox', { name: 'Callsign' }).pressSequentially('9v1');
+  const call = card(page).getByRole('textbox', { name: 'Callsign' });
+  await call.click();
+  await call.pressSequentially('9v1ne');
   const now = Date.now() - (Date.now() % SLOT);
   await page.waitForFunction(() => !!window.__rr73);
   await inject(page, now - SLOT, [d('CQ JA1KXM PM95', -7, 1246)]);
-  const list = page.getByTestId('decode-list');
   await expect(page.getByRole('radio', { name: 'CQ 1' })).toBeVisible();
   await expect(card(page)).toBeVisible();
+  // The tap in the field is over.
+  await page.waitForTimeout(600);
+  return page.getByTestId('decode-list');
+}
+
+test('a tap outside the panel shows the decodes that arrived meanwhile and keeps what was typed', async ({ page }) => {
+  const list = await typedWhileDecodesWait(page);
   await page.getByRole('radio', { name: 'All' }).click();
   await expect(card(page)).toHaveCount(0);
   await expect(list).toContainText('CQ JA1KXM PM95');
+  await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE' });
+});
+
+test('closing the keyboard shows the decodes that arrived meanwhile', async ({ page }) => {
+  const list = await typedWhileDecodesWait(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect(card(page)).toHaveCount(0);
+  await expect(list).toContainText('CQ JA1KXM PM95');
+  await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE' });
+});
+
+test('the practice band and the keyboard still work in the panel while decodes wait', async ({ page }) => {
+  await typedWhileDecodesWait(page);
+  const practice = card(page).getByRole('switch', { name: /Practice band/ });
+  await practice.focus();
+  await expect(card(page)).toBeVisible();
+  await card(page).getByRole('textbox', { name: 'Grid' }).click();
+  await card(page).getByText('Practice band').click();
+  await expect(page.getByText('Practice', { exact: true })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE' });
+});
+
+test('Use GPS keeps the panel until it has the grid', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 1.3, longitude: 103.8, accuracy: 20 });
+  const list = await typedWhileDecodesWait(page);
+  await card(page).getByRole('button', { name: 'Use GPS' }).click();
+  await expect(list).toContainText('CQ JA1KXM PM95');
+  await expect.poll(() => stored(page)).toMatchObject({ callsign: '9V1NE', grid: 'OJ11vh' });
 });
 
 test('CQ with no callsign asks for it, and goes ahead on Done', async ({ page }) => {

@@ -278,6 +278,39 @@ test('Messages keeps the text being typed, and the caret where it is, until it i
   await expect(sheet.getByRole('alert')).toHaveCount(0);
 });
 
+test('Messages takes an edit when its sheet closes and opens again before the encoder has answered', async ({ page }) => {
+  const bar = await setUp(page);
+  const sheet = page.getByRole('dialog', { name: 'Messages' });
+  const tx6 = sheet.getByRole('textbox', { name: 'Tx 6 text' });
+  const open = async () => {
+    await bar.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Edit messages' }).click();
+    await expect(sheet).toBeVisible();
+  };
+  // The encoder's worker answers 1 s late.
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage as (this: Worker, ...a: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) {
+      if ((a[0] as { type?: string } | null)?.type === 'pack') setTimeout(() => post.apply(this, a), 1000);
+      else post.apply(this, a);
+    } as typeof Worker.prototype.postMessage;
+  });
+  await open();
+  await tx6.fill('CQ DX 9V1NE OJ11');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await open();
+  await expect(tx6).toHaveValue('CQ 9V1NE OJ11');
+  await expect(tx6).toHaveValue('CQ DX 9V1NE OJ11');
+  // A text that can't be sent comes back with the reason.
+  await tx6.fill('CQ DX 9V1NE ON A SUMMIT');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await open();
+  await expect(sheet.getByRole('alert')).toContainText('Cannot be sent');
+  await expect(tx6).toHaveValue('CQ DX 9V1NE ON A SUMMIT');
+});
+
 test('Tune in the ••• menu starts at once, shows in the bar, and Halt stops it', async ({ page }) => {
   const bar = await setUp(page);
   await bar.getByRole('button', { name: 'More' }).click();

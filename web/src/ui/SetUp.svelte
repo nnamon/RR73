@@ -5,8 +5,8 @@
    * loses its log after a week without use, it also shows how to get the app.
    *
    * `typing` is true while the fields are in use, and the pane keeps this panel in place of the
-   * decodes that arrive meanwhile. It ends as the fields lose focus or with a tap outside the
-   * panel; Safari takes the focus from a field for a tap on Use GPS, which is inside.
+   * decodes that arrive meanwhile. It ends as the focus leaves the panel, with a tap outside it, and
+   * after a tap on the practice band or a link. A tap on Use GPS keeps it: its result shows here.
    */
   import Icon from './Icon.svelte';
   import KeepLogRow from './KeepLogRow.svelte';
@@ -19,28 +19,48 @@
   let { typing = $bindable(false) }: { typing?: boolean } = $props();
 
   let message = $state<FieldMessage | null>(null);
+  let panel = $state<HTMLElement>();
   let fields = $state<HTMLElement>();
-  const inside = (t: EventTarget | null) => t instanceof Node && !!fields?.contains(t);
-  let tapped = false;
+  const holds = (el: HTMLElement | undefined, t: EventTarget | null) => t instanceof Node && !!el?.contains(t);
+
+  /** A tap on the panel is under way. It takes the focus from a field, on Safari only after the finger lifts. */
+  let tapping = false;
+  let lifted: ReturnType<typeof setTimeout> | undefined;
+
+  function ondown(e: PointerEvent) {
+    clearTimeout(lifted);
+    tapping = holds(panel, e.target);
+    if (tapping) return;
+    // The panel goes away under the field, which Safari doesn't tell it, so it saves its text first.
+    if (holds(panel, document.activeElement)) (document.activeElement as HTMLElement).blur();
+    typing = false;
+  }
+
+  function onlift() {
+    lifted = setTimeout(() => (tapping = false), 500);
+  }
+
+  function onclick(e: MouseEvent) {
+    if (!holds(panel, e.target) || (e.target as Element).closest('button')) return;
+    // Once the tap has reached the switch or the link.
+    setTimeout(() => {
+      if (!holds(fields, document.activeElement)) typing = false;
+    });
+  }
 </script>
 
-<svelte:window
-  onpointerdown={(e) => {
-    tapped = inside(e.target);
-    if (!tapped) typing = false;
-  }}
-/>
+<svelte:window onpointerdown={ondown} onpointerup={onlift} onpointercancel={onlift} {onclick} />
 
-<div class="setup" data-testid="set-up">
+<div
+  class="setup"
+  data-testid="set-up"
+  bind:this={panel}
+  onfocusout={(e) => {
+    if (!tapping && !holds(panel, e.relatedTarget)) typing = false;
+  }}
+>
   {#if !stationSet()}
-    <div
-      class="section"
-      bind:this={fields}
-      onfocusin={() => (typing = true)}
-      onfocusout={(e) => {
-        if (!tapped && !inside(e.relatedTarget)) typing = false;
-      }}
-    >
+    <div class="section" bind:this={fields} onfocusin={() => (typing = true)}>
       <h2 class="section-head">Station</h2>
       <div class="group"><StationFields bind:message /></div>
       <p class="section-foot" class:err={message?.bad} role="status">{message?.text ?? 'You need a callsign and grid to transmit.'}</p>

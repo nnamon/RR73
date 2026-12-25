@@ -21,6 +21,8 @@
   /** Text typed and not taken yet. The other fields follow the QSO, whose state is new every second. */
   let drafts = $state<Partial<Record<TxNum, string>>>({});
   let errors = $state<Partial<Record<TxNum, string>>>({});
+  /** How often each field was typed in: the encoder's answer to an earlier text is dropped. */
+  const typings: Partial<Record<TxNum, number>> = {};
 
   $effect(() => {
     if (!open) return;
@@ -40,22 +42,21 @@
   async function save(tx: TxNum) {
     const typed = drafts[tx];
     if (typed === undefined) return;
+    const turn = typings[tx];
     const text = typed.trim().toUpperCase();
     let error: string | undefined;
     if (text !== all[tx]) {
       const to = partner;
-      try {
-        const p = text ? await codec().pack(text, qso.st.config.mode) : null;
-        // Typed again, or for a station no longer worked, while the encoder ran.
-        if (drafts[tx] !== typed || (tx !== 6 && partner !== to)) return;
-        if (p && !p.ok) error = `Cannot be sent: ${p.error}.`;
-        else editMessage(tx, p?.text ?? '');
-      } catch {
-        error = 'The encoder is not available. Start audio to load it.';
-      }
+      const packed = text ? await codec().pack(text, qso.st.config.mode).catch(() => undefined) : null;
+      // Typed again, or for a station no longer worked, while the encoder ran.
+      if (typings[tx] !== turn || (tx !== 6 && partner !== to)) return;
+      if (packed === undefined) error = 'The encoder is not available. Start audio to load it.';
+      else if (packed?.ok === false) error = `Cannot be sent: ${packed.error}.`;
+      else editMessage(tx, packed?.text ?? '');
     }
     errors[tx] = error;
-    if (!error) drafts[tx] = undefined;
+    // The sheet may have closed and opened again meanwhile, which clears the text.
+    drafts[tx] = error ? typed : undefined;
   }
 </script>
 
@@ -72,7 +73,10 @@
           class="text mono"
           aria-label="Tx {tx} text"
           value={drafts[tx] ?? all[tx]}
-          oninput={(e) => (drafts[tx] = e.currentTarget.value)}
+          oninput={(e) => {
+            drafts[tx] = e.currentTarget.value;
+            typings[tx] = (typings[tx] ?? 0) + 1;
+          }}
           onblur={() => void save(tx)}
           onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           autocapitalize="characters"

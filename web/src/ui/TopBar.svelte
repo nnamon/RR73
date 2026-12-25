@@ -101,7 +101,7 @@
   /** How much of the radio badge the row holds: whole, its plug glyph alone in a 44 pt target, or none of it. */
   let fit = $state<'text' | 'glyph' | 'none'>('text');
   /** Where the mode shows: beside the band, under it, or nowhere, with room for the band alone. */
-  let names = $state<'beside' | 'under' | 'band'>('beside');
+  let names = $state<'beside' | 'under' | 'alone'>('beside');
   /** The mode as it stands under the band: "Hound" for FT8 Hound, which is FT8 only. */
   const lastWord = $derived(mode.split(' ').at(-1) ?? mode);
 
@@ -139,7 +139,7 @@
       fit = room - gap - beside >= badge ? 'text' : room - gap - under >= tap ? 'glyph' : 'none';
       if (fit !== 'none') room -= gap + (fit === 'text' ? badge : tap);
     }
-    names = room >= beside ? 'beside' : room >= under ? 'under' : 'band';
+    names = room >= beside ? 'beside' : room >= under ? 'under' : 'alone';
   }
 
   /** The clock has its slot ring. */
@@ -320,7 +320,7 @@
     align-items: flex-start;
   }
 
-  .names.band .mode {
+  .names.alone .mode {
     display: none;
   }
 
