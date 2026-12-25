@@ -2,7 +2,7 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
-## Unreleased
+## 0.30.0 · 2026-12-25
 
 - FT8 and FT4 decode more weak signals beside and under strong ones. On 2499 recorded FT8 slots that gives 5 % more messages, and 8 to 13 % more in slots with 45 or more messages.
 - A weak decode with /R on a callsign that hasn't sent it before is dropped as a false one. So is one with /P on both callsigns when neither has sent it before.
