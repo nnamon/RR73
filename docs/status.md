@@ -48,7 +48,7 @@ In the owner's order of priority, decoding first:
 
 ## Decisions to keep
 
-The owner has dropped these, and they are not to come back: activator mode, the decoder lab, decode history, the IC-705 GPS grid, Club Log, eQSL and HRDLog destinations, LoTW signing, a minimum dB to reply, SuperFox, re-decoding past slots, waterfall controls other than the palette, a log prompt, and park-to-park flags on callers.
+The owner has dropped these, and they are not to come back: activator mode, the decoder lab, decode history, the IC-705 GPS grid, Club Log, eQSL and HRDLog destinations, LoTW signing, a minimum dB to reply, SuperFox, re-decoding past slots, waterfall controls other than the palette, averaging or smoothing in the waterfall, lists that open inside the ••• menu, a log prompt, and park-to-park flags on callers.
 
 Rules the owner has set that AGENTS.md doesn't spell out:
 
