@@ -15,7 +15,8 @@
    */
   import { onMount, untrack, type Snippet } from 'svelte';
   import Icon from './Icon.svelte';
-  import { drawMap, dotRadius, nightPaths, outlinePaths, type MapColours, type MapDot, type Paths } from '../lib/map/draw';
+  import { drawMap, dotRadius, nightPaths, outlinePaths, type MapColours, type MapDot, type Paths, type Scene } from '../lib/map/draw';
+  import type { Box } from '../lib/map/labels';
   import type { Outlines } from '../lib/map/land';
   import { Projection } from '../lib/map/project';
   import { clampView, fitPath, fitView, zoomAt, type View } from '../lib/map/view';
@@ -215,6 +216,12 @@
     return !!at && view.y + at[1] * view.k > height - CARD_PX - 28;
   });
 
+  /** What stands on the map, px: the caption, the button and the station's card. */
+  const covered = (): Box[] =>
+    [...wrap.children]
+      .filter((e): e is HTMLElement => e instanceof HTMLElement && e !== canvas)
+      .map((e) => ({ l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight }));
+
   // One drawing at a time waits for the next frame, and it draws the newest state. While the view
   // moves, each frame has a step and then a drawing: a drawing cancelled for a newer one, or asked
   // for by the step it is to show, would miss its frame.
@@ -227,13 +234,14 @@
   $effect(() => {
     const c = colours;
     if (!active || !c || !width || !height) return;
-    const scene = { dots: shaded, places, selected, partner, onAir, hover };
+    const scene: Scene = { dots: shaded, places, selected, partner, onAir, hover, covered: [] };
     const args = [frame, dpr, view, paths, night, scene, c, font] as const;
     draw = () => {
       const [f, scale] = args;
       const [w, h] = [Math.round(f.width * scale), Math.round(f.height * scale)];
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
+      scene.covered = covered();
       const ctx = canvas.getContext('2d');
       if (ctx) drawMap(ctx, ...args);
       // Where each dot is, for the browser tests; other builds leave this out.

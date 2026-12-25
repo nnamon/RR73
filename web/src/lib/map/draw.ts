@@ -7,7 +7,7 @@
  */
 
 import { capRing, HALF_WAY_KM, kmToMap, Projection, type Lines } from './project';
-import { placeLabels, type LabelDot } from './labels';
+import { placeLabels, type Box, type LabelDot } from './labels';
 import { midnightPoint } from './sun';
 import { ringSteps, type Frame, type View } from './view';
 import { kmText } from '../clock/format';
@@ -63,6 +63,8 @@ export interface Scene {
   onAir: boolean;
   /** Under the pointer. */
   hover: string | null;
+  /** The parts of the map that something stands on, px: no label goes there. */
+  covered: readonly Box[];
 }
 
 export interface Paths {
@@ -233,7 +235,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: Frame, dpr: number
     const label = kmText(km);
     wanted.push({ x: view.x, y: view.y, r: 0, text: label, width: ctx.measureText(label).width, rank: Infinity, spots: RING_LABELS.map((a) => [view.x + r * Math.sin(a * RAD), view.y - r * Math.cos(a * RAD)] as const) });
   }
-  for (const l of placeLabels(wanted, LABEL_PX + 3, w, h)) {
+  for (const l of placeLabels(wanted, LABEL_PX + 3, w, h, scene.covered)) {
     const d = scene.dots[l.i];
     if (!d) {
       ctx.font = small;

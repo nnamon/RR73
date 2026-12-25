@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { placeLabels, type LabelDot } from './labels';
 
 const dot = (x: number, y: number, rank: number, extra: Partial<LabelDot> = {}): LabelDot => ({ x, y, r: 4, text: 'K1ABC', width: 40, rank, ...extra });
-const place = (dots: LabelDot[], limit?: number) => placeLabels(dots, 14, 390, 480, limit);
+const place = (dots: LabelDot[], limit?: number) => placeLabels(dots, 14, 390, 480, [], limit);
 
 describe('labels on the map', () => {
   it('go right of the dot, then left, above and below, where nothing is in the way', () => {
@@ -34,6 +34,17 @@ describe('labels on the map', () => {
     const must = place([...crowd, dot(11, 10, 99, { must: true })]);
     expect(must[0].i).toBe(3);
     expect(place(Array.from({ length: 9 }, (_, k) => dot(30, 30 + k * 40, k)), 4).map((l) => l.i)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('never go under what stands on the map', () => {
+    // The caption reaches over the place to the right, then over the one to the left too.
+    const caption = (l: number) => [{ l, t: 90, r: 200, b: 106 }];
+    expect(placeLabels([dot(100, 100, 1)], 14, 390, 480, caption(100))).toEqual([{ i: 0, x: 53, y: 100 }]);
+    expect(placeLabels([dot(100, 100, 1)], 14, 390, 480, caption(20))).toEqual([{ i: 0, x: 80, y: 114 }]);
+    // Nowhere, unless it must have one.
+    const all = [{ l: 0, t: 0, r: 390, b: 200 }];
+    expect(placeLabels([dot(100, 100, 1)], 14, 390, 480, all)).toEqual([]);
+    expect(placeLabels([dot(100, 100, 1, { must: true })], 14, 390, 480, all)).toEqual([{ i: 0, x: 107, y: 100 }]);
   });
 
   it("put a ring's distance at the first of its places that is free, or nowhere", () => {

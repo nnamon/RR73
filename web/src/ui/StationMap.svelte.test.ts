@@ -69,8 +69,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function show() {
-  const props = $state({ centre: SINGAPORE, dots: [dot('9V1DE', 1.4, 103.9)], label: 'Stations heard', nowMs: null });
+async function show(caption: string | null = null) {
+  const props = $state({ centre: SINGAPORE, dots: [dot('9V1DE', 1.4, 103.9)], label: 'Stations heard', nowMs: null, caption });
   app = mount(StationMap, { target: document.body, props });
   flushSync();
   // The outlines and the colours arrive on their own.
@@ -118,6 +118,17 @@ describe('drawing the map', () => {
     await frames.run();
     expect(scales()).toHaveLength(1);
     expect(drawn()).toEqual(['9V1DE']);
+  });
+
+  it('says which part of the map the caption covers', async () => {
+    const props = await show('28 stations, farthest 17,385 km');
+    for (const [side, px] of Object.entries({ offsetLeft: 12, offsetTop: 8, offsetWidth: 170, offsetHeight: 18 })) {
+      vi.spyOn(HTMLElement.prototype, side as 'offsetLeft', 'get').mockReturnValue(px);
+    }
+    props.dots = [dot('AB4SS', 38, -78)];
+    await tick();
+    await frames.run();
+    expect(vi.mocked(drawMap).mock.lastCall?.[6].covered).toEqual([{ l: 12, t: 8, r: 182, b: 26 }]);
   });
 
   it('draws nothing while nothing changes', async () => {

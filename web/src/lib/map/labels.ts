@@ -1,7 +1,8 @@
 /**
  * Which stations get their callsign on the map, and where it goes: right of the dot, or left,
- * above or below it. Labels go in by rank, and one that would cover another label, a dot or the
- * frame's edge is left out. The rings' distances go in the same way, at places of their own.
+ * above or below it. Labels go in by rank, and one that would cover another label or a dot, or go
+ * over the frame's edge or under what stands on the map, is left out. The rings' distances go in the
+ * same way, at places of their own.
  */
 
 export interface LabelDot {
@@ -30,7 +31,8 @@ export interface PlacedLabel {
   y: number;
 }
 
-interface Box {
+/** A part of the map, px. */
+export interface Box {
   l: number;
   t: number;
   r: number;
@@ -39,11 +41,11 @@ interface Box {
 
 const GAP = 3;
 
-/** Labels `height` px high for the dots, within a frame of `width` by `frameHeight`; at most `limit`. */
-export function placeLabels(dots: readonly LabelDot[], height: number, width: number, frameHeight: number, limit = 60): PlacedLabel[] {
+/** Labels `height` px high for the dots, within a frame of `width` by `frameHeight` and clear of the parts `covered`; at most `limit`. */
+export function placeLabels(dots: readonly LabelDot[], height: number, width: number, frameHeight: number, covered: readonly Box[] = [], limit = 60): PlacedLabel[] {
   const order = dots.map((_, i) => i).sort((a, b) => Number(!!dots[b].must) - Number(!!dots[a].must) || dots[a].rank - dots[b].rank);
   const boxes = dots.map((d): Box | null => (d.r ? { l: d.x - d.r, t: d.y - d.r, r: d.x + d.r, b: d.y + d.r } : null));
-  const taken: Box[] = [];
+  const taken: Box[] = [...covered];
   const out: PlacedLabel[] = [];
   const hits = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   for (const i of order) {
