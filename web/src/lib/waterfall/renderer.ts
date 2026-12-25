@@ -215,6 +215,8 @@ export class WaterfallRenderer {
     this.ctx.canvas.height = this.height;
     this.cols = columns(this.width, this.view);
     this.hop = Math.max(64, Math.round(((this.spanS ?? this.view.visibleS) * DISPLAY_RATE) / this.height));
+    // More audio may wait for the next row than a row takes now: that row is due at once.
+    this.sinceRow = Math.min(this.sinceRow, this.hop);
     this.mapper.setRate(1000 / this.rowMs);
     this.history = this.history.slice(-this.height);
     this.redraw();

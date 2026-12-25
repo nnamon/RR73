@@ -256,6 +256,23 @@ describe('WaterfallRenderer', () => {
     expect(r.info().boundaries.map((b) => b.utcMs)).toEqual([Date.UTC(2026, 9, 13, 13, 15, 0)]);
   });
 
+  it('keeps drawing when the canvas grows and more audio waits than a row now takes', () => {
+    // 324 px draw a row every 1667 samples, 384 px one every 1406.
+    for (let waiting = 1400; waiting < 1667; waiting += 51) {
+      const ctx = new FakeContext();
+      const r = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 200, 324);
+      const x = signal(4, [1500]);
+      const turned = 6 * 1667 + waiting;
+      r.push(x.subarray(0, turned), T0, 0);
+      r.resize(200, 384);
+      const info = r.push(x.subarray(turned), T0 + (turned / 12000) * 1000, turned)!;
+      expect(info.rowMs).toBeCloseTo((1406 / 12000) * 1000, 5);
+      // The newest row is on time, half its window and up to one row behind the last sample.
+      expect(T0 + 4000 - info.newestUtcMs).toBeLessThan(210);
+      expect(bright(ctx.pixel(100, 0))).toBeGreaterThan(300);
+    }
+  });
+
   it('redraws the rows it has in another palette, and draws new rows in it', () => {
     const ctx = new FakeContext();
     const r = new WaterfallRenderer(ctx as unknown as Context2D, PALETTE, 'FT8', 300, 400);
