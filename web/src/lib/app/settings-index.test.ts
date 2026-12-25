@@ -55,8 +55,8 @@ const sourceOf = (view: string) => (view === 'Settings' ? markup(view) + read('.
 /** The titles written out in a screen's rows. Titles from a variable are checked from the list side. */
 const titlesIn = (src: string) => [...src.matchAll(/class="row-title[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1].trim()).filter((t) => t && !t.includes('{'));
 
-const ALL: Record<Need, boolean> = { rig: true, desktop: true, output: true, monitor: true, activations: true, ft8: true, notify: true };
-const NONE: Record<Need, boolean> = { rig: false, desktop: false, output: false, monitor: false, activations: false, ft8: false, notify: false };
+const ALL: Record<Need, boolean> = { rig: true, desktop: true, output: true, monitor: true, activations: true, ft8: true, notify: true, map: true };
+const NONE: Record<Need, boolean> = { rig: false, desktop: false, output: false, monitor: false, activations: false, ft8: false, notify: false, map: false };
 const all = () => settingsEntries(ALL, true).map((e) => indexed(e));
 
 describe('the list of settings', () => {
@@ -105,7 +105,7 @@ describe('the list of settings', () => {
 
   it('leaves out what this device has no row for', () => {
     const titles = settingsEntries(NONE, true).map((e) => e.title);
-    for (const t of ['Rig control', 'Baud rate', 'Time server', 'Output', 'Monitor', 'SOTA', 'A priori decoding']) expect(titles).not.toContain(t);
+    for (const t of ['Rig control', 'Baud rate', 'Time server', 'Output', 'Monitor', 'SOTA', 'A priori decoding', 'Map on Operate']) expect(titles).not.toContain(t);
     expect(titles).toContain('Output level');
   });
 
@@ -142,6 +142,7 @@ describe('the search', () => {
     expect(found('IC-705')).toEqual(['Rig control']);
     for (const q of ['ic705', 'yaesu', 'FT-991A', 'ft991', 'FT-891', 'ft891']) expect(found(q), q).toEqual(['Rig control']);
     expect(found('45.45')).toEqual(['RTTY: Speed']);
+    expect(found('map')).toContain('Appearance: Map on Operate');
   });
 
   it('takes a number typed as a whole one', () => {

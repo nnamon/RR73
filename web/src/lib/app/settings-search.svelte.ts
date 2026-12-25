@@ -11,7 +11,7 @@ import { settings } from '../state/settings.svelte';
 import { outputChoiceSupported } from '../audio/sink';
 import { monitorSupported } from '../tx/monitor';
 import { isDesktop } from './desktop';
-import { split } from './layout.svelte';
+import { layout, split } from './layout.svelte';
 import { route } from './router.svelte';
 import { settingsEntries, type Entry, type Need } from './settings-index';
 
@@ -28,6 +28,7 @@ const present = (): Record<Need, boolean> => ({
   activations: features.activations,
   ft8: settings.mode !== 'LQ8',
   notify: notifySupported(),
+  map: layout.size === 'regular',
 });
 
 /** The screens and rows of Settings that exist here. */

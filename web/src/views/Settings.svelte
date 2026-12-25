@@ -5,7 +5,7 @@
   import SettingsSearch from '../ui/SettingsSearch.svelte';
   import StationFields, { type FieldMessage } from '../ui/StationFields.svelte';
   import { href } from '../lib/app/router.svelte';
-  import { split } from '../lib/app/layout.svelte';
+  import { layout, split } from '../lib/app/layout.svelte';
   import { NIGHT_AFTER, normaliseText, settings, updateSettings, type FontChoice, type MonoChoice, type Theme } from '../lib/state/settings.svelte';
   import { stationSet } from '../lib/state/setup.svelte';
   import { busy } from '../lib/state/station.svelte';
@@ -333,6 +333,13 @@
         <span class="row-main"><span class="row-title">Callsigns on the waterfall</span></span>
         <input type="checkbox" role="switch" class="switch" checked={settings.waterfallCalls} onchange={(e) => void updateSettings({ waterfallCalls: e.currentTarget.checked })} />
       </label>
+      {#if layout.size === 'regular'}
+        <!-- The map beside the lists. A phone opens it with a button. -->
+        <label class="row">
+          <span class="row-main"><span class="row-title">Map on Operate</span></span>
+          <input type="checkbox" role="switch" class="switch" checked={settings.mapPane} onchange={(e) => void updateSettings({ mapPane: e.currentTarget.checked })} />
+        </label>
+      {/if}
       <div class="row stack">
         <span class="row-main"><span class="row-title" id="night-after">Night display</span></span>
         <span class="seg" role="radiogroup" aria-labelledby="night-after">

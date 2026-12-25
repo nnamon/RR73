@@ -8,7 +8,7 @@ import { advice } from './advice';
 import { Device } from './platform';
 
 /** What a row needs to exist here at all. Rows that only wait for another switch need nothing: a result opens the screen with that switch. */
-export type Need = 'rig' | 'desktop' | 'output' | 'monitor' | 'activations' | 'ft8' | 'notify';
+export type Need = 'rig' | 'desktop' | 'output' | 'monitor' | 'activations' | 'ft8' | 'notify' | 'map';
 
 export interface SettingsRow {
   title: string;
@@ -267,6 +267,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
       { title: 'Decode messages', words: 'font monospace' },
       { title: 'Waterfall colours', words: 'palette colors' },
       { title: 'Callsigns on the waterfall', words: 'labels names' },
+      { title: 'Map on Operate', words: 'station map world hide show turn off', needs: 'map' },
       { title: 'Night display', words: 'dim dark red screen saver' },
     ],
   },

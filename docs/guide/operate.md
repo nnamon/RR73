@@ -60,7 +60,7 @@ Each row takes the colour of the first category it matches. The default scheme c
 
 ## The map
 
-The map shows where the stations in the list are, drawn around your grid so that distance and bearing from you are true. On an iPhone, the map button at the end of the filters puts it in the list's place and back. On an iPad or a computer it sits under Rx frequency, and the button in that header turns it off.
+The map shows where the stations in the list are, drawn around your grid so that distance and bearing from you are true. On an iPhone, the map button after the filters puts it in the list's place and back. On an iPad or a computer it sits under Rx frequency. Map in that header turns it off, and so does Map on Operate in Settings › Appearance.
 
 Each dot is a station in the colour of its row, larger for a stronger signal and fading with age. A ring marks the newest slot, and a hollow dot marks a station whose country is known but whose grid isn't. The filters and Hide worked apply to the map too, and the shaded part is in the dark.
 

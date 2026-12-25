@@ -15,8 +15,8 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
 - A long log no longer slows RR73 down on a busy band.
 - Operate has a map of the stations in the list, drawn around your grid with true distances and bearings. It shows the night side, the decode colours and how strong each station is.
-- On iPhone, the map button at the end of the filters swaps the list for the map. In WSPR it is beside the Tx percentage.
-- On an iPad or a computer, the map sits under Rx frequency, and beside or under the spots in WSPR.
+- On iPhone, the map button beside Save slot swaps the list for the map. In WSPR it is beside the Tx percentage.
+- On an iPad or a computer, the map sits under Rx frequency, and beside or under the spots in WSPR. Map in that header turns it off, and so does Map on Operate in Settings › Appearance.
 - A tap on a station on the map selects it, a double-tap calls it, and touch and hold opens its details.
 - Heard you puts the stations that heard you on a map.
 - A station's details show the path to it on a map, with its country, zones and continent.

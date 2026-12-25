@@ -2,14 +2,14 @@
 
 Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
 
-Settings has 154 rows over 17 screens, and the guide 82 sections over 14 pages. Up to 0.28.7 finding a row meant knowing its screen.
+Settings has 155 rows over 17 screens, and the guide 82 sections over 14 pages. Up to 0.28.7 finding a row meant knowing its screen.
 
 ## What it does
 
 - A search field stands at the top of the list on a phone, and at the top of the sections beside the detail on a large screen (`ui/SettingsSearch.svelte`). While something is typed, the results take the list's place: rows of Settings first, then the guide.
 - A result opens its screen, scrolls to the row and marks it for 1.6 s. A row that waits for another switch, such as Baud rate with Rig control off, opens the screen that has the switch.
 - The query stays while results are opened, so going back returns to them. Leaving Settings clears it.
-- Rows this device can't have are left out: Rig control without Web Serial, the desktop app's time server in a browser, the output choice in Safari.
+- Rows this device can't have are left out: Rig control without Web Serial, the desktop app's time server in a browser, the output choice in Safari, Map on Operate on a phone.
 
 ## The list behind it
 

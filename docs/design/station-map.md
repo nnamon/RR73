@@ -8,8 +8,8 @@ A map of the stations being heard, drawn around the operator. The decode list gi
 
 | Screen | Map |
 | --- | --- |
-| Operate, FT8, FT4 and LQ8, on a phone | In the decode list's place, from the button at the end of the filters. The same button brings the list back |
-| Operate, FT8, FT4 and LQ8, in regular width | Under Rx frequency, 46 % of the pane, from 640 pt of window height, or 900 pt with the bar along the bottom. The button in the pane's header turns it off, and the choice is kept (`mapPane`) |
+| Operate, FT8, FT4 and LQ8, on a phone | In the decode list's place, from the map button after the filters. The same button brings the list back |
+| Operate, FT8, FT4 and LQ8, in regular width | Under Rx frequency, 46 % of the pane, from 640 pt of window height, or 900 pt with the bar along the bottom. Map in the pane's header turns it off and on, and so does Map on Operate in Settings › Appearance. The choice is kept (`mapPane`, on by default) |
 | Operate, WSPR, on a phone | In the spot list's place, from the fifth button of the bottom bar |
 | Operate, WSPR, in regular width | Beside the spots where the middle is 780 pt wide or more, else under them. Same switch, same setting |
 | Spots › Heard you | Above the list, 240 pt high |

@@ -8,7 +8,7 @@ WSPR sends and receives low-power beacons for checking propagation. Choose WSPR 
 2. The slot under way, and when its spots arrive.
 3. A spot, with callsign, grid, distance, power, SNR and drift. Tap it to mark its trace on the waterfall, or touch and hold for its details.
 
-On an iPhone, the button beside the Tx percentage shows the stations of the last 2 h on a [map](operate.md#the-map). On an iPad or a computer the map sits beside or under the spots.
+On an iPhone, the button beside the Tx percentage shows the stations of the last 2 h on a [map](operate.md#the-map). On an iPad or a computer the map sits beside or under the spots, and Map above them turns it off.
 
 ## The beacon
 

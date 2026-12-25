@@ -108,6 +108,7 @@ Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Ri
 | Decode messages | Interface font | Interface font or Monospace |
 | Waterfall colours | RR73 | RR73, Fire or Grey |
 | Callsigns on the waterfall | Off | Writes each decode's callsign over its signal |
+| Map on Operate | On | iPad and computer. [The map](operate.md#the-map) of the stations heard |
 | Night display | Off | Red on black after 2, 5 or 10 min untouched |
 | Decode colours | RR73 | [Colours](operate.md#colours) |
 

@@ -7,9 +7,9 @@
    * size class. In regular width the middle is two panes, as in WSJT-X: Band activity, every
    * decode with the All, CQ and To me filters and a grey bar for each slot we sent in, and Rx
    * frequency, the decodes within 50 Hz of Rx, messages to you and our own Next, Sending and Sent
-   * rows, with the station map under them. On a phone the map takes the list's place, from the
-   * button at the end of the filters. Return calls the selected station and the arrows move the
-   * selection (lib/app/shortcuts.ts).
+   * rows, with the station map under them while its switch is on. On a phone the map takes the
+   * list's place, from the button after the filters. Return calls the selected station and the
+   * arrows move the selection (lib/app/shortcuts.ts).
    */
   import { tick } from 'svelte';
   import DecodeList from '../../ui/DecodeList.svelte';

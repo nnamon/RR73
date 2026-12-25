@@ -297,15 +297,50 @@ test.describe('on a large screen', () => {
     await expect(page.getByRole('dialog', { name: /JA1KXM/ })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // Off in the pane's header, and still off after a reload.
+    // Off with the chip in the pane's header, ticked while the map shows. The list takes its room,
+    // and it is still off after a reload.
     const toggle = page.locator('section.pane.rx').getByRole('button', { name: 'Map', exact: true });
+    await expect(toggle).toHaveText('Map');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle.locator('svg')).toHaveCount(1);
     await toggle.click();
     await expect(map(page)).toHaveCount(0);
+    await expect(toggle.locator('svg')).toHaveCount(0);
+    const alone = (await page.getByTestId('rx-list').boundingBox())!;
+    expect(Math.abs(alone.y + alone.height - (pane.y + pane.height))).toBeLessThanOrEqual(1);
     await page.waitForTimeout(400);
     await page.reload();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(map(page)).toHaveCount(0);
+  });
+
+  test('Map on Operate in Settings is the same switch', async ({ page }) => {
+    await open(page);
+    await expect(map(page)).toBeVisible();
+    await page.goto('./#/settings');
+    await page.getByRole('searchbox', { name: 'Search Settings and the guide' }).fill('map');
+    await page.getByTestId('found-settings').getByRole('link', { name: /^Map on Operate/ }).click();
+    const sw = page.getByRole('switch', { name: 'Map on Operate' });
+    await expect(sw).toBeInViewport();
+    await expect(sw).toBeChecked();
+    await sw.click();
+    await page.goto('./#/operate');
+    await expect(map(page)).toHaveCount(0);
+    const toggle = page.locator('section.pane.rx').getByRole('button', { name: 'Map', exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // Off in WSPR too, and on again from either place.
+    await wsprBand(page);
+    await expect(page.getByTestId('spot-list')).toBeVisible();
+    await expect(map(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+    await expect(map(page)).toBeVisible();
+    await page.goto('./#/settings/appearance');
+    await expect(sw).toBeChecked();
+    // A phone opens the map with a button, so it has no switch.
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('./#/settings');
+    await expect(page.getByRole('switch', { name: 'Callsigns on the waterfall' })).toHaveCount(1);
+    await expect(sw).toHaveCount(0);
   });
 
   test('WSPR has the map beside its spots where the window is wide enough, else under them, and not in a short window', async ({ page }) => {
