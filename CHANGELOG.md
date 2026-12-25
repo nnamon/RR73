@@ -10,6 +10,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The waterfall keeps running when you make the window taller or turn the phone (it could stop until audio started again).
 - While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
 - The filter chips leave out a count of 0 and the count of All. The row fades at the edge where it scrolls on.
+- On an iPad on its side, Band activity's title makes room for its filters (Hide worked and Sort were out of view).
 - Edit messages keeps the text you are typing (the old message came back every second).
 - With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
 - On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.

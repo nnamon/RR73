@@ -722,9 +722,13 @@
   }
 
   /* An iPad on its side: the filters need the room, and the title stays for screen readers. */
-  @container (width < 540px) {
+  @container (width < 600px) {
     .pane.band .phd {
       padding-left: var(--rr-space-2);
+    }
+
+    .pane.band .chip .pill {
+      padding: 0 var(--rr-space-2);
     }
 
     .pane.band .phd h2 {
