@@ -58,7 +58,7 @@
     </div>
   {/each}
   {#if !direct.length && !files.length}
-    <p class="none">No destination takes this activation’s QSOs. Switch on POTA, SOTA, WWFF or ADIF files in Settings › Logging.</p>
+    <p class="none">No export destination is enabled for this activation. Enable POTA, SOTA, WWFF or ADIF files in Settings › Logging.</p>
   {/if}
   <p class="visually-hidden" role="status">{status}</p>
 </article>

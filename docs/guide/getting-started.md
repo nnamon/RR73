@@ -6,12 +6,12 @@ RR73 runs in Safari on an iPhone or iPad, in Chrome or Edge on a computer, and a
 
 | Device | Steps |
 | --- | --- |
-| iPhone or iPad | Open RR73 in Safari, choose Share › Add to Home Screen, and open it from the new icon. Opened that way, it starts with no network |
-| Computer | Open RR73 in Chrome or Edge. Rig control works only in these browsers and in the desktop app |
+| iPhone or iPad | Open RR73 in Safari, choose Share › Add to Home Screen, and open it from the new icon. Installed this way, it starts offline |
+| Desktop | Open RR73 in Chrome or Edge. Rig control works only in these browsers and in the desktop app |
 
 ## Callsign and grid
 
-RR73 won't transmit until it has your callsign and grid. Operate asks for both on first start, and Settings › Station changes them later. Use GPS sets the grid from your position.
+RR73 won't transmit until you enter your callsign and grid. Operate prompts for both on first launch, and you can change them later in Settings › Station. Use GPS sets the grid from your location.
 
 ## Starting audio
 
@@ -41,4 +41,4 @@ Badges appear on Operate's bar only while there's something to show. Tap one to 
 | Radio | Rig control is on: green when connected, amber while connecting or when the radio needs a change, red with no connection | Rig control |
 | Spots | Activations, POTA spots, Cluster spots or Show who heard you is on | Spots |
 
-On an iPad or a computer the bar stays above every screen and adds tabs for Operate, Log, Spots and Settings.
+On iPad and desktop, this bar stays at the top of every screen with tabs for Operate, Log, Spots and Settings.

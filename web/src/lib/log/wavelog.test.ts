@@ -49,7 +49,7 @@ describe('Wavelog replies to POST /api/qso', () => {
       expect(mapQsoResponse(res(status, { status: 'failed', reason: 'API key does not have write permissions' }), CTX)).toEqual({
         qsoId: 'q1',
         outcome: 'refused',
-        message: 'Wavelog refused the API key: it can read but not write. Create a read-write key in Wavelog.',
+        message: 'Wavelog rejected the API key: it is read-only. Create a read-write key in Wavelog.',
         refusal: { fix: 'wavelog-key', scope: 'destination' },
       });
     }
@@ -75,7 +75,7 @@ describe('Wavelog replies to POST /api/qso', () => {
     const m = 'Differing station callsign <b>VK3/9V1NE</b> while importing QSO with YB0AZK for <b>9V1NE</b>: SKIPPED<br>';
     expect(mapQsoResponse(res(400, { status: 'abort', adif_count: 1, adif_errors: 1, messages: ['', m] }), CTX)).toMatchObject({
       outcome: 'refused',
-      message: 'Wavelog refused the QSO: it was made as VK3/9V1NE and the station location Home is for 9V1NE. Choose a station location for VK3/9V1NE.',
+      message: 'Wavelog refused the QSO: it was logged as VK3/9V1NE and the station location Home is for 9V1NE. Choose a station location for VK3/9V1NE.',
       refusal: { fix: 'wavelog-station', scope: 'qso' },
     });
   });
@@ -83,7 +83,7 @@ describe('Wavelog replies to POST /api/qso', () => {
   it('explains a grid outside the station location', () => {
     const m = 'Differing locator <b>QF22LB</b> while importing QSO with YB0AZK for station locator <b>OJ11</b>: SKIPPED<br>';
     expect(mapQsoResponse(res(400, { status: 'abort', messages: ['', m] }), CTX)).toMatchObject({
-      message: 'Wavelog refused the QSO: its grid QF22lb is outside OJ11, the grid of the station location Home. Choose a station location for QF22lb.',
+      message: 'Wavelog refused the QSO: its grid QF22lb is outside OJ11 (station location Home). Choose a station location for QF22lb.',
       refusal: { fix: 'wavelog-station', scope: 'qso' },
     });
   });
@@ -108,14 +108,14 @@ describe('Wavelog replies to POST /api/qso', () => {
     expect(mapQsoResponse({ kind: 'network' }, CTX)).toMatchObject({
       outcome: 'retry',
       timeout: false,
-      message: 'Could not reach Wavelog at log.example.test. Check the address and that this phone is online. RR73 tries again later.',
+      message: 'Could not reach Wavelog at log.example.test. Check the address and that this phone is online. RR73 will retry later.',
     });
-    expect(mapQsoResponse({ kind: 'timeout' }, CTX)).toMatchObject({ outcome: 'retry', timeout: true, message: 'Wavelog at log.example.test did not answer within 20 s. RR73 tries again later.' });
-    expect(mapQsoResponse(res(502, '<html>Bad gateway</html>'), CTX)).toMatchObject({ outcome: 'retry', message: 'Wavelog at log.example.test had a server error (HTTP 502). RR73 tries again later.' });
+    expect(mapQsoResponse({ kind: 'timeout' }, CTX)).toMatchObject({ outcome: 'retry', timeout: true, message: 'Wavelog at log.example.test timed out after 20 s. RR73 will retry later.' });
+    expect(mapQsoResponse(res(502, '<html>Bad gateway</html>'), CTX)).toMatchObject({ outcome: 'retry', message: 'Wavelog at log.example.test returned a server error (HTTP 502). RR73 will retry later.' });
     expect(mapQsoResponse(res(429, { status: 'failed', reason: 'Rate limit exceeded. Try again in 42 seconds.', retry_after: 42 }), CTX)).toMatchObject({
       outcome: 'retry',
       retryAfterMs: 42_000,
-      message: 'Wavelog asked RR73 to wait 42 s before sending more. RR73 tries again then.',
+      message: 'Wavelog rate-limited requests for 42 s. RR73 will retry automatically.',
     });
   });
 
@@ -130,7 +130,7 @@ describe('Wavelog replies to POST /api/qso', () => {
   it('refuses a body Wavelog cannot read, and an address with no API', () => {
     expect(mapQsoResponse(res(200, { status: 'failed', reason: 'wrong JSON' }), CTX)).toMatchObject({ outcome: 'refused', refusal: { fix: 'resend', scope: 'qso' } });
     expect(mapQsoResponse(res(404, '<html>Not found</html>'), CTX)).toMatchObject({
-      message: 'log.example.test does not answer as Wavelog. Check the address in Settings › Logging.',
+      message: 'log.example.test did not respond as Wavelog. Check the address in Settings › Logging.',
       refusal: { fix: 'wavelog-address', scope: 'destination' },
     });
   });
@@ -145,10 +145,10 @@ describe('Wavelog auth and station locations', () => {
     expect(mapAuth(res(200, '<auth><status>Valid</status><rights>rw</rights></auth>'), 'h', 15)).toEqual({ kind: 'valid', rights: 'rw' });
     expect(mapAuth(res(200, '<auth><status>Valid</status><rights>r</rights></auth>'), 'h', 15)).toEqual({ kind: 'valid', rights: 'r' });
     expect(mapAuth(res(200, '<auth><message>Key Invalid - either not found or disabled</message></auth>'), 'h', 15)).toEqual({ kind: 'invalid' });
-    expect(mapAuth(res(404, '<html></html>'), 'h', 15)).toEqual({ kind: 'failed', message: 'h does not answer as Wavelog. Check the address in Settings › Logging.' });
+    expect(mapAuth(res(404, '<html></html>'), 'h', 15)).toEqual({ kind: 'failed', message: 'h did not respond as Wavelog. Check the address in Settings › Logging.' });
     expect(mapAuth({ kind: 'network' }, 'h', 15)).toEqual({ kind: 'failed', message: 'Could not reach Wavelog at h. Check the address and that this phone is online.' });
-    expect(mapAuth({ kind: 'timeout' }, 'h', 15)).toEqual({ kind: 'failed', message: 'Wavelog at h did not answer within 15 s.' });
-    expect(mapAuth(res(500, ''), 'h', 15)).toEqual({ kind: 'failed', message: 'Wavelog at h had a server error (HTTP 500). Try again later.' });
+    expect(mapAuth({ kind: 'timeout' }, 'h', 15)).toEqual({ kind: 'failed', message: 'Wavelog at h timed out after 15 s.' });
+    expect(mapAuth(res(500, ''), 'h', 15)).toEqual({ kind: 'failed', message: 'Wavelog at h returned a server error (HTTP 500). Try again later.' });
   });
 
   it('reads /api/station_info', () => {
@@ -242,8 +242,8 @@ describe('Test connection', () => {
       [{ ...healthy, 'GET /api/station_info/k%2F1': () => json(200, []) }, say.noStations],
       [{ ...healthy, 'GET /api/station_info/k%2F1': () => json(401, { status: 'failed' }) }, say.keyInvalid],
       [{ ...healthy, 'POST /api/qso/true': () => json(401, { status: 'failed', reason: 'station id does not belong to the API key owner.' }) }, say.stationGone],
-      [{ ...healthy, 'POST /api/qso/true': () => json(500, {}) }, 'Wavelog at log.example.test had a server error (HTTP 500). Try again later.'],
-      [{}, 'log.example.test does not answer as Wavelog. Check the address in Settings › Logging.'],
+      [{ ...healthy, 'POST /api/qso/true': () => json(500, {}) }, 'Wavelog at log.example.test returned a server error (HTTP 500). Try again later.'],
+      [{}, 'log.example.test did not respond as Wavelog. Check the address in Settings › Logging.'],
     ];
     for (const [routes, message] of cases) {
       const r = await testConnection({ url: 'https://log.example.test', apiKey: 'k/1', stationId: null }, fakeWavelog(routes).fetchFn, T);
@@ -302,7 +302,7 @@ describe('sending to Wavelog', () => {
     const m = 'Differing station callsign <b>9V1NE</b> while importing QSO with YB0AZK for <b>VK3/9V1NE</b>: SKIPPED<br>';
     const w = fakeWavelog({ 'POST /api/qso': () => json(400, { status: 'abort', messages: ['', m] }) });
     const [r] = await wavelogDestination(cfg, () => '7', w.fetchFn).send([q]);
-    expect(r).toMatchObject({ outcome: 'refused', message: 'Wavelog refused the QSO: it was made as 9V1NE and the station location VK3 portable is for VK3/9V1NE. Choose a station location for 9V1NE.' });
+    expect(r).toMatchObject({ outcome: 'refused', message: 'Wavelog refused the QSO: it was logged as 9V1NE and the station location VK3 portable is for VK3/9V1NE. Choose a station location for 9V1NE.' });
   });
 
   it('gives up waiting after 20 s', async () => {
@@ -315,7 +315,7 @@ describe('sending to Wavelog', () => {
     await Promise.resolve();
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect((await p)[0]).toMatchObject({ outcome: 'retry', timeout: true, message: 'Wavelog at log.example.test did not answer within 20 s. RR73 tries again later.' });
+    expect((await p)[0]).toMatchObject({ outcome: 'retry', timeout: true, message: 'Wavelog at log.example.test timed out after 20 s. RR73 will retry later.' });
   });
 
   it('reports a network failure as such', async () => {

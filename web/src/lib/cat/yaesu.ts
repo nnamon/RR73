@@ -192,43 +192,43 @@ export function settingAdvice(id: YaesuId, r: YaesuRead): Advice[] {
   const say = (text: string, bad = false) => out.push({ text, bad });
   const model = m.product;
   if (model !== undefined && model !== YAESU_ID[id])
-    say(`This radio answers with ID ${modelNumber(model)}, and RR73 reads the menu of the FT-991A and the FT-891 only. Check at the radio that DATA mode takes its audio from the computer, and that TX TOT is on.`);
-  if (m.data_port === 0) say(`The ${name} takes transmit audio from its RTTY/DATA jack. For audio over the USB cable, set menu ${ITEMS[id].data_port} to USB.`);
-  if (m.data_bfo === 1) say(`DATA mode is on the lower sideband, and FT8 uses the upper one. Set menu ${ITEMS[id].data_bfo} to USB.`, true);
-  if (m.data_in === 0) say(`In DATA mode the ${name} transmits the microphone’s audio. Set menu ${ITEMS[id].data_in} to REAR.`, true);
+    say(`This radio responded with ID ${modelNumber(model)}, and RR73 only reads menus on the FT-991A and FT-891. Check on the radio that DATA mode uses computer audio and that TX TOT is on.`);
+  if (m.data_port === 0) say(`The ${name} is set to transmit audio from its RTTY/DATA jack. For USB audio, set menu ${ITEMS[id].data_port} to USB.`);
+  if (m.data_bfo === 1) say(`DATA mode is set to lower sideband, while FT8 uses upper sideband. Set menu ${ITEMS[id].data_bfo} to USB.`, true);
+  if (m.data_in === 0) say(`In DATA mode the ${name} transmits microphone audio. Set menu ${ITEMS[id].data_in} to REAR.`, true);
   const offsets = `${ITEMS[id].other_disp} and ${ITEMS[id].other_shift}`;
-  if (m.data_scheme === 0) say(`Set menu ${ITEMS[id].data_scheme} to OTHERS, and ${offsets} to ${SHIFT_HZ} Hz, so that the receive filter covers the 200 to 2800 Hz FT8 and FT4 use.`);
+  if (m.data_scheme === 0) say(`Set menu ${ITEMS[id].data_scheme} to OTHERS, and ${offsets} to ${SHIFT_HZ} Hz, so the receive filter covers the 200 to 2800 Hz range used by FT8 and FT4.`);
   const other = otherOffsets(m);
   if (other?.offDial) {
     const byHz = Math.abs(other.shiftHz - other.dispHz);
-    say(`OTHER DISP is ${plainHz(other.dispHz)} and OTHER SHIFT ${plainHz(other.shiftHz)}, so the ${name} is ${byHz} Hz off the dial it shows, away from the frequency RR73 logs. Set menus ${offsets} to ${SHIFT_HZ} Hz.`, true);
-  } else if (other?.offCentre) say(`The receive filter is centred on OTHER SHIFT, ${plainHz(other.shiftHz)}, and cuts part of the 200 to 2800 Hz FT8 and FT4 use. Set menus ${offsets} to ${SHIFT_HZ} Hz.`);
-  if (m.time_out_timer === 0) say(`With TX TOT off, the radio puts no limit on a transmission. Set menu ${ITEMS[id].time_out_timer} to 5 min.`);
+    say(`OTHER DISP is ${plainHz(other.dispHz)} and OTHER SHIFT is ${plainHz(other.shiftHz)}, so the ${name} is ${byHz} Hz off its displayed dial and will not match the logged frequency. Set menus ${offsets} to ${SHIFT_HZ} Hz.`, true);
+  } else if (other?.offCentre) say(`The receive filter is centred on OTHER SHIFT (${plainHz(other.shiftHz)}) and clips part of the 200 to 2800 Hz range used by FT8 and FT4. Set menus ${offsets} to ${SHIFT_HZ} Hz.`);
+  if (m.time_out_timer === 0) say(`With TX TOT off, transmissions have no time limit. Set menu ${ITEMS[id].time_out_timer} to 5 min.`);
   const hz = readFilterHz(r);
-  if (hz !== null && hz < FILTER_MIN_HZ) say(`The receive filter is ${hz} Hz wide, and FT8 and FT4 use 200 to 2800 Hz. Choose a band to set it to 3000 Hz.`);
+  if (hz !== null && hz < FILTER_MIN_HZ) say(`The receive filter is ${hz} Hz wide, while FT8 and FT4 use 200 to 2800 Hz. Choose a band to widen it to 3000 Hz.`);
   if (m.split === 1) {
     const turnOff = id === 'ft991a' ? 'Press SPLIT to turn it off.' : 'Press F for FUNCTION-1, then choose SPL to turn it off.';
-    say(`Split is on: the ${name} transmits on VFO-B, away from the frequency RR73 logs. ${turnOff}`, true);
+    say(`Split is on, so the ${name} transmits on VFO-B and will not match the logged frequency. ${turnOff}`, true);
   }
   const clar = clarifier(id, m);
   const off = m.offset_hz ?? 0;
-  if ((clar.rx || clar.tx) && !off) say('The clarifier is on with a 0 Hz offset. Press CLAR to turn it off before the offset moves the frequency.');
-  else if (clar.rx && clar.tx) say(`The clarifier is on: the ${name} receives and transmits ${offsetText(off)} the dial, away from the frequency RR73 logs. Press CLAR to turn it off.`, true);
-  else if (clar.tx) say(`The clarifier is on: the ${name} transmits ${offsetText(off)} the dial, away from the frequency RR73 logs. Press CLAR to turn it off.`, true);
-  else if (clar.rx) say(`The clarifier is on: the ${name} receives ${offsetText(off)} the dial it transmits on, so replies land ${Math.abs(off)} Hz from the station they answer. Press CLAR to turn it off.`, true);
-  if (m.memory === 1) say(`The ${name} is on a memory channel. Press V/M to go back to the VFO, whose dial RR73 reads and sets.`, true);
+  if ((clar.rx || clar.tx) && !off) say('The clarifier is on with a 0 Hz offset. Press CLAR to turn it off before the offset shifts your frequency.');
+  else if (clar.rx && clar.tx) say(`The clarifier is on, so the ${name} receives and transmits ${offsetText(off)} the dial and will not match the logged frequency. Press CLAR to turn it off.`, true);
+  else if (clar.tx) say(`The clarifier is on, so the ${name} transmits ${offsetText(off)} the dial and will not match the logged frequency. Press CLAR to turn it off.`, true);
+  else if (clar.rx) say(`The clarifier is on, so the ${name} receives ${offsetText(off)} the transmit dial and replies land ${Math.abs(off)} Hz off frequency. Press CLAR to turn it off.`, true);
+  if (m.memory === 1) say(`The ${name} is on a memory channel. Press V/M to switch back to VFO mode so RR73 can read and set the dial.`, true);
   if (!r.keyPtt) {
-    if (m.vox === 0) say(`With VOX off, nothing keys the radio for a transmission. Turn on Key the radio with CAT, or turn on VOX and set menu ${ITEMS[id].vox_select} to DATA.`, true);
-    else if (m.vox === 1 && m.vox_select === 0) say(`VOX listens to the microphone, so RR73’s audio does not key the radio. Turn on Key the radio with CAT, or set menu ${ITEMS[id].vox_select} to DATA.`, true);
+    if (m.vox === 0) say(`With VOX off, the radio will not transmit. Enable Key the radio with CAT, or turn on VOX and set menu ${ITEMS[id].vox_select} to DATA.`, true);
+    else if (m.vox === 1 && m.vox_select === 0) say(`VOX is set to the microphone, so RR73’s audio will not key the radio. Enable Key the radio with CAT, or set menu ${ITEMS[id].vox_select} to DATA.`, true);
   }
   return out;
 }
 
 /** What to do when the wrong one of the cable's 2 ports may have been chosen. macOS and Linux give both one name. */
-const OTHER_PORT = 'tap Connect radio and choose the cable’s other port. On Windows the right one is Enhanced COM port.';
+const OTHER_PORT = 'tap Connect radio and choose the other port on the cable. On Windows, choose Enhanced COM port.';
 
 /** The port did not open: another program has it, or it is the one for keying lines, whose driver may refuse the 2 stop bits. */
-export const PORT_NOT_OPEN = `The port did not open. Close any other program that uses it, then tap Reconnect radio. If that does not help, ${OTHER_PORT}`;
+export const PORT_NOT_OPEN = `Could not open the port. Close any other program using it, then tap Reconnect radio. If that does not help, ${OTHER_PORT}`;
 
 /**
  * Before the port opens. RTS stays high while RR73 waits for an answer, and on the cable's other port
@@ -236,14 +236,14 @@ export const PORT_NOT_OPEN = `The port did not open. Close any other program tha
  * pp. 122, 123, 891 AM pp. 65, 67).
  */
 export function otherPortKeysText(id: YaesuId): string {
-  return `With menu ${ITEMS[id].data_ptt} or ${ITEMS[id].ssb_ptt} at RTS, the ${RADIOS[id].name} transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.`;
+  return `If menu ${ITEMS[id].data_ptt} or ${ITEMS[id].ssb_ptt} is set to RTS, the ${RADIOS[id].name} will transmit for about 2 s if you choose the wrong port. Set both to DAKY before connecting.`;
 }
 
 /** Why the radio did not connect: nothing answered, or something other than the radio chosen did. */
 export function noAnswerText(id: YaesuId, why: 'no-reply' | 'other-radio' | 'other-model', noiseOnly: boolean): string {
   const name = RADIOS[id].name;
-  if (why === 'other-model') return `This radio is an ${RADIOS[id === 'ft991a' ? 'ft891' : 'ft991a'].name}. Choose it above, then tap Connect radio.`;
-  if (why === 'other-radio') return 'The radio on this port does not answer as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.';
-  if (noiseOnly) return `Data arrives with no answer from the ${name}. Set Baud rate to match its menu ${CAT_RATE[id]}, then tap Reconnect radio.`;
-  return `No reply from the ${name}. Check that it is on and that Baud rate matches its menu ${CAT_RATE[id]}, then tap Reconnect radio. If there is still no reply, ${OTHER_PORT}`;
+  if (why === 'other-model') return `This radio is an ${RADIOS[id === 'ft991a' ? 'ft891' : 'ft991a'].name}. Select it above, then tap Connect radio.`;
+  if (why === 'other-radio') return 'The radio on this port did not respond as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.';
+  if (noiseOnly) return `Receiving unreadable data from the ${name}. Set Baud rate to match menu ${CAT_RATE[id]}, then tap Reconnect radio.`;
+  return `No reply from the ${name}. Check that it is on and that Baud rate matches menu ${CAT_RATE[id]}, then tap Reconnect radio. If there is still no reply, ${OTHER_PORT}`;
 }

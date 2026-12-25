@@ -43,7 +43,7 @@
 </script>
 
 <figure class="card">
-  <figcaption class="head"><span>Signal over the last {points.length} slots</span><span class="unit">SNR, dB</span></figcaption>
+  <figcaption class="head"><span>Signal over the last {points.length} slots</span><span class="unit">SNR (dB)</span></figcaption>
   <div class="plot" bind:clientWidth={width}>
     {#if width}
       <svg {width} height={H} viewBox="0 0 {width} {H}" role="img" aria-label={spoken} data-testid="signal-chart">

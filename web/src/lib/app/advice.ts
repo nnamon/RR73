@@ -41,7 +41,7 @@ export interface Advice {
 }
 
 const IOS: Advice = {
-  hidden: 'RR73 left the screen, and iOS stops the microphone in the background.',
+  hidden: 'RR73 moved to the background, and iOS stops the microphone in the background.',
   unsupported: 'This browser cannot capture audio. Open RR73 in Safari.',
   denied: 'RR73 has no microphone access. Allow the microphone for this site in Safari settings, then start audio again.',
   allowPrompt: 'Allow the microphone if Safari asks.',
@@ -52,7 +52,7 @@ const IOS: Advice = {
     { key: 'volume', title: 'Phone volume at maximum' },
   ],
   clockFix: 'Connect to a network and turn on Set Automatically in the phone’s Settings › General › Date & Time.',
-  copyRefused: 'The phone refused to copy. Select the report below and copy it.',
+  copyRefused: 'Could not copy automatically. Select the report below and copy it manually.',
   httpRefuser: 'Safari',
   locationOff: 'Location is off for RR73. Allow it in iOS Settings › Privacy, or type the grid.',
   storageRefuser: 'This phone',
@@ -60,7 +60,7 @@ const IOS: Advice = {
 };
 
 const OTHER: Advice = {
-  hidden: 'RR73 was hidden, and in this browser it stops the microphone in the background.',
+  hidden: 'This browser stops the microphone when the tab is hidden.',
   unsupported: 'This browser cannot capture audio. Open RR73 in Chrome or Edge.',
   denied: 'RR73 has no microphone access. Allow the microphone for this site in the browser’s site settings, then start audio again.',
   allowPrompt: 'Allow the microphone if the browser asks.',
@@ -71,7 +71,7 @@ const OTHER: Advice = {
     { key: 'power', title: 'Sleep set to Never' },
   ],
   clockFix: 'Connect to a network and turn on automatic date and time in the system settings.',
-  copyRefused: 'The browser refused to copy. Select the report below and copy it.',
+  copyRefused: 'Could not copy automatically. Select the report below and copy it manually.',
   httpRefuser: 'The browser',
   locationOff: 'Location is off for RR73. Allow it for this site in the browser’s site settings, or type the grid.',
   storageRefuser: 'The browser',
@@ -95,7 +95,7 @@ const WINDOWS: Advice = {
 const ANDROID: Advice = {
   ...OTHER,
   unsupported: 'This browser cannot capture audio. Open RR73 in Chrome.',
-  screen: 'Set the screen timeout to the longest',
+  screen: 'Set the screen timeout to the longest option',
   clockFix: 'Connect to a network and turn on automatic date and time in the phone’s settings.',
   storageRefuser: 'This phone',
   offline: 'No phone signal',

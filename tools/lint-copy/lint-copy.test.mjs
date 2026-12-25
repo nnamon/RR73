@@ -52,6 +52,7 @@ test('flags inflated words, idioms and conversational residue', () => {
   for (const w of ['Delve into the log', 'Navigate to Settings', 'The FT8 landscape', 'In the realm of FT8', 'A tapestry of decodes', 'Your FT8 journey', 'Utilise the decoder'])
     assert.deepEqual(rules(w), ['error:plain-words'], w);
   assert.deepEqual(rules('Navigation and the navigator API'), []);
+  assert.deepEqual(rules('In landscape on iPad, and on landscape phones'), []);
   for (const w of ['Empower operators', 'Elevate your QSOs', 'Harness the decoder', 'Dive into FT8'])
     assert.deepEqual(rules(w), ['error:corporate'], w);
   assert.deepEqual(rules('A game-changer for FT8'), ['error:hype']);

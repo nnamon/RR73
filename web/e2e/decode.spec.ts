@@ -252,7 +252,7 @@ test('decodes a real FT8 slot into the list, marked as in WSJT-X', async ({ page
   await page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: /^Radio and audio/ }).click();
   await expect(page.getByTestId('timing-decode')).toHaveText(/^FT8: \d+ ms last, 95 % within \d+ ms$/);
-  await expect(page.getByTestId('timing-skipped')).toHaveText(/^(None|\d+) since the app opened(, decoder busy)?$/);
+  await expect(page.getByTestId('timing-skipped')).toHaveText(/^(None|\d+) this session( \(decoder busy\))?$/);
 });
 
 test('without the decoder module, the list says so and receive carries on', async ({ page }) => {

@@ -2,62 +2,66 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
+## Unreleased
+
+- Rewrote interface text, error messages, the guide and Version history in natural English.
+
 ## 0.30.0 · 2026-12-25
 
-- FT8 and FT4 decode more weak signals beside and under strong ones. On 2499 recorded FT8 slots that gives 5 % more messages, and 8 to 13 % more in slots with 45 or more messages.
-- A weak decode with /R on a callsign that hasn't sent it before is dropped as a false one. So is one with /P on both callsigns when neither has sent it before.
-- The waterfall keeps up on a computer that draws it slowly (it fell further behind the longer it ran).
-- The waterfall keeps running when you make the window taller or turn the phone (it could stop until audio started again).
-- While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
-- The filter chips leave out a count of 0 and the count of All. The row fades at the edge where it scrolls on.
-- On an iPad on its side, Band activity's title makes room for its filters (Hide worked and Sort were out of view).
-- Edit messages keeps the text you are typing (the old message came back every second).
-- With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.
-- On an iPad or a computer, the transmit panel shows how Tx1 to Tx5 will read before you choose a station.
-- A long log no longer slows RR73 down on a busy band.
-- Operate has a map of the stations in the list, drawn around your grid with true distances and bearings. It shows the night side, the decode colours and how strong each station is.
-- On iPhone, the map button beside Save slot swaps the list for the map. In WSPR it is beside the Tx percentage.
-- On an iPad or a computer, the map sits under Rx frequency, and beside or under the spots in WSPR. Map in that header turns it off, and so does Map on Operate in Settings › Appearance.
-- A tap on a station on the map selects it, a double-tap calls it, and touch and hold opens its details.
-- Heard you puts the stations that heard you on a map.
-- A station's details show the path to it on a map, with its country, zones and continent.
-- On first start, Operate takes your callsign and grid in place of the empty list. The practice band and the guide are under them until your first QSO.
-- CQ, Tx, Hunt or a call tapped before your callsign and grid are set opens a sheet for them, then goes ahead.
-- In a Safari tab, Operate and Log say how to add RR73 to the Home Screen. Safari deletes a tab's log after 7 days without use.
-- The list no longer announces a next transmission while audio is off.
-- The Tx marker no longer crosses the hint on the waterfall.
-- Log's search also finds countries, bands, modes and dates. With several words, it lists the QSOs that match them all.
-- Log shows how many QSOs match. Tap the number for Statistics: countries, grids and zones worked, a map of the grids, and QSOs by band, mode, month and hour.
-- On an iPad or a computer, Statistics fills the space beside the list while no QSO is open.
-- Notices, captions and WSPR's distances set thousands apart as the rest of the app does (1,800 QSOs, 10,861 km).
-- Placeholders such as Required are dark enough to read in Call a station, Edit messages, Contest exchange and a macro's label.
-- Call a station and Keyboard shortcuts leave the same gap under their title as other sheets.
-- Settings has a search. It finds a setting by its name or another word for it, opens the screen at that row, and finds sections of the guide too.
-- In Chrome and Edge on a computer, the tab's title names a station that calls you while RR73's window is hidden. Notify when a station calls, in Settings › FT8 and FT4, adds a silent notification.
-- The status line and a station's details use the grid the station sent earlier, or the one in your log, when its last message has none.
-- The Log's list shows every callsign whole. The country beside it gives way when room is short.
-- Decode rows short of room, as in Rx frequency on a smaller iPad, show the whole message and cut the frequency (it was the other way round). WSPR rows do the same with the callsign and the grid.
-- On a computer, Logging's value in the Settings list fits its row.
-- The fonts that come with RR73 show offline too (the offline copy had left them out).
-- On a phone, the mode always shows beside the band at the top, or under it where room is short (with Spots on and a Practice, Web SDR or Clock badge, it was left out).
-- On an iPad held upright, On air and Halt no longer cover the tabs at the top.
-- On an iPad or a computer, the line beside Rx frequency runs the whole height of the list (coloured rows covered it).
-- The line about transmitting under Settings › Station goes once your callsign and grid are set.
-- On a phone on its side, Halt shows whole while the audio banner is up, and sheets taller than the screen scroll from their title.
-- On a phone on its side, the list, the banner and the back button keep clear of the notch.
-- An iPhone SE on its side shows the list beside the waterfall and the buttons.
-- A small window on a computer or an iPad that is wider than tall does the same (2 lists side by side had cut most messages short).
-- On a phone on its side, the line with the selected station shows its distance whole.
-- The row of a long message being sent shows it whole on a phone.
-- On a phone or an iPad on its side, the notice of a logged QSO no longer covers Halt.
-- On an iPad or a computer, and on a phone on its side, the list in Settings scrolls to the section that is open.
+- FT8 and FT4 decode more weak signals beside and under strong ones (5% more messages across 2499 recorded FT8 slots, and 8 to 13% more in slots with 45 or more messages).
+- Weak decodes with `/R` on a callsign not previously seen with it, or `/P` on both callsigns when neither has been seen with it, are now filtered out as false decodes.
+- The waterfall stays in sync on slower devices where it previously drifted further behind over time.
+- The waterfall keeps running when resizing the window or rotating the phone (it could previously stall until audio restarted).
+- While calling or working a station, unrelated decodes dim to grey while keeping their left colour bar.
+- Filter chips omit zero counts and the All count, and the row fades at the scrolling edge.
+- In landscape on iPad, the Band activity header leaves room for its filters (Hide worked and Sort previously overflowed).
+- Edit messages preserves your typed text (the previous message used to overwrite it every second).
+- When idle, the status line shows your Tx and Rx frequencies and your transmit slot.
+- On iPad and desktop, the transmit panel previews Tx1 to Tx5 before you select a station.
+- Large logs no longer slow RR73 down on busy bands.
+- Operate now includes a station map centred on your grid with true distances and bearings, day/night shading, decode colours and signal-strength scaling.
+- On iPhone, the map button beside Save slot switches between the decode list and the map (in WSPR, it is beside the Tx percentage).
+- On iPad and desktop, the map appears below Rx frequency (and beside or below spots in WSPR). The Map button in that header hides it, as does Map on Operate in Settings › Appearance.
+- Tap a station on the map to select it, double-tap to call it, or touch and hold to open station details.
+- Heard you now plots stations that heard you on a map.
+- Station details now include a path map along with country, zones and continent.
+- On first launch, Operate shows callsign and grid fields in place of the empty decode list, with the practice band and guide below until your first QSO.
+- Tapping CQ, Tx, Hunt or a station before setting your callsign and grid opens a setup sheet, then continues the action.
+- In Safari browser tabs, Operate and Log explain how to add RR73 to the Home Screen (Safari clears tab storage after 7 days of inactivity).
+- The decode list no longer shows an upcoming transmission while audio is off.
+- The Tx marker no longer overlaps the waterfall hint.
+- Log search now matches countries, bands, modes and dates; multiple words filter to QSOs matching all of them.
+- Log shows the match count; tap it to open Statistics (countries, grids and zones worked, a grid map, and QSOs by band, mode, month and hour).
+- On iPad and desktop, Statistics appears beside the log list whenever no QSO is selected.
+- Notices, captions and WSPR distances now format thousands with commas (1,800 QSOs, 10,861 km).
+- Placeholders such as Required now have higher contrast in Call a station, Edit messages, Contest exchange and macro labels.
+- Call a station and Keyboard shortcuts match the header spacing of other sheets.
+- Settings now has a search bar that finds settings by name or keyword, jumps straight to the row, and searches guide sections.
+- In Chrome and Edge on desktop, the tab title shows the callsign of a station calling you while RR73 is in the background; Notify when a station calls (Settings › FT8 and FT4) adds a silent desktop notification.
+- The status line and station details fall back to a previously heard or logged grid when a station's latest message omits one.
+- Log rows no longer truncate callsigns. The country beside them truncates first when space is tight.
+- In narrow decode lists (such as Rx frequency on smaller iPads), the message stays complete while the frequency truncates first (previously reversed). WSPR rows do the same for callsigns and grids.
+- On desktop, the Logging summary in Settings fits its row without overflowing.
+- Bundled fonts now load offline (they were previously missing from the offline cache).
+- On phones, the mode always appears beside or below the band in the header (it was previously omitted when Spots and a Practice, Web SDR or Clock badge were all shown).
+- In portrait on iPad, On air and Halt no longer overlap the navigation tabs.
+- On iPad and desktop, the divider beside Rx frequency runs the full height of the list (coloured rows previously overlapped it).
+- The transmit requirement note under Settings › Station hides once your callsign and grid are set.
+- In landscape on phones, Halt stays visible in full while the audio banner is up, and tall sheets scroll from their title.
+- In landscape on phones, the decode list, audio banner and back button respect the notch safe area.
+- In landscape on iPhone SE, the decode list appears beside the waterfall and controls.
+- Small landscape windows on desktop and iPad use the same single-list layout (two side-by-side lists previously truncated most messages).
+- In landscape on phones, the selected-station status line shows distance in full.
+- Active transmission rows no longer truncate long messages on phones.
+- In landscape on phones and iPads, the logged-QSO notification no longer overlaps Halt.
+- On iPad, desktop and landscape phones, the Settings sidebar scrolls to the active section.
 
 ## 0.29.0 · 2026-12-24
 
 - Settings › Rig control connects a Yaesu FT-991A or FT-891 over its USB cable (not tested with either radio).
 - RR73 reads and sets the Yaesu's dial, DATA-USB and receive filter, and keys it once Key the radio with CAT is on.
 - Radio settings names the Yaesu menu items to change for FT8, each with its number.
-- Rig control names the 2 Yaesu menu items that can key the radio when you choose the cable's wrong port.
+- Rig control names the 2 Yaesu menu items that can key the radio if you select the wrong serial port on the cable.
 - Connect radio opens a cable with 2 serial ports, such as the IC-705's, in Chrome and Edge on macOS and Linux (choosing one port took away the browser's permission for both).
 - Test keying says when a KX2 stays in receive (it could say that the radio had not replied).
 - Radio settings shows a change you make on the radio after about 5 s while Rig control is open (USB SEND went on blocking Tx until you reconnected).
@@ -69,7 +73,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 ## 0.28.7 · 2026-12-24
 
 - On iPhone and iPad, receive audio moves to a microphone that appears after audio starts, such as a Bluetooth headset's, when Input is System default.
-- Receive audio starts again by itself when the chosen input comes back after it was missing.
+- Receive audio restarts automatically when the chosen input reconnects after it was missing.
 - Radio and audio shows the input in use while audio runs.
 
 ## 0.28.6 · 2026-11-13
@@ -250,7 +254,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 ## 0.24.17 · 2026-10-21
 
-- Settings › Rig control › Connection says how a KX2 connects: Digirig or KX2 cable. With a KX2 cable, RR73 skips the MIC BTN check and reopens the port by itself.
+- Settings › Rig control › Connection says how a KX2 connects: Digirig or KX2 cable. With a KX2 cable, RR73 skips the MIC BTN check and reopens the port automatically.
 
 ## 0.24.16 · 2026-10-21
 
@@ -291,7 +295,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 ## 0.24.11 · 2026-10-21
 
 - With Repeat CQ or Hunt on, a station that sends its R-report again gets RR73 again, up to the usual repeats.
-- Logging the same station, band and mode again within 10 min updates the end time of the QSO already logged (QSOs added by hand are never merged).
+- Logging the same station, band and mode again within 10 min updates the end time of the QSO already logged (manually added QSOs are never merged).
 
 ## 0.24.10 · 2026-10-21
 
@@ -580,9 +584,9 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 ## 0.15.3 · 2026-10-14
 
-- RTTY on an iPad or a desktop has the transmit panel on the right, as FT8 does, with the status, the QSO form, their station and Halt. The RTTY text and macros take the left, under a waterfall a quarter of the window high.
-- RTTY on an upright iPad keeps the phone's order, with Tx, Log QSO, ••• and Halt along the bottom.
-- RTTY on a phone on its side puts the macros and Halt under the waterfall, on the right.
+- RTTY on iPad and desktop puts the transmit panel on the right, as in FT8, with the status, QSO form, station details and Halt. Received text and macros sit on the left under a waterfall spanning a quarter of the window height.
+- In portrait on iPad, RTTY keeps the phone layout with Tx, Log QSO, ••• and Halt along the bottom.
+- In landscape on phones, RTTY puts the macros and Halt under the waterfall on the right.
 - In RTTY with a keyboard, F1 to F12 send the macros, even while you type.
 - In RTTY, ⌥T turns Tx on and off (⌥T, ⌥C and ⌥H had acted on FT8).
 - The shortcuts sheet lists the keys for the mode in use.
@@ -612,7 +616,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 ## 0.14.3 · 2026-10-14
 
 - With Repeat CQ on, a QSO is followed by a station that called in the slot just ended, or by CQ (a caller heard earlier and not since had got its report repeated for up to 2 min).
-- Switching the practice band to RTTY or WSPR silences its FT8 stations at once (an FT8 slot under way had played on for up to 13 s and garbled the first RTTY CQ).
+- Switching the practice band to RTTY or WSPR silences FT8 stations immediately (an FT8 slot in progress previously played on for up to 13 s and garbled the first RTTY CQ).
 - Practice RTTY stations start once the receiver is ready.
 
 ## 0.14.2 · 2026-10-14
@@ -649,16 +653,16 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 ## 0.13.0 · 2026-10-14
 
-- iPad, desktop and a phone on its side get layouts of their own, chosen by the window's size. Below 700 pt wide, the phone layout stays.
-- On iPad and desktop, tabs in the bar at the top open Operate, Log, Spots and Settings.
-- While Tx is on, Log, Spots and Settings show On air and Halt in the bar at the top.
-- Operate on iPad and desktop has the waterfall across a third of the height, with the ruler labelled every 100 Hz. Below the waterfall, Band activity and Rx frequency sit side by side. A transmit panel on the right holds Tx1 to Tx6 and Halt (along the bottom when the iPad is upright).
-- Band activity marks the slots you sent in with a grey Tx slot bar.
+- iPad, desktop and landscape phones each get dedicated layouts chosen by window size. Below 700 pt wide, the portrait phone layout stays active.
+- On iPad and desktop, tabs in the header switch between Operate, Log, Spots and Settings.
+- While Tx is on, Log, Spots and Settings show On air and Halt in the header.
+- Operate on iPad and desktop puts the waterfall across a third of the height, with the ruler labelled every 100 Hz. Below the waterfall, Band activity and Rx frequency appear side by side, with the transmit panel on the right (or along the bottom in portrait on iPad).
+- Band activity marks slots you transmitted in with a grey Tx slot bar.
 - Rx frequency shows decodes within 50 Hz of Rx, messages to you, and your own Next, Sending and Sent rows.
-- On a phone on its side, the decodes fill the left and the waterfall sits above the controls on the right.
-- Log, Spots and Settings show the list and the detail side by side on iPad, desktop and a phone on its side.
+- In landscape on phones, decodes fill the left while the waterfall sits above the controls on the right.
+- Log, Spots and Settings show list and detail panes side by side on iPad, desktop and landscape phones.
 - Save QSO becomes active after an edit.
-- On iPad, desktop and a phone on its side, sheets open as 540 pt form sheets with Done.
+- On iPad, desktop and landscape phones, sheets open as 540 pt form sheets with Done.
 - WSPR on iPad and desktop lists spots in named columns, with the sort and Save slot above them.
 - Keyboard shortcuts: Esc halts on every screen and closes an open sheet, and ? lists the shortcuts.
 - With a keyboard, Return calls the selected station, and ↑ and ↓ move the selection.
@@ -670,7 +674,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 - The watchdog counts from your last touch, so Hunt and Repeat CQ stop at its limit however many QSOs they make.
 - New setting Responses refresh watchdog, in Settings › FT8 and FT4, restarts the count with each new message (off by default).
-- A QSO under way when the watchdog runs out finishes and logs before Tx goes off, and the countdown reads Last QSO. A call nobody has answered still stops at once when the watchdog runs out.
+- A QSO in progress when the watchdog expires finishes and logs before Tx turns off, and the countdown reads Last QSO. An unanswered call stops immediately when the watchdog expires.
 - Slots are named Even and Odd everywhere, as on the decode list's slot bars.
 - ••• says Transmit in 1st (Even) or 2nd (Odd), and the status line reads "Tx6 · CQ 9V1NE OJ11 · Even · :30".
 - New setting Hunt calls, in Settings › FT8 and FT4, sets how many times Hunt calls a silent station before the next CQ (4 by default). A station that answers Hunt gets the usual repeats.
@@ -688,7 +692,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 ## 0.12.4 · 2026-10-14
 
-- Clear decodes in ••• empties the FT8 and FT4 decode list, and Clear spots empties the WSPR spot list. A QSO under way, its next transmission and Hunt carry on after a clear.
+- Clear decodes in ••• empties the FT8 and FT4 decode list, and Clear spots empties the WSPR spot list. Any QSO in progress, its next transmission and Hunt carry on after clearing.
 - Every version carries its own country file (Big CTY of 15 September 2026), so CQ rows name the country even when the file's website is down. App updates bring newer country file releases.
 
 ## 0.12.3 · 2026-10-14
@@ -729,7 +733,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 ## 0.11.1 · 2026-10-14
 
 - The dB and Hz numbers on decode rows line up on every row (a 4-digit frequency had pushed them 2 pt left).
-- CQ rows name the calling station's country before the numbers, in the short form operators use, such as "South Korea". When room is short, the country ends in "…" or drops out, and the message stays whole.
+- CQ rows show the calling station's country before the numbers using standard short names such as "South Korea". When space is tight, the country truncates or hides so the message stays complete.
 - Practice band stations get callsigns of their own country (in 0.10.5 an Australian station could get a VK9 call, which belongs to Norfolk Island).
 - A CQ tapped before audio runs shows Audio off and tries once a slot (the refusals had scheduled the CQ about 26 hours ahead, so it never went out).
 - Decodes from a slot that audio joined partway through report their real SNR (they had read up to 50 dB high, so a QSO started from one sent the wrong report).
@@ -822,7 +826,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 
 ## 0.9.2 · 2026-10-13
 
-- The "Updated to" notice floats over the screen without moving it, and goes by itself after 4 s.
+- The "Updated to" notice floats over the screen without shifting it, and dismisses automatically after 4 s.
 - Version history and the other Settings screens open at the top, and Back returns to where you were.
 
 ## 0.9.1 · 2026-10-13
@@ -950,7 +954,7 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The Log lists every QSO on this phone by UTC day, with where each copy went: Wavelog waiting, delivered, refused or changed.
 - Log search finds QSOs by callsign, grid or park.
 - After each QSO a notice shows it with its band and reports, with Edit and Undo for 10 s. Nothing is sent before those 10 s are up.
-- Add, edit and delete QSOs by hand (Delete offers Undo).
+- Add, edit and delete QSOs manually (Delete offers Undo).
 - To do lists QSOs waiting for Wavelog, refused or changed after delivery, and activation files not yet submitted.
 - A refused QSO says why in plain words and has Fix.
 - New destination Wavelog, set up with its address, API key and station location. Test connection shows the key's rights and the station locations, and sends a test QSO that Wavelog doesn't store.

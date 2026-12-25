@@ -17,7 +17,7 @@
 
 {#if keepLog}
   <a class="row" href={href('settings', 'guide', ...to)} data-testid="keep-log">
-    <span class="row-main"><span class="row-title">{keepLog === 'dock' ? 'Add to Dock' : 'Add to Home Screen'}</span><span class="row-sub">A tab’s log is deleted after 7 days without use</span></span>
+    <span class="row-main"><span class="row-title">{keepLog === 'dock' ? 'Add to Dock' : 'Add to Home Screen'}</span><span class="row-sub">Browser-tab logs clear after 7 days of inactivity</span></span>
     <Icon name="chevright" size={13} class="row-chevron" />
   </a>
 {/if}

@@ -131,14 +131,14 @@ export function recordToQso(rec: AdifRecord, ctx: ReadContext): ReadResult {
   let end = start;
   if (get('TIME_OFF')) {
     const off = parseDateTime(get('QSO_DATE_OFF') || get('QSO_DATE'), get('TIME_OFF'));
-    if (off === null) warnings.push(`The QSO with ${call} has an unreadable TIME_OFF. RR73 ends it at its start time.`);
+    if (off === null) warnings.push(`The QSO with ${call} has an invalid TIME_OFF, so its start time was used.`);
     // A TIME_OFF before TIME_ON without QSO_DATE_OFF crossed midnight UTC.
     else end = off < start && !get('QSO_DATE_OFF') ? off + 86_400_000 : Math.max(off, start);
   }
 
   const freqMhz = Number(get('FREQ'));
   const freqHz = get('FREQ') && Number.isFinite(freqMhz) && freqMhz > 0 ? Math.round(freqMhz * 1e6) : null;
-  if (get('FREQ') && freqHz === null) warnings.push(`The QSO with ${call} has an unreadable FREQ.`);
+  if (get('FREQ') && freqHz === null) warnings.push(`The QSO with ${call} has an invalid FREQ.`);
   let band = get('BAND').toLowerCase();
   if (band && !isAdifBand(band)) warnings.push(`The QSO with ${call} has an unknown BAND "${get('BAND')}".`);
   if (!band && freqHz) band = bandOfHz(freqHz) ?? '';

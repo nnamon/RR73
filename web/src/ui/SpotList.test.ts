@@ -178,20 +178,20 @@ describe('SpotList states', () => {
   it('keeps the list offline and says how old it is', () => {
     const el = render({ feed: { ...BOTH, online: false } });
     expect(calls(el)).toHaveLength(3);
-    expect(el.querySelector('p.status')?.textContent).toBe('This phone is offline. The list is from 05:56 UTC and refreshes when it’s back online.');
+    expect(el.querySelector('p.status')?.textContent).toBe('This phone is offline. Last updated 05:56 UTC, and refreshes when back online.');
   });
 
   it('says what happens before the first list', () => {
     expect(render({ spots: [], feed: { ...BOTH, updatedAt: null, loading: true } }).querySelector('.none')?.textContent).toBe('Fetching spots.');
     unmount(app!);
     const offline = render({ spots: [], feed: { ...BOTH, updatedAt: null, online: false } });
-    expect(offline.querySelector('.none')?.textContent).toBe('Spots appear here when the phone is back online.');
+    expect(offline.querySelector('.none')?.textContent).toBe('Spots will appear here when this phone is back online.');
     expect([...offline.querySelectorAll('p.status')].map((p) => p.textContent)).toEqual(['DX cluster data provided by HamQTH.com.']);
   });
 
   it('explains a failure and the next try', () => {
     const feed: SpotFeedView = { ...BOTH, failing: [{ source: 'hamqth', name: 'HamQTH', kind: 'http', status: 503, afterMs: null, retryAt: Date.UTC(2026, 9, 13, 5, 59) }] };
-    expect(render({ feed }).querySelector('p.status')?.textContent).toBe('HamQTH answered with error 503. The list is from 05:56 UTC, and the next try is at 05:59 UTC.');
+    expect(render({ feed }).querySelector('p.status')?.textContent).toBe('HamQTH returned HTTP 503. Last updated 05:56 UTC. Next retry at 05:59 UTC.');
   });
 
   it('says how to turn spots on, without chips or status, while every source is off', () => {

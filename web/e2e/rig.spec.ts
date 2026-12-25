@@ -28,7 +28,7 @@ test('connects, shows the dial the radio reports, and a band change sets the rad
   // Connecting changed nothing on the radio: it is still in USB.
   await expect(page.getByTestId('radio-line')).toHaveText('The IC-705 is on 14.076 MHz USB. Choose the band to set USB-D.');
   const sheet = page.getByRole('dialog', { name: 'Change band' });
-  await expect(sheet.getByText('The dial comes from the IC-705. Saved slots and QSOs record it.')).toBeVisible();
+  await expect(sheet.getByText('Frequency is read from the IC-705 and recorded with QSOs and saved slots.')).toBeVisible();
   const before = (await rigLog(page)).length;
   await sheet.getByText('40m', { exact: true }).click();
   await expect.poll(() => page.evaluate(() => [window.__rig.hz, window.__rig.mode, window.__rig.data])).toEqual([7_074_000, 1, 1]);
@@ -63,7 +63,7 @@ test('connects when the driver refuses to lower DTR and RTS and USB SEND reads O
   await page.evaluate(() => (window.__rig.refuseSignals = true));
   await page.getByRole('button', { name: 'Connect radio' }).click();
   await expect(page.getByTestId('rig-status')).toHaveText('Connected');
-  await expect(page.getByTestId('rig-lines')).toHaveText('DTR and RTS could not be lowered. With USB SEND OFF, the radio ignores them.');
+  await expect(page.getByTestId('rig-lines')).toHaveText('Could not set DTR and RTS low. With USB SEND set to OFF, the radio ignores them.');
   expect(await page.evaluate(() => [window.__rig.opened, window.__rig.dtr, window.__rig.rts])).toEqual([true, true, true]);
   // USB SEND read first, before anything else went out; no PTT.
   expect(rigFrames(await rigLog(page))[0].body).toBe('1A 05 01 25');
@@ -89,8 +89,8 @@ test('reads split, duplex, RIT and ΔTX, and says what to change', async ({ page
   await expect(row('Split')).toContainText('On', { timeout: 7000 });
   await expect(row('ΔTX')).toContainText('On, +120 Hz');
   await expect(page.getByTestId('rig-advice')).toHaveText([
-    'Split is on: the IC-705 transmits on the other VFO, away from the frequency RR73 logs. Touch SPLIT on the FUNCTION screen to turn it off.',
-    'ΔTX (XIT) is on: the IC-705 transmits 120 Hz above the dial, away from the frequency RR73 logs. Push the RIT/ΔTX key to turn it off.',
+    'Split is on, so the IC-705 transmits on the other VFO and will not match the logged frequency. Touch SPLIT on the FUNCTION screen to turn it off.',
+    'ΔTX (XIT) is on, so the IC-705 transmits 120 Hz above the dial and will not match the logged frequency. Press the RIT/ΔTX key to turn it off.',
   ]);
   // Duplex, and RIT in place of ΔTX at −50 Hz.
   await page.evaluate(() => {
@@ -102,8 +102,8 @@ test('reads split, duplex, RIT and ΔTX, and says what to change', async ({ page
   await expect(row('Split')).toContainText('DUP−', { timeout: 7000 });
   await expect(row('RIT')).toContainText('On, −50 Hz');
   await expect(page.getByTestId('rig-advice')).toHaveText([
-    'Duplex is on: the IC-705 transmits at its duplex offset from the dial, away from the frequency RR73 logs. On FUNCTION screen 2, touch DUP until it shows OFF.',
-    'RIT is on: the IC-705 receives 50 Hz below the dial it transmits on, so replies land 50 Hz from the station they answer. Push the RIT/ΔTX key to turn it off.',
+    'Duplex is on, so the IC-705 transmits at its duplex offset and will not match the logged frequency. On FUNCTION screen 2, touch DUP until it shows OFF.',
+    'RIT is on, so the IC-705 receives 50 Hz below the transmit dial and replies land 50 Hz off frequency. Press the RIT/ΔTX key to turn it off.',
   ]);
   // Only reads went out: no split, RIT or ΔTX set, and no PTT.
   const frames = rigFrames(await rigLog(page)).map((f) => f.body);
@@ -352,7 +352,7 @@ test('Operate’s radio badge shows the connection, turns amber and red, opens R
   await expect(badge).toHaveText('Port closed');
   await expect(capsule).toHaveClass(/\bbad\b/);
   await expect(page.getByTestId('top-dial')).toHaveClass(/fallback/);
-  await expect(page.getByRole('button', { name: /^Change band/ })).toHaveAttribute('aria-label', /the band’s own dial: the radio’s is not in use\.$/);
+  await expect(page.getByRole('button', { name: /^Change band/ })).toHaveAttribute('aria-label', /\(using default band frequency\)\.$/);
   for (const [vw, vh] of [
     [375, 667],
     [1440, 900],
@@ -364,7 +364,7 @@ test('Operate’s radio badge shows the connection, turns amber and red, opens R
   await badge.click();
   await expect(page.getByTestId('rig-status')).toHaveText('Port closed');
   expect(await page.evaluate(() => location.hash)).toBe('#/settings/rig');
-  await expect(page.getByTestId('rig-help')).toHaveText('The IC-705’s port closed, and Tx went off. Check the cable and the radio, then tap Reconnect radio.');
+  await expect(page.getByTestId('rig-help')).toHaveText('The IC-705 port closed and Tx was turned off. Check the cable and the radio, then tap Reconnect radio.');
 
   // No connect event comes with the cable still in: Reconnect radio opens the allowed port without
   // the chooser. Connect radio stays, to choose another port.

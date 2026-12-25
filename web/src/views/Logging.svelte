@@ -113,7 +113,7 @@
         </label>
       {/each}
     </div>
-    {#if features.activations}<p class="section-foot">Only QSOs made in an activation go into these files.</p>{/if}
+    {#if features.activations}<p class="section-foot">Only QSOs logged during an activation are included in these files.</p>{/if}
   </div>
 
   <div class="section">
@@ -132,7 +132,7 @@
         <input type="checkbox" role="switch" class="switch" checked={log.settings.sendEdits} onchange={(e) => void setLoggingSettings({ sendEdits: e.currentTarget.checked })} />
       </label>
     </div>
-    <p class="section-foot">Wavelog doesn’t take edits. Make each edit in Wavelog too.</p>
+    <p class="section-foot">Wavelog doesn’t accept edits over the API. Make changes in Wavelog directly.</p>
   </div>
 
   <div class="section">

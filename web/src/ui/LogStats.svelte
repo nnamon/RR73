@@ -168,7 +168,7 @@
 {#if timeBars.length > 1}
   <div class="section"><ColumnChart title={TIME[s.time.unit]} unit="QSOs" bars={timeBars} ticks={timeTicks} /></div>
 {/if}
-<div class="section"><ColumnChart title="By hour, UTC" unit="QSOs" bars={hourBars} ticks={hourTicks} /></div>
+<div class="section"><ColumnChart title="By hour (UTC)" unit="QSOs" bars={hourBars} ticks={hourTicks} /></div>
 
 {#if s.byCountry.length}
   <div class="section">
@@ -183,7 +183,7 @@
         </li>
       {/each}
       {#if s.byCountry.length > FEW}
-        <li><button class="row more" onclick={() => (all = !all)}>{all ? `Show the first ${FEW}` : `Show all ${whole(s.byCountry.length)}`}</button></li>
+        <li><button class="row more" onclick={() => (all = !all)}>{all ? `Show top ${FEW}` : `Show all ${whole(s.byCountry.length)}`}</button></li>
       {/if}
     </ul>
   </div>

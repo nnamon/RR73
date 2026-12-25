@@ -122,9 +122,9 @@ describe('emptyText', () => {
 
   it('says what happens before the first list', () => {
     expect(emptyText(view({ updatedAt: null, loading: true }), defaultFilter(), ctx)).toBe('Fetching spots.');
-    expect(emptyText(view({ updatedAt: null, online: false }), defaultFilter(), ctx)).toBe('Spots appear here when the phone is back online.');
+    expect(emptyText(view({ updatedAt: null, online: false }), defaultFilter(), ctx)).toBe('Spots will appear here when this phone is back online.');
     const failing: FailingSource = { source: 'hamqth', name: 'HamQTH', kind: 'network', status: null, afterMs: null, retryAt: at(13, 25) };
-    expect(emptyText(view({ updatedAt: null, failing: [failing] }), defaultFilter(), ctx)).toBe('Spots appear here when HamQTH answers.');
+    expect(emptyText(view({ updatedAt: null, failing: [failing] }), defaultFilter(), ctx)).toBe('Spots will appear here once HamQTH responds.');
   });
 });
 
@@ -149,21 +149,21 @@ describe('statusText', () => {
   });
 
   it('says when the list is offline and how old it is', () => {
-    expect(statusText(view({ online: false }))).toBe('This phone is offline. The list is from 13:21 UTC and refreshes when it’s back online.');
+    expect(statusText(view({ online: false }))).toBe('This phone is offline. Last updated 13:21 UTC, and refreshes when back online.');
     expect(statusText(view({ online: false, updatedAt: null }))).toBe('');
   });
 
   it('explains each failure and gives the next try', () => {
-    expect(statusText(view({ failing: [failing('network')] }))).toBe('POTA is unreachable. The list is from 13:21 UTC, and the next try is at 13:25 UTC.');
-    expect(statusText(view({ failing: [failing('timeout', { afterMs: 15_000 })] }))).toBe('POTA did not answer within 15 s. The list is from 13:21 UTC, and the next try is at 13:25 UTC.');
-    expect(statusText(view({ failing: [failing('http', { status: 503 })] }))).toBe('POTA answered with error 503. The list is from 13:21 UTC, and the next try is at 13:25 UTC.');
-    expect(statusText(view({ failing: [failing('http')] }))).toBe('POTA answered with an error. The list is from 13:21 UTC, and the next try is at 13:25 UTC.');
-    expect(statusText(view({ failing: [failing('format')], updatedAt: null }))).toBe('POTA sent spots RR73 cannot read. The next try is at 13:25 UTC.');
-    expect(statusText(view({ failing: [failing('network', { retryAt: null })] }))).toBe('POTA is unreachable. The list is from 13:21 UTC.');
+    expect(statusText(view({ failing: [failing('network')] }))).toBe('POTA is unreachable. Last updated 13:21 UTC. Next retry at 13:25 UTC.');
+    expect(statusText(view({ failing: [failing('timeout', { afterMs: 15_000 })] }))).toBe('POTA timed out after 15 s. Last updated 13:21 UTC. Next retry at 13:25 UTC.');
+    expect(statusText(view({ failing: [failing('http', { status: 503 })] }))).toBe('POTA returned HTTP 503. Last updated 13:21 UTC. Next retry at 13:25 UTC.');
+    expect(statusText(view({ failing: [failing('http')] }))).toBe('POTA returned an error. Last updated 13:21 UTC. Next retry at 13:25 UTC.');
+    expect(statusText(view({ failing: [failing('format')], updatedAt: null }))).toBe('POTA returned unreadable spot data. Next retry at 13:25 UTC.');
+    expect(statusText(view({ failing: [failing('network', { retryAt: null })] }))).toBe('POTA is unreachable. Last updated 13:21 UTC.');
   });
 
   it('lists two failing sources and the earlier retry', () => {
     const two = [failing('network'), failing('http', { source: 'hamqth', name: 'HamQTH', status: 500, retryAt: at(13, 23) })];
-    expect(statusText(view({ failing: two }))).toBe('POTA is unreachable. HamQTH answered with error 500. The list is from 13:21 UTC, and the next try is at 13:23 UTC.');
+    expect(statusText(view({ failing: two }))).toBe('POTA is unreachable. HamQTH returned HTTP 500. Last updated 13:21 UTC. Next retry at 13:23 UTC.');
   });
 });

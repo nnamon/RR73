@@ -26,6 +26,6 @@ export function alcAdvice(radio: CatRadioId | null): string {
     case 'ft891':
       return 'Set the level so the ALC meter barely moves during Tune.';
     default:
-      return 'Set the level during Tune as the radio’s manual gives: 4 to 5 ALC bars on a KX2, within the ALC zone on an IC-705 or an FT-991A.';
+      return 'Set the level during Tune according to your radio manual: 4 to 5 ALC bars on a KX2, or within the ALC zone on an IC-705 or FT-991A.';
   }
 }

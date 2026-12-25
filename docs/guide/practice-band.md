@@ -1,6 +1,6 @@
 # Practice band
 
-The practice band lets you try RR73 with no radio, on a simulated band of FT8, FT4, LQ8 and RTTY stations. Turn on Practice band in Settings › Practice band, and Operate shows a Practice badge while it runs. Call CQ, call stations and Hunt as you would on the air.
+The practice band lets you try RR73 without a radio, on a simulated band of FT8, FT4, LQ8 and RTTY stations. Turn on Practice band in Settings › Practice band, and Operate shows a Practice badge while it runs. Call CQ, call stations and Hunt as you would on the air.
 
 ## Scenarios
 
@@ -38,4 +38,4 @@ Play Tx audio, on by default, plays practice transmissions and keys a connected 
 
 ## The practice log
 
-Practice QSOs go to the practice log, which Log shows while the practice band is on. Clear practice log, in Settings › Practice band, empties it and offers Undo. While the practice band is on, Wavelog reads, PSK Reporter reports and Web SDR pause, and backup and import wait until you turn it off.
+Practice QSOs go to the practice log, which Log displays while the practice band is on. Clear practice log, in Settings › Practice band, empties it with Undo. While the practice band is on, Wavelog sync, PSK Reporter uploads and Web SDR are paused, and backup and import are disabled.

@@ -156,7 +156,7 @@ describe('edits', () => {
     expect(run(d, q)).toEqual(d);
     const changed = run(d, edit(q, T + 100_000, { gridsquare: 'QF57' }))!;
     expect(changed.state).toBe('changed');
-    expect(changed.lastError).toBe('Edited after Wavelog received it. Wavelog does not take changes from RR73: make the same edit in Wavelog, then mark it handled.');
+    expect(changed.lastError).toBe('Edited after Wavelog received it. Wavelog does not accept updates from RR73, so make the same edit in Wavelog and mark it handled.');
     const handled = markHandled(changed, edit(q, T + 100_000), null);
     expect(handled).toMatchObject({ state: 'delivered', deliveredUpdatedAt: T + 100_000, lastError: null });
   });

@@ -179,7 +179,7 @@
         {/if}
       </div>
     </div>
-    {#if compoundNoGrid}<p class="section-foot">A compound callsign sends its grid only with a 6-character grid.</p>{/if}
+    {#if compoundNoGrid}<p class="section-foot">Compound callsigns only include a grid when you enter a 6-character grid.</p>{/if}
   </div>
 
   <div class="section">
@@ -202,7 +202,7 @@
       </label>
     </div>
     {#if uploadText}<p class="section-foot" role="status" data-testid="wsprnet-status">{uploadText}</p>{/if}
-    <p class="section-foot">Check your spots on wsprnet.org, since WSPRnet doesn’t confirm uploads.</p>
+    <p class="section-foot">Check wsprnet.org to verify your spots, as WSPRnet doesn’t confirm uploads.</p>
   </div>
 </section>
 

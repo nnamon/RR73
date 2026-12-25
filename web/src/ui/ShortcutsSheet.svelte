@@ -32,8 +32,8 @@
   const KEYBOARD: Key[][] = [
     [
       { label: 'Halt', keys: ['esc'], spoken: 'Escape' },
-      { label: 'Send the line typed', keys: ['return'], spoken: 'Return' },
-      { label: 'Send a macro, in its order', keys: ['F1', '…', 'F12'], spoken: 'F1 to F12' },
+      { label: 'Send typed text', keys: ['return'], spoken: 'Return' },
+      { label: 'Send macro 1 to 12', keys: ['F1', '…', 'F12'], spoken: 'F1 to F12' },
     ],
     [
       { label: 'Tx on or off', keys: ['⌥', 'T'], spoken: 'Option T' },

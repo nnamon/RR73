@@ -48,15 +48,15 @@
   const empty = $derived.by(() => {
     if (!settings.callsign.trim()) return 'Set your callsign in Settings to see who hears you.';
     if (practice.on) return 'Paused while the practice band is on.';
-    if (heard.feed === 'refused') return 'PSK Reporter’s feed refused the connection.';
-    if (heard.feed === 'retrying') return 'PSK Reporter’s feed is unreachable. RR73 tries again within 5 min.';
-    if (heard.feed === 'connecting') return 'Connecting to PSK Reporter’s feed.';
+    if (heard.feed === 'refused') return 'PSK Reporter refused the connection.';
+    if (heard.feed === 'retrying') return 'PSK Reporter is unreachable. Retrying within 5 min.';
+    if (heard.feed === 'connecting') return 'Connecting to PSK Reporter.';
     return 'Stations that report your signal to PSK Reporter appear here within minutes of each transmission.';
   });
 </script>
 
 <div class="section">
-  <h2 class="section-head">Heard you, last 30 min</h2>
+  <h2 class="section-head">Heard you (last 30 min)</h2>
   {#if heard.list.length}
     {#if centre && dots.length}
       <div class="group map">

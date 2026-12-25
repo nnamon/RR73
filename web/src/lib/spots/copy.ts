@@ -100,8 +100,8 @@ export function emptyText(view: SpotFeedView, filter: SpotFilter, ctx: FilterCon
   const chosen = view.classes.filter((c) => filter.classes.includes(c));
   if (!chosen.length) return `Choose ${orList(view.classes)} to see spots.`;
   if (view.updatedAt === null) {
-    if (!view.online) return `Spots appear here when the ${device} is back online.`;
-    if (view.failing.length) return `Spots appear here when ${orList(view.failing.map((f) => f.name))} answers.`;
+    if (!view.online) return `Spots will appear here when this ${device} is back online.`;
+    if (view.failing.length) return `Spots will appear here once ${orList(view.failing.map((f) => f.name))} responds.`;
     return 'Fetching spots.';
   }
   const isNew = filter.newOnly && ctx.isNew ? 'new ' : '';
@@ -115,11 +115,11 @@ function failureText(f: FailingSource): string {
     case 'network':
       return `${f.name} is unreachable.`;
     case 'timeout':
-      return `${f.name} did not answer within ${Math.round((f.afterMs ?? 0) / 1000)} s.`;
+      return `${f.name} timed out after ${Math.round((f.afterMs ?? 0) / 1000)} s.`;
     case 'http':
-      return f.status === null ? `${f.name} answered with an error.` : `${f.name} answered with error ${f.status}.`;
+      return f.status === null ? `${f.name} returned an error.` : `${f.name} returned HTTP ${f.status}.`;
     case 'format':
-      return `${f.name} sent spots RR73 cannot read.`;
+      return `${f.name} returned unreadable spot data.`;
   }
 }
 
@@ -127,14 +127,14 @@ function failureText(f: FailingSource): string {
 export function statusText(view: SpotFeedView): string {
   if (!view.sources.length) return '';
   const at = view.updatedAt === null ? null : `${utcHm(view.updatedAt)} UTC`;
-  if (!view.online) return at ? `This ${device} is offline. The list is from ${at} and refreshes when it’s back online.` : '';
+  if (!view.online) return at ? `This ${device} is offline. Last updated ${at}, and refreshes when back online.` : '';
   if (view.failing.length) {
     const parts = view.failing.map(failureText);
     const retry = view.failing.flatMap((f) => (f.retryAt === null ? [] : [f.retryAt]));
     const next = retry.length ? `${utcHm(Math.min(...retry))} UTC` : null;
-    if (at && next) parts.push(`The list is from ${at}, and the next try is at ${next}.`);
-    else if (at) parts.push(`The list is from ${at}.`);
-    else if (next) parts.push(`The next try is at ${next}.`);
+    if (at && next) parts.push(`Last updated ${at}. Next retry at ${next}.`);
+    else if (at) parts.push(`Last updated ${at}.`);
+    else if (next) parts.push(`Next retry at ${next}.`);
     return parts.join(' ');
   }
   return at ? `Updated ${at}` : '';

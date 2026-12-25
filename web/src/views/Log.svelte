@@ -157,8 +157,8 @@
           </section>
         {:else}
           <div class="empty">
-            <h2>No QSO open</h2>
-            <p>Pick a QSO in the list to see and edit it here.</p>
+            <h2>No QSO selected</h2>
+            <p>Select a QSO from the list to view or edit it here.</p>
           </div>
         {/if}
       </div>
@@ -201,12 +201,12 @@
   </div>
 
   {#if !log.ready}
-    <p class="loading">{storageWaiting() ? 'The log opens when other copies of RR73 close.' : 'Loading the log'}</p>
+    <p class="loading">{storageWaiting() ? 'The log will open once other RR73 windows or tabs are closed.' : 'Loading the log'}</p>
   {:else if view === 'all'}
     {#if !log.live.length}
       <div class="empty">
         <h2>No QSOs yet</h2>
-        <p>QSOs you log on Operate appear here, newest first. Add one by hand with Add QSO.</p>
+        <p>QSOs you log on Operate appear here, newest first. You can also add one manually with Add QSO.</p>
       </div>
     {:else}
       <SendBar />

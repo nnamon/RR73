@@ -165,7 +165,7 @@
 </script>
 
 {#snippet bandButton()}
-  <button class="band" class:short={names !== 'beside'} onclick={onband} aria-label="Change band from {band} {mode}, {dialHz === null ? '' : mhz(dialHz)} USB{dialFallback ? ', the band’s own dial: the radio’s is not in use' : ''}.">
+  <button class="band" class:short={names !== 'beside'} onclick={onband} aria-label="Change band from {band} {mode}, {dialHz === null ? '' : mhz(dialHz)} USB{dialFallback ? ' (using default band frequency)' : ''}.">
     <span class="names {names}">
       <b class="b">{band}</b>
       <span class="mode">{names === 'under' ? lastWord : mode}</span>

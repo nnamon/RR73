@@ -14,8 +14,8 @@ Then go through the Before you transmit checklist in Settings › Radio and audi
 
 | Setting | Effect |
 | --- | --- |
-| Input | The audio input. System default takes whatever the device chooses, and on an iPhone or iPad RR73 moves to a microphone that appears while audio runs |
-| Input in use | The input the browser opened, shown while audio runs. If it names the phone's own microphone, RR73 isn't hearing the radio |
+| Input | The audio input. System default uses the system's active device, and on iPhone and iPad RR73 switches to a microphone that connects while audio runs |
+| Input in use | The input the browser opened, shown while audio runs. If it shows the phone's built-in microphone, RR73 isn't receiving audio from the radio |
 | Level | Keep band noise inside −30 to −14 dBFS, with the radio's AGC on |
 | Waterfall contrast | Low, Normal or High |
 
@@ -82,10 +82,10 @@ On the IC-705, Keep Tx audio centred moves the dial in 500 Hz steps whenever the
 | --- | --- |
 | `No Tx output chosen` | Choose the radio's audio device as Output |
 | `Set USB SEND to OFF` | Set the IC-705's USB SEND to OFF |
-| `No reply from radio · Tx off` | Check the cable. Tx went off |
-| `PTT off not confirmed · unkey radio` | Unkey the radio by hand |
+| `No reply from radio · Tx off` | Check the cable. Tx was turned off |
+| `PTT off not confirmed · unkey radio` | Unkey the radio manually |
 
-The KX2 has no transmit time-out of its own.
+The KX2 has no built-in transmit time-out.
 
 ## The desktop app
 
@@ -99,10 +99,10 @@ The desktop app gives you rig control on Windows, macOS and Linux and checks the
 
 ## Desktop app updates
 
-The desktop app looks for a newer release on GitHub when it starts and once a day after that. When it finds one, a notice names the new version once, and Settings › About shows Open release page until you install it. The app never installs anything itself:
+The desktop app checks GitHub for a newer release on startup and once a day after that. When it finds one, a notice shows the new version once, and Settings › About shows Open release page until you update. The app never installs updates itself:
 
-1. Tap the notice or Open release page. The release page opens in your browser.
+1. Tap the notice or Open release page to open the release in your browser.
 2. Download the installer for your system.
-3. Install it the way you installed the first one.
+3. Install it the same way as before.
 
-A check that fails shows nothing. To stop the checks, turn off Check for new versions in Settings › About.
+If a check fails, nothing is shown. To disable update checks, turn off Check for new versions in Settings › About.

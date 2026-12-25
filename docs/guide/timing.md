@@ -14,7 +14,7 @@ Copy timing report, at the end of the list, copies all of this as text.
 
 ## The Clock badge
 
-The Clock badge appears on Operate's bar once the clock is 1 s off, with a status line such as `Phone clock 1.2 s slow`, and goes again once the clock is within 0.8 s. A slow audio input gives the same reading as a slow clock.
+The Clock badge appears on Operate's bar once the clock is 1 s off, with a status line such as `Phone clock 1.2 s slow`, and disappears once the clock is within 0.8 s. A slow audio input gives the same reading as a slow clock.
 
 ## Setting the clock
 
@@ -26,7 +26,7 @@ The Clock badge appears on Operate's bar once the clock is 1 s off, with a statu
 
 ## Correct Tx timing
 
-Correct Tx timing, off by default, moves each transmission by the clock error. Receive needs no setting, because the input offset follows the error by itself, at most 0.08 s per slot and within ±2.5 s.
+Correct Tx timing, off by default, shifts each transmission by the measured clock error. Receive needs no setting, because the input offset tracks the error automatically, up to 0.08 s per slot within ±2.5 s.
 
 ## The desktop app's time server
 

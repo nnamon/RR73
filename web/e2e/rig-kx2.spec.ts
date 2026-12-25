@@ -21,7 +21,7 @@ test('connects a KX2, lowers the lines at once, reads its dial and settings, and
   await expect(page.getByRole('switch', { name: /^Keep Tx audio centred/ })).toHaveCount(0);
   await expect(page.getByTestId('rig-help')).toHaveText('Plug in the Digirig by USB, tap Connect radio, then choose the Digirig’s CP210x serial port.');
   // Before the port first opens: set MIC BTN to OFF. Not yet an error, as nothing was read.
-  await expect(page.getByTestId('rig-micbtn')).toContainText('Set MENU › MIC BTN to OFF on the KX2 before you connect');
+  await expect(page.getByTestId('rig-micbtn')).toContainText('Set MENU › MIC BTN to OFF on the KX2 before connecting');
   await expect(page.getByTestId('rig-micbtn')).not.toHaveClass(/err/);
   await page.getByRole('button', { name: 'Connect radio' }).click();
   await expect(page.getByTestId('rig-status')).toHaveText('Connected');
@@ -40,7 +40,7 @@ test('connects a KX2, lowers the lines at once, reads its dial and settings, and
   await expect(micAdvice).toContainText('Set MENU › MIC BTN to OFF.');
   await expect(micAdvice).toHaveClass(/err/);
   // Connected in USB: TX would transmit in USB.
-  await expect(page.getByTestId('rig-mode')).toHaveText('The KX2 is in USB, and a transmission would go out in that mode. Choose a band to set DATA A.');
+  await expect(page.getByTestId('rig-mode')).toHaveText('The KX2 is in USB, so transmissions would go out in that mode. Choose a band to set DATA A.');
   await expect(page.getByRole('listitem').filter({ hasText: 'Filter' })).toContainText('2.80 kHz');
   await expect(page.getByRole('listitem').filter({ hasText: 'Split' })).toContainText('Off');
   await expect(page.getByRole('listitem').filter({ hasText: 'RIT' })).toContainText('Off');
@@ -50,7 +50,7 @@ test('connects a KX2, lowers the lines at once, reads its dial and settings, and
     window.__kx2.xitHz = -150;
   });
   await expect(page.getByRole('listitem').filter({ hasText: 'RIT' })).toContainText('On, −150 Hz', { timeout: 7000 });
-  await expect(page.getByTestId('rig-advice').filter({ hasText: 'RIT is on' })).toHaveText('RIT is on: the KX2 receives 150 Hz below VFO A, so replies land 150 Hz from the station they answer. Tap RIT on the KX2 to turn it off.');
+  await expect(page.getByTestId('rig-advice').filter({ hasText: 'RIT is on' })).toHaveText('RIT is on, so the KX2 receives 150 Hz below VFO A and replies land 150 Hz off frequency. Tap RIT on the KX2 to turn it off.');
   await page.evaluate(() => {
     window.__kx2.rit = false;
     window.__kx2.xitHz = 0;
@@ -64,7 +64,7 @@ test('connects a KX2, lowers the lines at once, reads its dial and settings, and
   // Connecting changed nothing on the radio: it is still in USB.
   await expect(page.getByTestId('radio-line')).toHaveText('The KX2 is on 14.076 MHz USB. Choose the band to set DATA A.');
   const sheet = page.getByRole('dialog', { name: 'Change band' });
-  await expect(sheet.getByText('The dial comes from the KX2. Saved slots and QSOs record it.')).toBeVisible();
+  await expect(sheet.getByText('Frequency is read from the KX2 and recorded with QSOs and saved slots.')).toBeVisible();
   const before = (await kx2Log(page)).length;
   await sheet.getByText('40m', { exact: true }).click();
   await expect.poll(() => page.evaluate(() => [window.__kx2.hz, window.__kx2.mode, window.__kx2.sub])).toEqual([7_074_000, 6, 0]);
@@ -115,7 +115,7 @@ test('a KX2 left in its MIC BTN menu entry is not read, and Rig control says to 
   await page.goto('./');
   await page.evaluate(() => (window.__kx2.menu = 82));
   await connectKx2(page);
-  await expect(page.getByTestId('rig-advice').filter({ hasText: 'Tap DISP' })).toHaveText('The KX2 is showing its MIC BTN menu entry, left open when the port closed during a read. Tap DISP on the KX2 to leave the menu, and RR73 reads MIC BTN.');
+  await expect(page.getByTestId('rig-advice').filter({ hasText: 'Tap DISP' })).toHaveText('The KX2 is still showing its MIC BTN menu entry, which was left open when the port closed during a read. Tap DISP on the KX2 to exit the menu so RR73 can read MIC BTN.');
   expect((await kx2Log(page)).map((w) => w.text)).not.toContain('MN082;MP;MN255;');
   expect(await page.evaluate(() => window.__kx2.menu)).toBe(82);
 });
@@ -124,7 +124,7 @@ test('a KX2 already transmitting at connecting shows Transmitting; with Key the 
   await installFakeKx2(page, { tx: true, micBtn: 0 });
   await page.goto('./');
   await connectKx2(page, 'Transmitting');
-  await expect(page.getByTestId('rig-help')).toHaveText('The KX2 is transmitting, but not by PTT from RR73. VOX, its own PTT or another program is keying it.');
+  await expect(page.getByTestId('rig-help')).toHaveText('The KX2 is transmitting without PTT from RR73. VOX, its own PTT or another program is keying it.');
   expect(await kx2Ptt(page)).toEqual([]);
   // Key the radio with CAT on, and connect again: RX, confirmed.
   await page.getByRole('switch', { name: /^Key the radio with CAT/ }).click();

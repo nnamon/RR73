@@ -91,7 +91,7 @@ describe('the connection log', () => {
     expect(stoppedText(lastAttempt(), 'ft891')).toBe('The last connection stopped while setting the port’s DTR and RTS lines.');
     logStep({ step: 'reply' }, 2);
     logFailure('no-reply');
-    expect(stoppedText(lastAttempt(), 'ft891')).toBe('The last connection failed while waiting for the FT-891’s first reply: no answer came.');
+    expect(stoppedText(lastAttempt(), 'ft891')).toBe('The last connection failed while waiting for the FT-891’s first reply: no response.');
     expect(stoppedText(lastAttempt(), 'ft991a')).toBeNull();
     const t0 = Date.UTC(2026, 11, 24, 13, 14, 30, 120);
     beginAttempt('ft991a', 'auto', { step: 'port', usbVendorId: 0x10c4, usbProductId: 0xea70 }, t0);
@@ -110,7 +110,7 @@ describe('the connection log', () => {
         '13:14:30.130 UTC  Opening at 4800 baud, 8 data bits, parity none, 2 stop bits, flow control none',
         '13:14:30.140 UTC  Setting DTR low and RTS high',
         '13:14:30.250 UTC  Waiting for the first reply',
-        'Failed: The answer was not a Yaesu’s',
+        'Failed: Unexpected response (not a Yaesu radio)',
         'Sent: 49 44 3B',
         'Received: 49 44 30 31 37 3B',
       ].join('\n'),
@@ -123,7 +123,7 @@ describe('the connection log', () => {
     logFailure('disconnected');
     expect(stoppedText(lastAttempt(), 'ft991a')).toBeNull();
     expect(lastAttemptStopped('ft991a')).toBe(true);
-    expect(connectLogText(lastAttempt(), '0.29.0', 'x')).toContain('Failed: RR73 closed the port before an answer came');
+    expect(connectLogText(lastAttempt(), '0.29.0', 'x')).toContain('Failed: Closed the port before a response arrived');
   });
 
   it('gives the log as text, one step a line in UTC', () => {

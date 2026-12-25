@@ -82,28 +82,28 @@ export function hostOf(url: string): string {
 }
 
 /** Appended to failures the outbox retries by itself. */
-const LATER = ' RR73 tries again later.';
+const LATER = ' RR73 will retry later.';
 
 // Plain-words messages, shared by Test connection and the outbox. `retrying` adds what the
 // outbox does next.
 export const say = {
   unreachable: (host: string, retrying = true) => `Could not reach Wavelog at ${host}. Check the address and that this ${device} is online.${retrying ? LATER : ''}`,
-  timeout: (host: string, s: number, retrying = true) => `Wavelog at ${host} did not answer within ${s} s.${retrying ? LATER : ''}`,
-  serverError: (host: string, status: number, retrying = true) => `Wavelog at ${host} had a server error (HTTP ${status}).${retrying ? LATER : ' Try again later.'}`,
-  unreadable: (host: string, retrying = true) => `Wavelog at ${host} sent an unreadable reply.${retrying ? LATER : ' Try again later.'}`,
-  rateLimited: (s: number, retrying = true) => `Wavelog asked RR73 to wait ${s} s before sending more.${retrying ? ' RR73 tries again then.' : ''}`,
+  timeout: (host: string, s: number, retrying = true) => `Wavelog at ${host} timed out after ${s} s.${retrying ? LATER : ''}`,
+  serverError: (host: string, status: number, retrying = true) => `Wavelog at ${host} returned a server error (HTTP ${status}).${retrying ? LATER : ' Try again later.'}`,
+  unreadable: (host: string, retrying = true) => `Wavelog at ${host} returned an invalid response.${retrying ? LATER : ' Try again later.'}`,
+  rateLimited: (s: number, retrying = true) => `Wavelog rate-limited requests for ${s} s.${retrying ? ' RR73 will retry automatically.' : ''}`,
   keyMissing: 'Paste the API key from the API page in Wavelog.',
-  keyInvalid: 'Wavelog refused the API key: it is wrong or switched off. Copy a read-write key from the API page in Wavelog.',
-  readOnly: 'Wavelog refused the API key: it can read but not write. Create a read-write key in Wavelog.',
+  keyInvalid: 'Wavelog rejected the API key: it is wrong or disabled. Copy a read-write key from the API page in Wavelog.',
+  readOnly: 'Wavelog rejected the API key: it is read-only. Create a read-write key in Wavelog.',
   stationGone: 'The station location no longer exists in Wavelog. Choose another in Settings.',
   noStation: 'Choose a Wavelog station location in Settings › Logging.',
   noStations: 'Wavelog has no station locations for this key. Create one in Wavelog, then test again.',
-  notWavelog: (host: string) => `${host} does not answer as Wavelog. Check the address in Settings › Logging.`,
+  notWavelog: (host: string) => `${host} did not respond as Wavelog. Check the address in Settings › Logging.`,
   badRequest: 'Wavelog could not read the request from RR73. Send the QSO again. If Wavelog refuses it again, export the QSO as ADIF and import it in Wavelog.',
   stationCall: (call: string, station: string, stationCall: string) =>
-    `Wavelog refused the QSO: it was made as ${call} and the station location ${station} is for ${stationCall}. Choose a station location for ${call}.`,
+    `Wavelog refused the QSO: it was logged as ${call} and the station location ${station} is for ${stationCall}. Choose a station location for ${call}.`,
   stationGrid: (grid: string, station: string, stationGrid: string) =>
-    `Wavelog refused the QSO: its grid ${grid} is outside ${stationGrid}, the grid of the station location ${station}. Choose a station location for ${grid}.`,
+    `Wavelog refused the QSO: its grid ${grid} is outside ${stationGrid} (station location ${station}). Choose a station location for ${grid}.`,
   band: (band: string) => `Wavelog refused the QSO: ${band} is not in its band list. Add the band in Wavelog, then send the QSO again.`,
   other: (reason: string) => `Wavelog refused the QSO: “${reason}” Edit the QSO to send it again.`,
 };

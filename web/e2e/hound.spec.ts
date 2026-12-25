@@ -70,7 +70,7 @@ for (const theme of ['light', 'dark'] as const) {
     await hound.check();
     await expect(hound).toBeChecked();
     // The DXpedition's dial frequency: refused outside the band, then set the radio to it.
-    const dial = page.getByRole('textbox', { name: 'Dial frequency, MHz' });
+    const dial = page.getByRole('textbox', { name: 'Dial frequency (MHz)' });
     await expect(dial).toHaveValue('14.074');
     await dial.fill('14.4');
     await dial.press('Enter');

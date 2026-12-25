@@ -20,4 +20,4 @@ The receiver follows the band's dial, and pauses while the practice band is on.
 
 ## PSK Reporter
 
-Report to PSK Reporter, in Settings › PSK Reporter, sends your decodes through a relay that reports to PSK Reporter. Show who heard you needs no relay. It puts the stations that heard you in the last 30 min on Spots, as a list and a map.
+Report to PSK Reporter, in Settings › PSK Reporter, sends your decodes through a relay that reports to PSK Reporter. Show who heard you needs no relay. It shows stations that heard you in the last 30 min on Spots, both as a list and on a map.

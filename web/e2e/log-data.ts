@@ -63,7 +63,7 @@ function entries(q: Qso, a: Activation | null, wavelog: 'not-sent' | 'delivered'
     if (f.id === 'wavelog' && wavelog === 'refused')
       e = applyReceipt(
         e,
-        { qsoId: q.id, outcome: 'refused', message: 'Wavelog refused the API key: it can read but not write. Create a read-write key in Wavelog.', refusal: { fix: 'wavelog-key', scope: 'destination' } },
+        { qsoId: q.id, outcome: 'refused', message: 'Wavelog rejected the API key: it is read-only. Create a read-write key in Wavelog.', refusal: { fix: 'wavelog-key', scope: 'destination' } },
         q.updatedAt,
         q.createdAt + 12_000,
         0,

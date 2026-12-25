@@ -211,7 +211,7 @@ describe('connecting a Yaesu', () => {
     await initCat();
     await run(OPEN_SETTLE_MS + ASK_MS);
     expect(chosen.log).toEqual([]);
-    expect(rig.lastStop).toBe('The last connection failed while waiting for the FT-991A’s first reply: no answer came.');
+    expect(rig.lastStop).toBe('The last connection failed while waiting for the FT-991A’s first reply: no response.');
     // The radio is on now: Reconnect radio opens the same port, and the next start does by itself.
     chosen.silent = false;
     const again = reconnectRadio();

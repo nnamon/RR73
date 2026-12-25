@@ -25,7 +25,7 @@ describe('gridFromPosition', () => {
   it('gives the 4-character square and says why when the fix is coarse', () => {
     const r = gridFromPosition({ ...SG, accuracy: 3200 }, 6);
     expect(r).toMatchObject({ ok: true, grid: 'OJ11' });
-    expect(r.ok && r.note).toBe('Position accurate to 3.2 km, so the grid has 4 characters. For 6, try again in the open.');
+    expect(r.ok && r.note).toBe('Location accurate to 3.2 km, so a 4-character grid was set. For 6 characters, try again outdoors.');
   });
 
   it('treats the accuracy limit itself as fine and an unknown accuracy as coarse', () => {
@@ -47,11 +47,11 @@ describe('locateGrid', () => {
 
   it('says what to do when location is refused, slow or unavailable', async () => {
     await expect(locateGrid(6, fakeGeo({ code: 1 }).geo)).resolves.toEqual({ ok: false, message: 'Location is off for RR73. Allow it in iOS Settings › Privacy, or type the grid.' });
-    await expect(locateGrid(6, fakeGeo({ code: 3 }).geo)).resolves.toEqual({ ok: false, message: 'No position within 20 s. Type the grid, or try again in the open.' });
-    await expect(locateGrid(6, fakeGeo({ code: 2 }).geo)).resolves.toEqual({ ok: false, message: 'The phone could not find its position. Type the grid.' });
+    await expect(locateGrid(6, fakeGeo({ code: 3 }).geo)).resolves.toEqual({ ok: false, message: 'Location timed out after 20 s. Enter your grid manually, or try again outdoors.' });
+    await expect(locateGrid(6, fakeGeo({ code: 2 }).geo)).resolves.toEqual({ ok: false, message: 'Could not determine your location on this phone. Enter your grid manually.' });
   });
 
   it('says so when the browser has no geolocation', async () => {
-    await expect(locateGrid(6, undefined)).resolves.toEqual({ ok: false, message: 'This browser gives RR73 no location. Type the grid.' });
+    await expect(locateGrid(6, undefined)).resolves.toEqual({ ok: false, message: 'Location is unavailable in this browser. Enter your grid manually.' });
   });
 });

@@ -157,7 +157,7 @@ test.describe('on iOS', () => {
     const d = new Date(before);
     const stopped = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Number(m![1]), Number(m![2]), Number(m![3]));
     expect(Math.abs(stopped - before)).toBeLessThan(2000);
-    await expect(banner).toContainText('RR73 left the screen');
+    await expect(banner).toContainText('RR73 moved to the background');
     await expect(page.getByRole('meter', { name: 'Input level' })).toHaveAttribute('aria-valuetext', 'No audio');
     await expect(page.getByText(/^No audio since \d\d:\d\d:\d\d$/)).toBeVisible();
 

@@ -143,10 +143,10 @@ test('Call a station calls a typed callsign in the Transmit in slot, and refuses
   await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Call a station' }).click();
   const sheet = page.getByRole('dialog', { name: 'Call a station' });
   const field = sheet.getByRole('textbox', { name: 'Callsign' });
-  await expect(sheet.getByRole('status')).toHaveText('Tx1 goes out on 1500 Hz in the 1st (Even) slot.');
+  await expect(sheet.getByRole('status')).toHaveText('Tx1 will be sent at 1500 Hz in the 1st (Even) slot.');
   await field.fill('hello');
   await sheet.getByRole('button', { name: 'Call' }).click();
-  await expect(sheet.getByRole('status')).toHaveText('That isn’t a callsign. Type it as sent, such as K1ABC or VK3/9V1NE.');
+  await expect(sheet.getByRole('status')).toHaveText('That isn’t a valid callsign. Enter it as transmitted, such as K1ABC or VK3/9V1NE.');
   await expect(sheet).toBeVisible();
   await field.fill('k1abc');
   await field.press('Enter');

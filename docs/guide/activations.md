@@ -20,7 +20,7 @@ To find a reference, tap Find nearby parks and summits, which lists those near y
 
 ## Progress
 
-![An activation under way at SG-0014](img/activation.webp)
+![An active activation at SG-0014](img/activation.webp)
 
 1. The references, the callsign on air and the grid.
 2. Progress to the target, which reads Qualified once you meet it.
@@ -46,4 +46,4 @@ A new activation starts with no [dupes](making-qsos.md#dupes), even at the same 
 | WWFF file | The QSOs for your WWFF coordinator |
 | ADIF file | The QSOs with every field |
 
-Turn on the files you need in Settings › Logging. Once you're done operating, tap the After the activation row to open Log › Activations, where Share sends a file and Mark submitted records that you've uploaded it.
+Turn on the files you need in Settings › Logging. Once you've finished operating, tap After the activation to open Log › Activations, where Share exports a file and Mark submitted records that you've uploaded it.

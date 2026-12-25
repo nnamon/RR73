@@ -89,7 +89,7 @@
       {#if errors[tx]}<p class="err" role="alert">{errors[tx]}</p>{/if}
     {/each}
   </fieldset>
-  <p class="note">The message you choose goes out next. Your edits to Tx1 to Tx5 last until you call another station, and Tx6 keeps its text.{#if lq8} Text other than these messages goes as free text, up to about 17 characters.{/if}</p>
+  <p class="note">The selected message will be sent next. Edits to Tx1–Tx5 last until you call another station, while Tx6 edits are saved.{#if lq8} Other text is sent as free text, up to about 17 characters.{/if}</p>
 </Sheet>
 
 <style>

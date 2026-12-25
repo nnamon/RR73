@@ -75,44 +75,44 @@
       case 'silent':
         if (kx2)
           return rig.noiseOnly
-            ? { text: digirig ? 'Data arrives with no answer from the KX2. Set Baud rate to the KX2’s MENU › RS232, and check that the Digirig is set for RS-232.' : 'Data arrives with no answer from the KX2. Set Baud rate to the KX2’s MENU › RS232.', bad: true }
+            ? { text: digirig ? 'Receiving unreadable data from the KX2. Set Baud rate to match MENU › RS232, and check that the Digirig is configured for RS-232.' : 'Receiving unreadable data from the KX2. Set Baud rate to match MENU › RS232.', bad: true }
             : { text: 'No reply from the KX2. Check that it is on, that the serial cable is in its ACC jack, and that Baud rate matches MENU › RS232.', bad: true };
-        if (yaesu) return { text: `No reply from the ${name}. Check that it is on, and that Baud rate matches its menu ${CAT_RATE[yaesu]}.`, bad: true };
+        if (yaesu) return { text: `No reply from the ${name}. Check that it is on and that Baud rate matches menu ${CAT_RATE[yaesu]}.`, bad: true };
         return rig.noiseOnly
-          ? { text: `This port sends data that is not CI-V. Tap Connect radio and choose ${port}.`, bad: true }
+          ? { text: `This port is sending non-CI-V data. Tap Connect radio and choose ${port}.`, bad: true }
           : { text: `No reply from the IC-705. Check that it is on, that you chose ${port}, and that SET › Connectors › CI-V › CI-V Address is A4.`, bad: true };
       case 'lost':
         return kx2
-          ? { text: 'The KX2’s port closed, and Tx went off. Check the USB cable, then tap Reconnect radio.', bad: true }
-          : { text: `The ${name}’s port closed, and Tx went off. Check the cable and the radio, then tap Reconnect radio.`, bad: true };
+          ? { text: 'The KX2 port closed and Tx was turned off. Check the USB cable, then tap Reconnect radio.', bad: true }
+          : { text: `The ${name} port closed and Tx was turned off. Check the cable and the radio, then tap Reconnect radio.`, bad: true };
       case 'failed':
         switch (rig.error) {
           case 'busy':
             return { text: yaesu ? PORT_NOT_OPEN : 'Another program has the port open. Close it, then tap Reconnect radio.', bad: true };
           case 'signals':
             return kx2
-              ? { text: 'The port’s DTR and RTS lines could not be set low, so the port was closed. RTS keys the Digirig’s PTT. Set MENU › MIC BTN on the KX2 to OFF, then tap Reconnect radio.', bad: true }
-              : { text: 'The port is closed because DTR and RTS could not be set low and USB SEND does not read OFF. Set SET › Connectors › USB SEND/Keying › USB SEND to OFF, then tap Reconnect radio.', bad: true };
+              ? { text: 'Closed the port because DTR and RTS could not be set low. RTS keys the Digirig PTT. Set MENU › MIC BTN on the KX2 to OFF, then tap Reconnect radio.', bad: true }
+              : { text: 'Closed the port because DTR and RTS could not be set low and USB SEND is not OFF. Set SET › Connectors › USB SEND/Keying › USB SEND to OFF, then tap Reconnect radio.', bad: true };
           case 'no-wasm':
             return { text: 'Rig control did not load. Reload the app.', bad: true };
           case 'gone':
             return kx2
-              ? { text: 'The KX2’s cable is not plugged in, or the browser no longer allows its port. Plug it in, then tap Connect radio.', bad: true }
-              : { text: `The ${name} is not plugged in, or the browser no longer allows its port. Plug it in, then tap Connect radio.`, bad: true };
+              ? { text: 'The KX2 cable is not plugged in, or the browser no longer has permission for its port. Plug it in, then tap Connect radio.', bad: true }
+              : { text: `The ${name} is not plugged in, or the browser no longer has permission for its port. Plug it in, then tap Connect radio.`, bad: true };
           case 'choose':
-            return { text: `The browser allows more than one port of this kind. Tap Connect radio and choose ${port}.`, bad: true };
+            return { text: `The browser has permission for more than one port of this kind. Tap Connect radio and choose ${port}.`, bad: true };
           case 'no-reply':
           case 'other-radio':
           case 'other-model':
             return yaesu ? { text: noAnswerText(yaesu, rig.error, rig.noiseOnly), bad: true } : null;
           default:
-            return { text: yaesu ? PORT_NOT_OPEN : 'The port did not open. Unplug the USB cable, plug it in again, then tap Reconnect radio.', bad: true };
+            return { text: yaesu ? PORT_NOT_OPEN : 'Could not open the port. Unplug the USB cable, plug it in again, then tap Reconnect radio.', bad: true };
         }
       case 'connected':
-        if (usbSendOn()) return { text: 'Tx stays off until USB SEND is OFF. The menu path is under Radio settings below.', bad: true };
-        return transmittingAlone ? { text: `The ${name} is transmitting, but not by PTT from RR73. VOX, its own PTT or another program is keying it.`, bad: false } : null;
+        if (usbSendOn()) return { text: 'Tx stays off until USB SEND is OFF. See the menu path under Radio settings below.', bad: true };
+        return transmittingAlone ? { text: `The ${name} is transmitting without PTT from RR73. VOX, its own PTT or another program is keying it.`, bad: false } : null;
       default:
-        return rig.error === 'refused' ? { text: 'The browser did not allow the port. Tap Connect radio again.', bad: true } : null;
+        return rig.error === 'refused' ? { text: 'Port access was denied. Tap Connect radio again.', bad: true } : null;
     }
   });
 
@@ -144,7 +144,7 @@
   const micBtnFirst = $derived.by((): { text: string; bad: boolean } | null => {
     if (!digirig || connected || settings.cat.kx2MicBtn === 0) return null;
     return {
-      text: 'Set MENU › MIC BTN to OFF on the KX2 before you connect: with PTT there, the Digirig keys the KX2 while the browser opens the port. Until RR73 reads MIC BTN OFF, it opens the port only when you tap Connect radio.',
+      text: 'Set MENU › MIC BTN to OFF on the KX2 before connecting, as the Digirig keys the KX2 when the port opens. Until MIC BTN reads OFF, the port only opens when you tap Connect radio.',
       bad: settings.cat.kx2MicBtn !== null && (settings.cat.kx2MicBtn & 1) === 1,
     };
   });
@@ -155,7 +155,7 @@
    * FT-891's DATA BFO.
    */
   const notDataMode = $derived(
-    connected && rigInDataMode() === false && !dataBfoLower() ? `The ${name} is in ${rigModeText()}, and a transmission would go out in that mode. Choose a band to set ${radioTraits().dataModeName}.` : null,
+    connected && rigInDataMode() === false && !dataBfoLower() ? `The ${name} is in ${rigModeText()}, so transmissions would go out in that mode. Choose a band to set ${radioTraits().dataModeName}.` : null,
   );
 
   /** The radio's dial on another band than RR73's, or outside them all: transmissions are refused, and the badge is amber. */
@@ -163,7 +163,7 @@
     if (!connected || rig.hz === null) return null;
     const b = rigBand();
     if (b === settings.band) return null;
-    return `The ${name} is on ${mhz(rig.hz)}, ${b === null ? 'outside every band' : `outside ${settings.band}`}, so transmissions are refused. Choose a band to set it.`;
+    return `The ${name} is on ${mhz(rig.hz)}, ${b === null ? 'outside amateur bands' : `outside ${settings.band}`}, so transmissions are blocked. Choose a band to retune it.`;
   });
 
   /**
@@ -240,42 +240,42 @@
       const mic = m.mic_btn;
       if (m.product !== undefined && m.product !== KX2_PRODUCT && m.product !== KX3_PRODUCT)
         out.push({ text: 'The radio does not report itself as a KX2 or KX3, so RR73 does not read MIC BTN. Check MENU › MIC BTN at the radio: OFF.', bad: false });
-      if (mic === undefined && m.menu_entry === 82) out.push({ text: 'The KX2 is showing its MIC BTN menu entry, left open when the port closed during a read. Tap DISP on the KX2 to leave the menu, and RR73 reads MIC BTN.', bad: false });
+      if (mic === undefined && m.menu_entry === 82) out.push({ text: 'The KX2 is still showing its MIC BTN menu entry, which was left open when the port closed during a read. Tap DISP on the KX2 to exit the menu so RR73 can read MIC BTN.', bad: false });
       if (mic === -1) out.push({ text: 'MIC BTN could not be read. Check MENU › MIC BTN at the radio: OFF.', bad: false });
       if (digirig && mic !== undefined && mic >= 0 && mic & 1)
         out.push({ text: 'MIC BTN reads the mic jack’s ring as PTT, and the Digirig’s KX cable puts its PTT line there: the KX2 transmits while the browser opens the port. Set MENU › MIC BTN to OFF.', bad: true });
-      else if (digirig && mic === 4) out.push({ text: 'MIC BTN reads the mic jack’s ring for UP and DN, where the Digirig’s KX cable puts its PTT line: VFO A may move by itself. Set MENU › MIC BTN to OFF.', bad: false });
+      else if (digirig && mic === 4) out.push({ text: 'MIC BTN reads the mic jack’s ring for UP and DN, where the Digirig’s KX cable puts its PTT line, so VFO A may change unexpectedly. Set MENU › MIC BTN to OFF.', bad: false });
       if (m.auto_info !== undefined && m.auto_info !== null && m.auto_info > 0)
         out.push({ text: `MENU › AUTO INF is on (AI${m.auto_info}), so a band change can read as refused. Set it back to its default, or turn the KX2 off and on.`, bad: false });
       if (m.k2 === 1 || m.k2 === 3)
-        out.push({ text: `The KX2 is in K2 command mode ${m.k2}, left by another program: it reports DATA as LSB or USB, so every band change reads as refused. Close that program, turn the KX2 off and on, then connect again.`, bad: true });
+        out.push({ text: `The KX2 is in K2 command mode ${m.k2} (left by another program), so it reports DATA as LSB or USB and band changes fail. Close that program, power-cycle the KX2, then reconnect.`, bad: true });
       if (m.vox === 0 && !settings.cat.keyPtt && (rig.mode === 'data' || rig.mode === 'data-rev'))
-        out.push({ text: 'With VOX off, nothing keys the radio for a transmission. Turn on Key the radio with CAT, or set MENU › VOX MD to ON in DATA A.', bad: true });
+        out.push({ text: 'With VOX off, the radio will not transmit. Enable Key the radio with CAT, or set MENU › VOX MD to ON in DATA A.', bad: true });
       if (digirig && !settings.cat.keyPtt)
         out.push({ text: 'If the KX2 shows ERR PTT at power-on, the Digirig held its PTT line, and VOX stays off in every mode until you set MENU › VOX MD again.', bad: false });
       if (m.bandwidth !== undefined && m.bandwidth < FILTER_MIN_HZ)
         out.push({ text: `The receive filter is ${khz(m.bandwidth)} wide, and FT8 and FT4 use 200 to 2800 Hz. Tap FIL on the KX2 and turn AF/MON to widen it to ${khz(FILTER_MIN_HZ)} or more.`, bad: false });
-      if (m.split === 1) out.push({ text: 'Split is on: the KX2 transmits on VFO B, away from the frequency RR73 logs. Turn split off on the KX2.', bad: true });
-      if (m.xit === 1) out.push({ text: `XIT is on: the KX2 transmits ${Math.abs(m.offset_hz ?? 0)} Hz from VFO A, away from the frequency RR73 logs. Set MENU › XIT to OFF.`, bad: true });
+      if (m.split === 1) out.push({ text: 'Split is on, so the KX2 transmits on VFO B and will not match the logged frequency. Turn split off on the KX2.', bad: true });
+      if (m.xit === 1) out.push({ text: `XIT is on, so the KX2 transmits ${Math.abs(m.offset_hz ?? 0)} Hz from VFO A and will not match the logged frequency. Set MENU › XIT to OFF.`, bad: true });
       if (m.rit === 1 && m.offset_hz)
-        out.push({ text: `RIT is on: the KX2 receives ${offsetText(m.offset_hz)} VFO A, so replies land ${Math.abs(m.offset_hz)} Hz from the station they answer. Tap RIT on the KX2 to turn it off.`, bad: true });
-      else if (m.rit === 1) out.push({ text: 'RIT is on with a 0 Hz offset. Tap RIT on the KX2 to turn it off before the offset moves the receive frequency.', bad: false });
-      out.push({ text: 'Set MENU › AUTO OFF to INFINITE, or the KX2 turns itself off when its controls go unused for that many minutes.', bad: false });
+        out.push({ text: `RIT is on, so the KX2 receives ${offsetText(m.offset_hz)} VFO A and replies land ${Math.abs(m.offset_hz)} Hz off frequency. Tap RIT on the KX2 to turn it off.`, bad: true });
+      else if (m.rit === 1) out.push({ text: 'RIT is on with a 0 Hz offset. Tap RIT on the KX2 to turn it off before the offset shifts your receive frequency.', bad: false });
+      out.push({ text: 'Set MENU › AUTO OFF to INFINITE, or the KX2 will power off after that idle time.', bad: false });
       return out;
     }
-    if (usbSendOn()) out.push({ text: 'USB SEND keys the radio on a line of the port, so Tx stays off. Set SET › Connectors › USB SEND/Keying › USB SEND to OFF.', bad: true });
+    if (usbSendOn()) out.push({ text: 'USB SEND keys the radio on a serial control line, so Tx is blocked. Set SET › Connectors › USB SEND/Keying › USB SEND to OFF.', bad: true });
     if (m.data_mod === 0 || m.data_mod === 3) out.push({ text: 'Transmit audio from this computer does not reach the transmitter. Set SET › Connectors › MOD Input › DATA MOD to USB.', bad: true });
-    if (m.time_out_timer === 0) out.push({ text: 'With the Time-Out Timer off, the radio puts no limit on a transmission. Set SET › Function › Time-Out Timer to 5 min.', bad: false });
-    if (m.split === 1) out.push({ text: 'Split is on: the IC-705 transmits on the other VFO, away from the frequency RR73 logs. Touch SPLIT on the FUNCTION screen to turn it off.', bad: true });
+    if (m.time_out_timer === 0) out.push({ text: 'With the Time-Out Timer off, transmissions have no time limit. Set SET › Function › Time-Out Timer to 5 min.', bad: false });
+    if (m.split === 1) out.push({ text: 'Split is on, so the IC-705 transmits on the other VFO and will not match the logged frequency. Touch SPLIT on the FUNCTION screen to turn it off.', bad: true });
     if (m.split === 2 || m.split === 3)
-      out.push({ text: 'Duplex is on: the IC-705 transmits at its duplex offset from the dial, away from the frequency RR73 logs. On FUNCTION screen 2, touch DUP until it shows OFF.', bad: true });
+      out.push({ text: 'Duplex is on, so the IC-705 transmits at its duplex offset and will not match the logged frequency. On FUNCTION screen 2, touch DUP until it shows OFF.', bad: true });
     const off = m.offset_hz ?? 0;
     if (m.xit === 1 && off)
-      out.push({ text: `ΔTX (XIT) is on: the IC-705 transmits ${offsetText(off)} the dial, away from the frequency RR73 logs. Push the RIT/ΔTX key to turn it off.`, bad: true });
-    else if (m.xit === 1) out.push({ text: 'ΔTX (XIT) is on with a 0 Hz offset. Push the RIT/ΔTX key to turn it off before the offset moves the transmit frequency.', bad: false });
+      out.push({ text: `ΔTX (XIT) is on, so the IC-705 transmits ${offsetText(off)} the dial and will not match the logged frequency. Press the RIT/ΔTX key to turn it off.`, bad: true });
+    else if (m.xit === 1) out.push({ text: 'ΔTX (XIT) is on with a 0 Hz offset. Press the RIT/ΔTX key to turn it off before the offset shifts your transmit frequency.', bad: false });
     if (m.rit === 1 && off)
-      out.push({ text: `RIT is on: the IC-705 receives ${offsetText(off)} the dial it transmits on, so replies land ${Math.abs(off)} Hz from the station they answer. Push the RIT/ΔTX key to turn it off.`, bad: true });
-    else if (m.rit === 1) out.push({ text: 'RIT is on with a 0 Hz offset. Push the RIT/ΔTX key to turn it off before the offset moves the receive frequency.', bad: false });
+      out.push({ text: `RIT is on, so the IC-705 receives ${offsetText(off)} the transmit dial and replies land ${Math.abs(off)} Hz off frequency. Press the RIT/ΔTX key to turn it off.`, bad: true });
+    else if (m.rit === 1) out.push({ text: 'RIT is on with a 0 Hz offset. Press the RIT/ΔTX key to turn it off before the offset shifts your receive frequency.', bad: false });
     return out;
   });
 
@@ -290,13 +290,13 @@
     if (!catKeys()) return null;
     switch (txOutput()) {
       case 'default':
-        return `To key the radio with CAT, choose ${radioAudio} in Settings › Radio and audio › Output. Until then each transmission is refused.`;
+        return `To key the radio with CAT, choose ${radioAudio} in Settings › Radio and audio › Output. Transmissions are blocked until then.`;
       case 'missing':
-        return `The Tx output chosen in Settings › Radio and audio is not connected, so each transmission is refused. Connect it, or choose ${radioAudio} there.`;
+        return `The Tx output chosen in Settings › Radio and audio is not connected, so transmissions are blocked. Connect it, or choose ${radioAudio} there.`;
       case 'refused':
         return audio.status === 'running'
-          ? 'The browser refused the Tx output chosen in Settings › Radio and audio, so each transmission is refused. Choose it there again.'
-          : 'The browser refused the Tx output chosen in Settings › Radio and audio, so each transmission is refused. Tap Start audio to allow it.';
+          ? 'The browser denied access to the chosen Tx output in Settings › Radio and audio, so transmissions are blocked. Choose it there again.'
+          : 'The browser denied access to the chosen Tx output in Settings › Radio and audio, so transmissions are blocked. Tap Start audio to allow it.';
       default:
         return null;
     }
@@ -402,11 +402,11 @@
     </div>
     {#if rig.lastStop && !connected}<p class="section-foot err" data-testid="rig-last">{rig.lastStop}</p>{/if}
     {#if copyState === 'failed'}
-      <p class="section-foot">The browser refused to copy. Select the log below and copy it.</p>
+      <p class="section-foot">Could not copy automatically. Select the log below and copy it manually.</p>
       <textarea class="report" readonly aria-label="Connection log" value={logText}></textarea>
     {/if}
     {#if connectionText}<p class="section-foot" class:err={connectionText.bad} role={connectionText.bad ? 'alert' : undefined} data-testid="rig-help">{connectionText.text}</p>{/if}
-    {#if connected && rig.linesHigh}<p class="section-foot" data-testid="rig-lines">DTR and RTS could not be lowered. With USB SEND OFF, the radio ignores them.</p>{/if}
+    {#if connected && rig.linesHigh}<p class="section-foot" data-testid="rig-lines">Could not set DTR and RTS low. With USB SEND set to OFF, the radio ignores them.</p>{/if}
     {#if micBtnFirst}<p class="section-foot" class:err={micBtnFirst.bad} role={micBtnFirst.bad ? 'alert' : undefined} data-testid="rig-micbtn">{micBtnFirst.text}</p>{/if}
     {#if yaesu && !connected}<p class="section-foot" data-testid="rig-other-port">{otherPortKeysText(yaesu)}</p>{/if}
   </div>
@@ -458,7 +458,7 @@
             <span class="row-main"><span class="row-title">{m.title}</span></span>
             <span class="row-value">{m.value}</span>
             {#if m.ok !== null}
-              <span class="mark" class:okm={m.ok} class:warn={!m.ok && !m.bad} class:badm={m.bad}><Icon name={m.ok ? 'check' : 'alert'} size={20} /><span class="visually-hidden">{m.ok ? 'Suits RR73' : 'Change it'}</span></span>
+              <span class="mark" class:okm={m.ok} class:warn={!m.ok && !m.bad} class:badm={m.bad}><Icon name={m.ok ? 'check' : 'alert'} size={20} /><span class="visually-hidden">{m.ok ? 'OK' : 'Change recommended'}</span></span>
             {/if}
           </li>
         {/each}

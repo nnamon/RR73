@@ -141,7 +141,7 @@
           </label>
         {/each}
       </div>
-      <p class="section-foot">The callsign on air must match the station location’s callsign.</p>
+      <p class="section-foot">Your on-air callsign must match the station location’s callsign.</p>
     </div>
   {/if}
 
@@ -165,7 +165,7 @@
           <input class="switch" type="checkbox" role="switch" checked={settings.wavelogRadio} onchange={(e) => void updateSettings({ wavelogRadio: (e.currentTarget as HTMLInputElement).checked })} />
         </label>
       </div>
-      <p class="section-foot">Wavelog shows RR73 as a radio, with the dial and mode updated on each change.</p>
+      <p class="section-foot">Wavelog displays RR73 as a radio and updates its dial and mode on each change.</p>
     </div>
   {/if}
   <!-- With the switch on and the address or key gone, the section stays, so it can be turned off. -->
@@ -211,7 +211,7 @@
 </section>
 
 <Sheet bind:open={removing} title="Remove Wavelog?">
-  <p class="confirm-text">{w.readWorked ? 'This deletes the address, the API key and what RR73 read from Wavelog’s log.' : 'This deletes the address and API key.'} Your QSOs stay in the log.</p>
+  <p class="confirm-text">{w.readWorked ? 'This deletes the address, API key and cached Wavelog log data.' : 'This deletes the address and API key.'} Your QSOs stay in the log.</p>
   <button class="btn tx full" onclick={() => void remove()}>Remove Wavelog</button>
   <button class="btn full keep" onclick={() => (removing = false)}>Keep Wavelog</button>
 </Sheet>

@@ -196,19 +196,19 @@ function failureText(why: string, radio: CatRadioId): string {
     case 'signals':
       return radio === 'ic705' ? 'The lines could not be set low, and USB SEND did not read OFF' : 'The lines could not be set low';
     case 'failed':
-      return 'The port did not open';
+      return 'Could not open the port';
     case 'no-wasm':
       return 'Rig control did not load';
     case 'lost':
       return 'The port closed';
     case 'no-reply':
-      return 'No answer came';
+      return 'No response';
     case 'other-radio':
-      return 'The answer was not a Yaesu’s';
+      return 'Unexpected response (not a Yaesu radio)';
     case 'other-model':
       return `The radio is not an ${RADIOS[radio].name}`;
     case 'disconnected':
-      return 'RR73 closed the port before an answer came';
+      return 'Closed the port before a response arrived';
     default:
       return why;
   }

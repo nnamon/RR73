@@ -27,7 +27,7 @@
   {#if releases.length === 0}
     <div class="empty">
       <h2>No version history in this build</h2>
-      <p>Each version and its changes appear here in builds that include the changelog.</p>
+      <p>Version history is not included in this build.</p>
     </div>
   {/if}
 

@@ -21,7 +21,7 @@ test('connects an FT-991A, reads its dial and settings, and a band change sets V
   await expect(page.getByRole('switch', { name: /^Keep Tx audio centred/ })).toHaveCount(0);
   await expect(page.getByTestId('rig-help')).toHaveText('Plug in the FT-991A by USB, tap Connect radio, then choose its Enhanced COM port.');
   await expect(page.getByTestId('rig-other-port')).toHaveText(
-    'With menu 071 DATA PTT SELECT or 108 SSB PTT SELECT at RTS, the FT-991A transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.',
+    'If menu 071 DATA PTT SELECT or 108 SSB PTT SELECT is set to RTS, the FT-991A will transmit for about 2 s if you choose the wrong port. Set both to DAKY before connecting.',
   );
   await page.getByRole('button', { name: 'Connect radio' }).click();
   await expect(page.getByTestId('rig-status')).toHaveText('Connected');
@@ -36,14 +36,14 @@ test('connects an FT-991A, reads its dial and settings, and a band change sets V
   await expect(setting(page, 'DATA IN SELECT')).toContainText('REAR');
   await expect(setting(page, 'TX TOT')).toContainText('OFF');
   await expect(setting(page, 'Filter')).toContainText('2400 Hz');
-  await expect(advice(page, 'RTTY/DATA jack')).toHaveText('The FT-991A takes transmit audio from its RTTY/DATA jack. For audio over the USB cable, set menu 072 DATA PORT SELECT to USB.');
+  await expect(advice(page, 'RTTY/DATA jack')).toHaveText('The FT-991A is set to transmit audio from its RTTY/DATA jack. For USB audio, set menu 072 DATA PORT SELECT to USB.');
   await expect(setting(page, 'DATA MODE')).toContainText('PSK');
-  await expect(advice(page, 'DATA MODE')).toHaveText('Set menu 062 DATA MODE to OTHERS, and 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz, so that the receive filter covers the 200 to 2800 Hz FT8 and FT4 use.');
-  await expect(page.getByTestId('rig-mode')).toHaveText('The FT-991A is in USB, and a transmission would go out in that mode. Choose a band to set DATA-USB.');
+  await expect(advice(page, 'DATA MODE')).toHaveText('Set menu 062 DATA MODE to OTHERS, and 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz, so the receive filter covers the 200 to 2800 Hz range used by FT8 and FT4.');
+  await expect(page.getByTestId('rig-mode')).toHaveText('The FT-991A is in USB, so transmissions would go out in that mode. Choose a band to set DATA-USB.');
   // The operator turns the clarifier on at −150 Hz.
   await page.evaluate(() => Object.assign(window.__yaesu, { rxClar: true, clarHz: -150 }));
   await expect(setting(page, 'Clarifier')).toContainText('RX, −150 Hz', { timeout: 7000 });
-  await expect(advice(page, 'clarifier')).toHaveText('The clarifier is on: the FT-991A receives 150 Hz below the dial it transmits on, so replies land 150 Hz from the station they answer. Press CLAR to turn it off.');
+  await expect(advice(page, 'clarifier')).toHaveText('The clarifier is on, so the FT-991A receives 150 Hz below the transmit dial and replies land 150 Hz off frequency. Press CLAR to turn it off.');
   await page.evaluate(() => Object.assign(window.__yaesu, { rxClar: false, clarHz: 0 }));
   // The operator sets the menu item: its row follows, and the advice goes.
   await page.evaluate(() => (window.__yaesu.menu['072'] = '1'));
@@ -94,7 +94,7 @@ test('the Standard COM port gets no more than ID; and closes, and Connect radio 
   await page.evaluate(() => (window.__yaesu.choose = 'standard'));
   await connectYaesu(page, 'Yaesu FT-991A', 'Not connected');
   await expect(page.getByTestId('rig-help')).toHaveText(
-    'No reply from the FT-991A. Check that it is on and that Baud rate matches its menu 031 CAT RATE, then tap Reconnect radio. If there is still no reply, tap Connect radio and choose the cable’s other port. On Windows the right one is Enhanced COM port.',
+    'No reply from the FT-991A. Check that it is on and that Baud rate matches menu 031 CAT RATE, then tap Reconnect radio. If there is still no reply, tap Connect radio and choose the other port on the cable. On Windows, choose Enhanced COM port.',
   );
   expect((await yaesuLog(page)).map((w) => `${w.port} ${w.text}`)).toEqual(['standard ID;', 'standard ID;', 'standard ID;']);
   expect(await page.evaluate(() => window.__yaesu.open)).toBeNull();
@@ -109,7 +109,7 @@ test('an FT-891 with the FT-991A chosen gets no more than ID;, says which radio 
   await installFakeYaesu(page, { model: 'ft891' });
   await page.goto('./');
   await connectYaesu(page, 'Yaesu FT-991A', 'Not connected');
-  await expect(page.getByTestId('rig-help')).toHaveText('This radio is an FT-891. Choose it above, then tap Connect radio.');
+  await expect(page.getByTestId('rig-help')).toHaveText('This radio is an FT-891. Select it above, then tap Connect radio.');
   expect((await yaesuLog(page)).map((w) => w.text)).toEqual(['ID;']);
   expect(await page.evaluate(() => window.__yaesu.open)).toBeNull();
   await connectYaesu(page, 'Yaesu FT-891');
@@ -120,12 +120,12 @@ test('an FT-891 at another baud rate says so, connects at the right one, and sho
   await installFakeYaesu(page, { model: 'ft891', catRate: 38400 });
   await page.goto('./');
   await connectYaesu(page, 'Yaesu FT-891', 'Not connected');
-  await expect(page.getByTestId('rig-help')).toHaveText('Data arrives with no answer from the FT-891. Set Baud rate to match its menu 05-06 CAT RATE, then tap Reconnect radio.');
+  await expect(page.getByTestId('rig-help')).toHaveText('Receiving unreadable data from the FT-891. Set Baud rate to match menu 05-06 CAT RATE, then tap Reconnect radio.');
   await page.getByRole('combobox', { name: 'Baud rate' }).selectOption('38400');
   await page.getByRole('button', { name: 'Reconnect radio' }).click();
   await expect(page.getByTestId('rig-status')).toHaveText('Connected');
   await expect(setting(page, 'DATA BFO')).toContainText('LSB');
-  await expect(advice(page, 'DATA BFO')).toHaveText('DATA mode is on the lower sideband, and FT8 uses the upper one. Set menu 08-12 DATA BFO to USB.');
+  await expect(advice(page, 'DATA BFO')).toHaveText('DATA mode is set to lower sideband, while FT8 uses upper sideband. Set menu 08-12 DATA BFO to USB.');
   await expect(advice(page, 'DATA BFO')).toHaveClass(/err/);
   await expect(setting(page, 'DATA PORT SELECT')).toHaveCount(0);
   await page.evaluate(() => (location.hash = '#/'));

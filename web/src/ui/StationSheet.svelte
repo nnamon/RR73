@@ -27,8 +27,8 @@
 <Sheet bind:open title="Choose a station location">
   {#if qso}
     <p class="lead">
-      The QSO with {qso.call} was made as <b class="mono">{call}</b>. Wavelog takes it only under a station location for {call}.
-      {activation ? `The choice applies to the activation ${refsLabel(activation.refs)}.` : 'The choice applies to QSOs outside an activation.'}
+      The QSO with {qso.call} was logged as <b class="mono">{call}</b>. Wavelog only accepts it under a station location matching {call}.
+      {activation ? `This applies to the activation ${refsLabel(activation.refs)}.` : 'This applies to QSOs outside an activation.'}
     </p>
     {#if log.wavelog.stations.length}
       <ul class="card">
@@ -46,7 +46,7 @@
       </ul>
     {/if}
     {#if !matching.length}
-      <p class="lead">No station location in Wavelog is for {call}. Create one in Wavelog, then run Test connection.</p>
+      <p class="lead">No Wavelog station location matches {call}. Create one in Wavelog, then run Test connection.</p>
       <a class="text-button open-settings" href={href('settings', 'logging', 'wavelog')} onclick={() => (open = false)}>Open Wavelog settings</a>
     {/if}
   {/if}

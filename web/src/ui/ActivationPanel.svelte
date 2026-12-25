@@ -112,7 +112,7 @@
 <ActivationSheet bind:open={editing} edit />
 
 <Sheet bind:open={ending} title="End activation?">
-  <p class="confirm-text">The {counted(qsos.length, 'QSO stays', 'QSOs stay')} on this {device}. Files and Wavelog still get them from the log.</p>
+  <p class="confirm-text">The {counted(qsos.length, 'QSO stays', 'QSOs stay')} on this {device} and can still be exported or sent to Wavelog from the log.</p>
   <button class="btn tx wide" onclick={() => void end()}>End activation</button>
   <button class="btn wide keep" onclick={() => (ending = false)}>Keep operating</button>
 </Sheet>

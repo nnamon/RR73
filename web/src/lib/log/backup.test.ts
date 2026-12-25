@@ -58,8 +58,8 @@ describe('the backup', () => {
     expect(p.activations).toEqual([]);
     expect(p.ledger.map((e) => e.qsoId)).toEqual([B.id]);
     expect(p.already).toBe(2);
-    expect(importText(p)).toBe('Imported 1 QSO. 2 were in the log already.');
-    expect(importText(plan(backupText(), { qsos: [A, B, C], activations: [ACT] }))).toBe('No QSOs to import. 3 were in the log already.');
+    expect(importText(p)).toBe('Imported 1 QSO. 2 were already in the log.');
+    expect(importText(plan(backupText(), { qsos: [A, B, C], activations: [ACT] }))).toBe('No QSOs to import. 3 were already in the log.');
   });
 
   it('skips records it cannot read and keeps a QSO out of an activation it lacks', () => {
@@ -73,14 +73,14 @@ describe('the backup', () => {
 
   it('sets the thousands of a large import apart, as the Log does', () => {
     const p: ImportPlan = { kind: 'adif', qsos: Array.from({ length: 1800 }, () => A), activations: [], ledger: [], already: 1204, unreadable: 0 };
-    expect(importText(p)).toBe('Imported 1,800 QSOs. 1,204 were in the log already.');
+    expect(importText(p)).toBe('Imported 1,800 QSOs. 1,204 were already in the log.');
   });
 
   it('refuses a backup from a newer RR73, and a file that is no log', () => {
     const b = JSON.parse(backupText()) as Backup;
-    expect(planImport(JSON.stringify({ ...b, version: 2, app: '1.2.0' }), { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'The backup is from a newer RR73 (1.2.0). Update RR73 to restore it.' });
+    expect(planImport(JSON.stringify({ ...b, version: 2, app: '1.2.0' }), { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'This backup was created by a newer version of RR73 (1.2.0). Update RR73 to restore it.' });
     for (const text of ['{"format":"other"}', '{ not json', 'Hello', '']) expect(planImport(text, { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'The file is neither ADIF nor an RR73 backup.' });
-    expect(planImport('RR73 <ADIF_VER:5>3.1.4 <EOH>\n', { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'The ADIF file holds no QSOs.' });
+    expect(planImport('RR73 <ADIF_VER:5>3.1.4 <EOH>\n', { qsos: [], activations: [] }, ctx)).toEqual({ ok: false, reason: 'The ADIF file contains no QSOs.' });
   });
 });
 

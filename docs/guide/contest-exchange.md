@@ -5,7 +5,7 @@ To work a contest in FT8 or FT4, type your exchange in Settings › FT8 and FT4 
 ![Settings › FT8 and FT4 with the exchange 1D WI](img/contest-exchange.webp)
 
 1. Exchange.
-2. What goes out in each format to a station at −10 dB, or which part is missing.
+2. What is sent in each format to a station at −10 dB, or which part is missing.
 3. Next serial number, sent where you type `#`.
 4. What to type for each contest.
 
@@ -55,7 +55,7 @@ The second digit of the report follows the station's SNR in 4 dB steps from 2 to
 
 ## Serial numbers
 
-The serial number goes out as 4 digits and goes up by 1 each time you log a QSO that sent it. Roundup takes 1 to 7999 and European VHF takes 0 to 2047. Outside those ranges the status line shows `Serial number out of range`.
+The serial number is sent as 4 digits and increments by 1 each time you log a QSO that used it. Roundup takes 1 to 7999 and European VHF takes 0 to 2047. Outside those ranges the status line shows `Serial number out of range`.
 
 ## In the log
 

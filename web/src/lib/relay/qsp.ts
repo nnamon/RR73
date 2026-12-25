@@ -181,12 +181,12 @@ export function qspErrorText(e: unknown): string {
     case 'network':
       return `The relay is unreachable. Check the address and that this ${device} is online.`;
     case 'timeout':
-      return 'The relay did not answer within 10 s.';
+      return 'The relay timed out after 10 s.';
     case 'unauthorised':
-      return 'The relay refused the access key. Ask the relay’s operator for a valid key.';
+      return 'The relay rejected the access key. Ask the relay operator for a valid key.';
     case 'format':
       return 'This address is not a QSP relay. Check the address.';
     case 'refused':
-      return e.message.startsWith('Relay request failed') ? `The relay refused the request (${e.code}).` : e.message;
+      return e.message.startsWith('Relay request failed') ? `The relay rejected the request (${e.code}).` : e.message;
   }
 }

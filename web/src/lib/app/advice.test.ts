@@ -4,7 +4,7 @@ import { adviceFor } from './advice';
 describe('adviceFor', () => {
   it('keeps the iOS words on iOS', () => {
     const a = adviceFor('ios');
-    expect(a.hidden).toBe('RR73 left the screen, and iOS stops the microphone in the background.');
+    expect(a.hidden).toBe('RR73 moved to the background, and iOS stops the microphone in the background.');
     expect(a.unsupported).toBe('This browser cannot capture audio. Open RR73 in Safari.');
     expect(a.denied).toBe('RR73 has no microphone access. Allow the microphone for this site in Safari settings, then start audio again.');
     expect(a.allowPrompt).toBe('Allow the microphone if Safari asks.');
@@ -15,7 +15,7 @@ describe('adviceFor', () => {
       { key: 'volume', title: 'Phone volume at maximum' },
     ]);
     expect(a.clockFix).toBe('Connect to a network and turn on Set Automatically in the phone’s Settings › General › Date & Time.');
-    expect(a.copyRefused).toBe('The phone refused to copy. Select the report below and copy it.');
+    expect(a.copyRefused).toBe('Could not copy automatically. Select the report below and copy it manually.');
     expect(a.httpRefuser).toBe('Safari');
     expect(a.locationOff).toBe('Location is off for RR73. Allow it in iOS Settings › Privacy, or type the grid.');
     expect(a.storageRefuser).toBe('This phone');

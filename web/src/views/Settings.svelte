@@ -95,7 +95,7 @@
       ? 'Not available offline'
       : reloading === 'clear'
         ? 'Removing the cached copy'
-        : 'Settings and QSOs stay',
+        : 'Your settings and QSOs are kept',
   );
 
   const themes: { id: Theme; label: string }[] = [

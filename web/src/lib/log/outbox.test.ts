@@ -317,7 +317,7 @@ describe('outbox', () => {
     h.outbox.start();
     const q = h.log();
     await h.clock.advance(UNDO_MS);
-    expect(h.entry(q.id)).toMatchObject({ state: 'waiting', attempts: 1, lastError: 'The destination gave no answer. RR73 tries again later.' });
+    expect(h.entry(q.id)).toMatchObject({ state: 'waiting', attempts: 1, lastError: 'No response from the server. RR73 will retry later.' });
   });
 
   it('never sends a QSO that is not sent, even on Send now, until it is queued', async () => {

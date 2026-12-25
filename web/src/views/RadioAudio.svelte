@@ -40,7 +40,7 @@
     if (outputChoice && settings.outputDeviceId === null && keysByCat()) return `To key the radio with CAT, choose ${settings.cat.radio === 'kx2' && settings.cat.kx2Link === 'cable' ? 'the KX2’s audio interface' : radioTraits().audioDevice} here.`;
     if (!outputChoice || settings.outputDeviceId === null) return null;
     if (outputMissing) return 'The chosen output is not connected, so transmit audio plays through the system default.';
-    if (audio.output.error === 'failed') return 'The browser refused the chosen output, so transmit audio plays through the system default.';
+    if (audio.output.error === 'failed') return 'The browser denied access to the chosen output, so transmit audio plays through the system default.';
     return null;
   });
 
@@ -82,8 +82,8 @@
   });
   const channelText = $derived.by(() => {
     if (!r || r.arrivingChannels === null) return 'Unknown until audio starts';
-    if (r.arrivingChannels === 1) return '1 arriving';
-    return `${r.arrivingChannels} arriving, using the ${r.channelUsed}`;
+    if (r.arrivingChannels === 1) return '1 channel';
+    return `${r.arrivingChannels} channels, using ${r.channelUsed}`;
   });
   const processingText = $derived(
     r ? `Echo cancellation ${onOff(r.echoCancellation)}, noise suppression ${onOff(r.noiseSuppression)}, auto gain ${onOff(r.autoGainControl)}` : 'Unknown until audio starts',
@@ -164,8 +164,8 @@
     if (off === null) return null;
     const by = clockText(off);
     const air = `${Math.abs(off).toFixed(1)} s ${off > 0 ? 'late' : 'early'}`;
-    if (settings.txClockFix) return `The ${device}’s clock runs ${by} by the decodes. Each transmission starts ${Math.abs(off).toFixed(1)} s ${off > 0 ? 'earlier' : 'later'} to match.`;
-    return `The ${device}’s clock runs ${by} by the decodes, so other stations hear you ${air}.${off < 0 ? ' A slow audio input can also cause this.' : ''} ${advice.clockFix}`;
+    if (settings.txClockFix) return `Based on decodes, this ${device}’s clock is ${by}. Transmissions are shifted ${Math.abs(off).toFixed(1)} s ${off > 0 ? 'earlier' : 'later'} to compensate.`;
+    return `Based on decodes, this ${device}’s clock is ${by}, so other stations hear you ${air}.${off < 0 ? ' A slow audio input can also cause this.' : ''} ${advice.clockFix}`;
   });
   const offsetText = $derived(timing.inputOffsetS === 0 ? 'None yet' : `${secs(timing.inputOffsetS)} on receive audio`);
   const sourceText = $derived(
@@ -184,7 +184,7 @@
         : `${timing.gaps} ${timing.gaps === 1 ? 'gap' : 'gaps'}, ${Math.round(timing.gapMs)} ms in total`,
   );
   // Slots the decoder was still busy for: the processor falls behind the band.
-  const skippedText = $derived(timing.skippedSlots === 0 ? 'None since the app opened' : `${timing.skippedSlots} since the app opened, decoder busy`);
+  const skippedText = $derived(timing.skippedSlots === 0 ? 'None this session' : `${timing.skippedSlots} this session (decoder busy)`);
   const lagText = $derived(timing.captureLagMs === null ? 'Unknown until audio starts' : `${Math.round(timing.captureLagMs)} ms`);
   const heardText = $derived.by(() => {
     const h = timing.heardBack;
@@ -476,7 +476,7 @@
           {#if resumeLines.length}
             {#each resumeLines as line, i (i)}<span class="row-sub">{line}</span>{/each}
           {:else}
-            <span class="row-sub">None since the app opened</span>
+            <span class="row-sub">None this session</span>
           {/if}
         </span>
       </div>

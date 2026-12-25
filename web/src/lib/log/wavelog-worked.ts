@@ -54,14 +54,14 @@ export const MAX_PAGES = 1000;
 
 /** Plain words for reading Wavelog's log. Failures RR73 retries by itself say so. */
 export const sayRead = {
-  unreachable: (host: string) => `Could not reach Wavelog at ${host}. Check that this ${device} is online and that Wavelog is 2.5.1 or later. RR73 tries again later.`,
-  offline: `This ${device} is offline. RR73 reads Wavelog’s log when it is back online.`,
-  rateLimited: (s: number) => `Wavelog asked RR73 to wait ${s} s before reading more. RR73 tries again then.`,
-  tooOld: (host: string) => `Wavelog at ${host} refused the request for its log. Reading the log needs Wavelog 2.5.1 or later. Update Wavelog, then tap Refresh from Wavelog.`,
-  station: 'Wavelog would not send the QSOs of a station location to this key. Tap Refresh from Wavelog to try again.',
-  storage: `${advice.storageRefuser} refused to store what RR73 read from Wavelog. Decode colours can use it only until RR73 closes.`,
-  noJson: (version: string) => `Wavelog ${version} has no JSON output, so RR73 cannot read its log. Reading needs Wavelog 2.5.1 or later.`,
-  noCors: (version: string) => `This Wavelog is ${version}. Reading its log needs Wavelog 2.5.1 or later, or a proxy that adds CORS headers.`,
+  unreachable: (host: string) => `Could not reach Wavelog at ${host}. Check that this ${device} is online and that Wavelog is 2.5.1 or later. RR73 will retry later.`,
+  offline: `This ${device} is offline. RR73 will read Wavelog’s log when back online.`,
+  rateLimited: (s: number) => `Wavelog rate-limited requests for ${s} s. RR73 will retry automatically.`,
+  tooOld: (host: string) => `Wavelog at ${host} rejected the log request. Reading the log requires Wavelog 2.5.1 or later. Update Wavelog, then tap Refresh from Wavelog.`,
+  station: 'Wavelog rejected the station location request for this key. Tap Refresh from Wavelog to try again.',
+  storage: `${advice.storageRefuser} could not save cached Wavelog data. Decode colours will use it until RR73 closes.`,
+  noJson: (version: string) => `Wavelog ${version} does not support JSON output, so RR73 cannot read its log. Reading requires Wavelog 2.5.1 or later.`,
+  noCors: (version: string) => `This Wavelog is ${version}. Reading its log requires Wavelog 2.5.1 or later, or a proxy that adds CORS headers.`,
 };
 
 /** A version as numbers, "2.4.1" giving [2, 4, 1]; null for anything else. */

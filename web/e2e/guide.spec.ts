@@ -63,7 +63,7 @@ test('the guide reads with no network: its pages are in the app', async ({ page,
 
 test('a page that is not in the guide says so', async ({ page }) => {
   await page.goto('./#/settings/guide/no-such-page');
-  await expect(page.getByText('No such page in this version')).toBeVisible();
+  await expect(page.getByText('Page not found')).toBeVisible();
 });
 
 test('Guide is the first row of Settings, and About does not repeat it', async ({ page }) => {

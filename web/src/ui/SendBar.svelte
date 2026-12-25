@@ -38,7 +38,7 @@
     if (!count) return '';
     const before = recent ? `${recent.text} ` : '';
     if (notSent) return `${before}${counted(notSent, 'QSO')} not sent to Wavelog.`;
-    const next = status?.pausedUntil && status.pausedUntil > clock.ms ? ` The next try is at ${utcHm(status.pausedUntil)} UTC.` : '';
+    const next = status?.pausedUntil && status.pausedUntil > clock.ms ? ` Next retry at ${utcHm(status.pausedUntil)} UTC.` : '';
     return `${before}${counted(count, 'QSO')} waiting for Wavelog.${next}`;
   });
 </script>

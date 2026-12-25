@@ -16,7 +16,7 @@
 
 <Sheet bind:open title={edit ? 'Edit activation' : 'Start activation'}>
   {#if open}
-    {#if edit}<p class="note">QSOs already logged take the new references, callsign and grid.</p>{/if}
+    {#if edit}<p class="note">Existing QSOs in this activation will be updated with the new references, callsign and grid.</p>{/if}
     <ActivationForm initial={edit ? log.current : null} submitLabel={edit ? 'Save activation' : 'Start activation'} onsubmit={submit} oncancel={() => (open = false)} />
   {/if}
 </Sheet>

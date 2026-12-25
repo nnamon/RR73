@@ -42,7 +42,7 @@
   /** What each background colour means. */
   function meaning(id: HighlightId): string {
     const c = category(id);
-    if (id === 'myCall') return 'A message with your callsign, portable forms included. A message to you also has a red left edge and heavier text.';
+    if (id === 'myCall') return 'A message containing your callsign, including portable forms. Messages addressed to you also have a red left edge and bold text.';
     if (id === 'ending') return 'RR73 or 73 to another station.';
     if (id === 'cq') return 'A CQ.';
     if (id === 'sent') return 'Your transmission, with its time.';
@@ -109,7 +109,7 @@
     {
       key: 'dupe',
       title: 'Dupe',
-      text: `Worked today on this band and mode, in the running activation: a solid right edge${greyText ? ', with grey text' : ''}. Hide worked hides it.`,
+      text: `Worked today on this band and mode in the current activation: a solid right edge${greyText ? ' with grey text' : ''}. Hidden when Hide worked is on.`,
       item: row('dupe', CALLS.worked[0], CALLS.worked[1], 1320, { row: { hl: on.has('cq') ? 'cq' : null, ink: greyText, worked: true } }),
     },
     {
@@ -123,7 +123,7 @@
   const rows: Entry[] = $derived([
     ...(on.has('myCall')
       ? []
-      : [{ key: 'to-you', title: 'To you', text: 'A message to you: a red left edge and heavier text.', item: row('to-you', '{me} JA1KXM PM95', -14, 2397, { item: { toYou: true } }) }]),
+      : [{ key: 'to-you', title: 'To you', text: 'A message addressed to you: a red left edge and bold text.', item: row('to-you', '{me} JA1KXM PM95', -14, 2397, { item: { toYou: true } }) }]),
     {
       key: 'next',
       title: 'Next',
@@ -134,14 +134,14 @@
     {
       key: 'sending',
       title: 'Sending',
-      text: 'Your transmission on air. The red line shows how much has gone.',
+      text: 'Your active transmission. The red bar shows progress.',
       item: row('sending', 'JA1KXM {me} R-14', 0, 1500, { sent: true, item: { out: { stage: 'sending', startMs: SLOT + 500, endMs: SLOT + 13_140 } } }),
       nowMs: SLOT + 6_000,
     },
     {
       key: 'old',
       title: 'Earlier slot',
-      text: 'A decode from a slot before the newest one: faded.',
+      text: 'A decode from an earlier slot (faded).',
       item: row('old', 'CQ 9M2TRX OJ02', -12, 1310, { item: { old: true }, row: { hl: on.has('cq') ? 'cq' : null } }),
     },
     {
@@ -162,14 +162,14 @@
     {
       key: 'queue',
       title: 'Next, 2nd, 3rd',
-      text: 'With Repeat CQ on, the order Repeat CQ answers waiting callers in.',
+      text: 'The order waiting callers will be answered in when Repeat CQ is on.',
       item: row('queue', '{me} W1AW FN31', -10, 1650, { item: { toYou: true } }),
       queue: [{ call: 'W1AW', slotStartMs: SLOT, tag: 'Next' }],
     },
     {
       key: 'queue-dupe',
       title: 'Dupe',
-      text: 'With Repeat CQ on, a waiting caller that is a dupe. Repeat CQ skips it while Work dupes is off.',
+      text: 'A waiting caller you have already worked. Repeat CQ skips it while Work dupes is off.',
       item: row('queue-dupe', '{me} K2LE FN13', -15, 1720, { item: { toYou: true } }),
       queue: [{ call: 'K2LE', slotStartMs: SLOT, tag: 'Dupe' }],
     },
@@ -183,7 +183,7 @@
     {
       key: 'chase',
       title: 'Reference',
-      text: 'The park or summit reference of the station chosen in Spots.',
+      text: 'The park or summit reference for a station selected from Spots.',
       item: row('chase', 'CQ K4SWL EM95', -9, 1250),
       chase: { call: 'K4SWL', text: 'US-0817', spoken: 'spotted, POTA US-0817' },
     },

@@ -211,5 +211,5 @@ export class Outbox {
 }
 
 function noReply(qsoId: string): Receipt {
-  return { qsoId, outcome: 'retry', message: 'The destination gave no answer. RR73 tries again later.', timeout: false, retryAfterMs: null };
+  return { qsoId, outcome: 'retry', message: 'No response from the server. RR73 will retry later.', timeout: false, retryAfterMs: null };
 }

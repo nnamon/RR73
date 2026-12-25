@@ -93,7 +93,7 @@ export function fileParts(dest: FileDestinationId, q: Qso, a: Activation | null)
 const editedNote = (d: DestinationFacts) =>
   d.transport === 'file'
     ? `Edited after the ${d.name} file was submitted. Submit a corrected file, then mark it handled.`
-    : `Edited after ${d.name} received it. ${d.name} does not take changes from RR73: make the same edit in ${d.name}, then mark it handled.`;
+    : `Edited after ${d.name} received it. ${d.name} does not accept updates from RR73, so make the same edit in ${d.name} and mark it handled.`;
 const deletedNote = (d: DestinationFacts) =>
   d.transport === 'file'
     ? `Deleted after the ${d.name} file was submitted. Remove it from the ${d.name} log, then mark it handled.`

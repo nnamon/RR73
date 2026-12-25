@@ -244,7 +244,7 @@ describe('the log store', () => {
     const summary = await sendToWavelog();
     expect(summary).toMatchObject({ total: 2, refused: 2, text: '2 refused: see To do.' });
     for (const q of [a, b]) {
-      expect(entry(q.id)).toMatchObject({ state: 'refused', lastError: 'Wavelog refused the API key: it can read but not write. Create a read-write key in Wavelog.', refusal: { fix: 'wavelog-key', scope: 'destination' } });
+      expect(entry(q.id)).toMatchObject({ state: 'refused', lastError: 'Wavelog rejected the API key: it is read-only. Create a read-write key in Wavelog.', refusal: { fix: 'wavelog-key', scope: 'destination' } });
     }
     wavelog.qso = () => created();
     await setWavelog({ apiKey: 'key-2' });
@@ -353,7 +353,7 @@ describe('the log store', () => {
     const before = log.qsos.length;
     const own = await importLog(backupFile().text);
     expect(own).toMatchObject({ ok: true, plan: { kind: 'backup', qsos: [], already: before } });
-    expect(log.notice?.text).toBe(`No QSOs to import. ${before} were in the log already.`);
+    expect(log.notice?.text).toBe(`No QSOs to import. ${before} were already in the log.`);
     expect(log.notice?.undo).toBeUndefined();
 
     const adif = '<ADIF_VER:5>3.1.4 <EOH>\n<CALL:5>K1ABC <QSO_DATE:8>20261001 <TIME_ON:4>1200 <BAND:3>40m <MODE:3>FT8 <EOR>\n<CALL:6>DL1ABC <QSO_DATE:8>20261001 <TIME_ON:4>1210 <BAND:3>40m <MODE:3>FT8 <EOR>\n';

@@ -26,7 +26,7 @@ Every upload and every optional feature stays off until you turn it on in Settin
 - Halt is always on screen, and the watchdog stops Tx after 6 min without a touch. You can change the limit in Settings.
 - Decode colours mark messages to your call, CQs, new DXCC entities, continents, zones, grids and calls, and stations already worked. One of the colour schemes is designed for colour blindness.
 - Chips filter the list to CQ, New, To me or Rx freq, and Hide worked drops stations already logged on the band and mode.
-- A map drawn around your grid shows the stations in the list with their true distance and bearing, and which of them are in the dark.
+- A map centred on your grid plots stations from the list with true distances, bearings and day/night shading.
 - A Clock badge appears when the phone's clock is 1 s or more off.
 
 ### Decoding
@@ -88,9 +88,9 @@ Every upload and every optional feature stays off until you turn it on in Settin
 ### Display
 
 - Light, Dark and Sun themes, and a night display in dim red on black.
-- On an iPad or a desktop, Band activity, Rx frequency and the transmit panel sit side by side.
+- On iPad and desktop, Band activity, Rx frequency and the transmit panel appear side by side.
 - With a keyboard, Esc halts and ? lists the other shortcuts.
-- A search in Settings finds a setting by its name or by another word for it, and sections of the guide.
+- Settings search finds settings by name or keyword, as well as guide sections.
 
 <img src="docs/screenshots/ipad.png" width="800" alt="Operate on an iPad: the waterfall above the band activity, the Rx frequency list with the map under it, and the transmit panel">
 
@@ -140,7 +140,7 @@ On a Windows computer or tablet, in Chrome or Edge, with an IC-705:
 7. Set the clock: in Windows Settings › Time & language › Date & time, turn on Set time automatically and select Sync now.
 8. Connect the radio in Settings › Rig control, and follow the first session in `docs/design/cat.md` before turning on Key the radio with CAT.
 
-RR73 keeps receiving and transmitting while its window is minimised or behind another one. The tab's title names a station that calls you meanwhile, and Settings › FT8 and FT4 has a switch for a notification.
+RR73 keeps receiving and transmitting while its window is minimised or behind another window. The tab title shows the callsign of any station calling you in the background, and Settings › FT8 and FT4 includes a switch for desktop notifications.
 
 ### Desktop app
 

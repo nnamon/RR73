@@ -136,7 +136,7 @@ test('an output the browser cannot find or refuses says so, and audio plays on',
   const id1 = await outputId(page, 'Fake Audio Output 1');
   await page.evaluate((id) => (window as unknown as { __rec: Recorded }).__rec.refused.add(id), id1);
   await outputSelect(page).selectOption({ label: 'Fake Audio Output 1' });
-  await expect(page.getByTestId('output-foot')).toHaveText('The browser refused the chosen output, so transmit audio plays through the system default.');
+  await expect(page.getByTestId('output-foot')).toHaveText('The browser denied access to the chosen output, so transmit audio plays through the system default.');
 
   // Back to the system default: nothing to say.
   await outputSelect(page).selectOption({ label: 'System default' });
@@ -173,7 +173,7 @@ test('an output refused before the microphone is allowed is applied once audio s
   await expect.poll(() => contextSink(page)).toBe(id2);
   await page.evaluate((id) => (window as unknown as { __rec: Recorded }).__rec.refused.add(id), id1);
   await outputSelect(page).selectOption({ label: 'Fake Audio Output 1' });
-  await expect(page.getByTestId('output-foot')).toHaveText('The browser refused the chosen output, so transmit audio plays through the system default.');
+  await expect(page.getByTestId('output-foot')).toHaveText('The browser denied access to the chosen output, so transmit audio plays through the system default.');
   await page.evaluate((id) => {
     (window as unknown as { __rec: Recorded }).__rec.refused.delete(id);
     navigator.mediaDevices.dispatchEvent(new Event('devicechange'));

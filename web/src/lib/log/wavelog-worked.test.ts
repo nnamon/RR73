@@ -286,7 +286,7 @@ describe('mapContacts', () => {
     expect(mapContacts(ok({ status: 'successful', message: 'Export successful', lastfetchedid: 9, exported_qsos: 1, adif: '<CALL:5>K1ABC<eor>' }), 'h')).toEqual({ kind: 'refused', message: sayRead.tooOld('h') });
     const net = mapContacts({ kind: 'network' }, 'log.example.com');
     expect(net).toEqual({ kind: 'retry', message: sayRead.unreachable('log.example.com'), retryAfterMs: 0 });
-    expect(sayRead.unreachable('log.example.com')).toBe('Could not reach Wavelog at log.example.com. Check that this phone is online and that Wavelog is 2.5.1 or later. RR73 tries again later.');
+    expect(sayRead.unreachable('log.example.com')).toBe('Could not reach Wavelog at log.example.com. Check that this phone is online and that Wavelog is 2.5.1 or later. RR73 will retry later.');
   });
 
   it('retries server errors, timeouts and replies it cannot read', () => {
@@ -765,7 +765,7 @@ describe('versionNote', () => {
     expect(versionNote('3.2.4')).toBeNull();
     expect(versionNote(null)).toBeNull();
     expect(versionNote('dev')).toBeNull();
-    expect(sayRead.noJson('2.4')).toBe('Wavelog 2.4 has no JSON output, so RR73 cannot read its log. Reading needs Wavelog 2.5.1 or later.');
-    expect(sayRead.noCors('2.4.2')).toBe('This Wavelog is 2.4.2. Reading its log needs Wavelog 2.5.1 or later, or a proxy that adds CORS headers.');
+    expect(sayRead.noJson('2.4')).toBe('Wavelog 2.4 does not support JSON output, so RR73 cannot read its log. Reading requires Wavelog 2.5.1 or later.');
+    expect(sayRead.noCors('2.4.2')).toBe('This Wavelog is 2.4.2. Reading its log requires Wavelog 2.5.1 or later, or a proxy that adds CORS headers.');
   });
 });

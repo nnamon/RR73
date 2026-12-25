@@ -38,7 +38,7 @@ export function gridFromPosition(coords: Pick<GeolocationCoordinates, 'latitude'
   const coarse = chars > 4 && !(coords.accuracy <= FINE_ACCURACY_M);
   const grid = gridFromLatLon(coords.latitude, coords.longitude, coarse ? 4 : chars);
   const note = coarse
-    ? `Position accurate to ${Number.isFinite(coords.accuracy) ? accuracyText(coords.accuracy) : 'an unknown distance'}, so the grid has 4 characters. For ${chars}, try again in the open.`
+    ? `Location accurate to ${Number.isFinite(coords.accuracy) ? accuracyText(coords.accuracy) : 'an unknown distance'}, so a 4-character grid was set. For ${chars} characters, try again outdoors.`
     : '';
   return { ok: true, grid, accuracyM: coords.accuracy, note, at: { lat: coords.latitude, lon: coords.longitude } };
 }
@@ -52,7 +52,7 @@ export function locateGrid(
   chars: 4 | 6 | 8 = 6,
   geo: Geolocation | undefined = typeof navigator === 'undefined' ? undefined : navigator.geolocation,
 ): Promise<LocateResult> {
-  if (!geo) return Promise.resolve({ ok: false, message: 'This browser gives RR73 no location. Type the grid.' });
+  if (!geo) return Promise.resolve({ ok: false, message: 'Location is unavailable in this browser. Enter your grid manually.' });
   return new Promise((resolve) => {
     geo.getCurrentPosition(
       (p) => resolve(gridFromPosition(p.coords, chars)),
@@ -63,8 +63,8 @@ export function locateGrid(
             err.code === PERMISSION_DENIED
               ? advice.locationOff
               : err.code === TIMEOUT
-                ? 'No position within 20 s. Type the grid, or try again in the open.'
-                : `The ${device} could not find its position. Type the grid.`,
+                ? 'Location timed out after 20 s. Enter your grid manually, or try again outdoors.'
+                : `Could not determine your location on this ${device}. Enter your grid manually.`,
         }),
       { enableHighAccuracy: true, timeout: LOCATE_TIMEOUT_MS, maximumAge: LOCATE_MAX_AGE_MS },
     );

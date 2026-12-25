@@ -2,7 +2,7 @@
 
 Choose RTTY in Change band and type the dial in MHz or kHz. RR73 remembers your dial for each band. Speed and shift start at 45.45 baud and 170 Hz.
 
-![RTTY with a QSO under way with AB4SS](img/rtty.webp)
+![RTTY QSO in progress with AB4SS](img/rtty.webp)
 
 1. The mark and space pair. Tap near a signal to tune to it, or drag the pair.
 2. AFC, the squelch and Rev.
@@ -15,11 +15,11 @@ Choose RTTY in Change band and type the dial in MHz or kHz. RR73 remembers your 
 
 ## Sending
 
-Tap Tx off to start sending the queued text. The button then reads On air, and tapping it stops transmitting once the queue has gone. Halt ends a transmission at once and turns Repeat CQ off, and any unsent text stays in the field.
+Tap Tx off to start sending the queued text. The button then reads On air, and tapping it stops transmitting once the queue finishes. Halt ends a transmission immediately and turns Repeat CQ off, leaving any unsent text in the field.
 
 ## Macros
 
-Settings › Macros holds a QSO set and a Contest set, and ••• on Operate switches between them. A macro sends its Text with these fields filled in: `{CALL}`, `{NAME}`, `{QTH}`, `{RST}`, `{NR}`, `{EXCH}`, `{MYCALL}`, `{MYNAME}`, `{MYQTH}`, `{MYGRID}` and `{UTC}`.
+Settings › Macros stores a QSO set and a Contest set, and ••• on Operate switches between them. A macro sends its Text with these fields filled in: `{CALL}`, `{NAME}`, `{QTH}`, `{RST}`, `{NR}`, `{EXCH}`, `{MYCALL}`, `{MYNAME}`, `{MYQTH}`, `{MYGRID}` and `{UTC}`.
 
 ## Repeat CQ
 

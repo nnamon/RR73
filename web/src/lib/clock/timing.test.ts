@@ -93,7 +93,7 @@ describe('timingReport', () => {
         'Decode time per slot:',
         '  FT8: last 412 ms, 95th percentile 530 ms over 40 slots',
         '  WSPR: last 9050 ms, 95th percentile 9050 ms over 1 slot',
-        'Slots not decoded, the decoder busy: 2',
+        'Skipped slots (decoder busy): 2',
         'Your Tx, heard back:',
         '  13:50:30 CQ N0CALL EM12: DT −0.70 s, SNR 24 dB',
         '  13:50:00 CQ N0CALL EM12: not heard',

@@ -6,7 +6,7 @@ RR73 runs the QSO for you: it sends each message in its slot, fills in the repor
 
 ![Operate's transmit controls during a QSO with AB4SS](img/operate-tx.webp)
 
-1. Status line, with the message going out next and the slot and second it goes in. The bars under it show how far the QSO has got.
+1. Status line, showing the next message, its slot and its start second. The progress bars underneath show the current QSO step.
 2. Time left before the watchdog stops Tx.
 3. Tx turns transmitting on or off, and reads On air while RR73 transmits.
 4. CQ.
@@ -39,7 +39,7 @@ Them: 9V1NE AB4SS R-08
 You: AB4SS 9V1NE RR73 | Tx4. Logged
 ```
 
-CQ repeats until someone calls. If a caller stays silent through 3 repeats, RR73 drops them and goes on to the next caller, or back to CQ.
+CQ repeats until someone calls. If a caller doesn't reply after 3 repeats, RR73 drops them and moves on to the next caller or back to CQ.
 
 ## After RR73
 
@@ -50,7 +50,7 @@ You: AB4SS 9V1NE RR73 | Sent again, up to 3 times. The log keeps 1 entry
 Them: 9V1NE AB4SS 73 | The QSO ends
 ```
 
-If they stay silent instead, the QSO ends too.
+If they don't reply, the QSO ends as well.
 
 ## No reply
 
@@ -95,7 +95,7 @@ Tail-end, in Settings › FT8 and FT4, is on by default and gives up after 8 slo
 
 ## Hunt
 
-Hunt works one CQ after another until you stop it, calling the first CQ it hears in each slot. It calls a silent station 4 times, and moves on at once if the station answers someone else. Starting CQ stops Hunt, and starting Hunt stops CQ.
+Hunt works one CQ after another until you stop it, calling the first CQ it hears in each slot. It calls a silent station 4 times, and moves on immediately if the station answers someone else. Starting CQ stops Hunt, and starting Hunt stops CQ.
 
 | CQ | Hunt answers |
 | --- | --- |
@@ -117,4 +117,4 @@ A dupe is a station already in this device's log on the same band, mode and UTC 
 
 ## Watchdog
 
-The watchdog stops Tx and Hunt after 6 min with no touch, click or key press, so an unattended station doesn't keep transmitting. A QSO under way finishes first. Change the limit, or turn the watchdog off, in Settings › FT8 and FT4.
+The watchdog stops Tx and Hunt after 6 min with no touch, click or key press, so an unattended station doesn't keep transmitting. Any QSO in progress finishes first. Change the limit, or turn the watchdog off, in Settings › FT8 and FT4.

@@ -221,25 +221,25 @@ describe('settingRows', () => {
 
 describe('settingAdvice', () => {
   it('names the menu item and value for each setting that stops transmit audio', () => {
-    expect(settingAdvice('ft991a', withMenu('ft991a', { data_port: 0 }))).toEqual([{ text: 'The FT-991A takes transmit audio from its RTTY/DATA jack. For audio over the USB cable, set menu 072 DATA PORT SELECT to USB.', bad: false }]);
-    expect(settingAdvice('ft991a', withMenu('ft991a', { data_in: 0 }))).toEqual([{ text: 'In DATA mode the FT-991A transmits the microphone’s audio. Set menu 070 DATA IN SELECT to REAR.', bad: true }]);
-    expect(settingAdvice('ft891', withMenu('ft891', { data_in: 0 }))).toEqual([{ text: 'In DATA mode the FT-891 transmits the microphone’s audio. Set menu 08-09 DATA IN SELECT to REAR.', bad: true }]);
-    expect(settingAdvice('ft891', withMenu('ft891', { data_bfo: 1 }))).toEqual([{ text: 'DATA mode is on the lower sideband, and FT8 uses the upper one. Set menu 08-12 DATA BFO to USB.', bad: true }]);
+    expect(settingAdvice('ft991a', withMenu('ft991a', { data_port: 0 }))).toEqual([{ text: 'The FT-991A is set to transmit audio from its RTTY/DATA jack. For USB audio, set menu 072 DATA PORT SELECT to USB.', bad: false }]);
+    expect(settingAdvice('ft991a', withMenu('ft991a', { data_in: 0 }))).toEqual([{ text: 'In DATA mode the FT-991A transmits microphone audio. Set menu 070 DATA IN SELECT to REAR.', bad: true }]);
+    expect(settingAdvice('ft891', withMenu('ft891', { data_in: 0 }))).toEqual([{ text: 'In DATA mode the FT-891 transmits microphone audio. Set menu 08-09 DATA IN SELECT to REAR.', bad: true }]);
+    expect(settingAdvice('ft891', withMenu('ft891', { data_bfo: 1 }))).toEqual([{ text: 'DATA mode is set to lower sideband, while FT8 uses upper sideband. Set menu 08-12 DATA BFO to USB.', bad: true }]);
   });
 
   it('says what to set in DATA MODE so that the filter covers the audio and the dial is right', () => {
     const at = (id: 'ft991a' | 'ft891', menu: YaesuRead['menu']) => settingAdvice(id, withMenu(id, menu));
     expect(at('ft991a', { data_scheme: 0, other_disp: 0, other_shift: 0 })).toEqual([
-      { text: 'Set menu 062 DATA MODE to OTHERS, and 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz, so that the receive filter covers the 200 to 2800 Hz FT8 and FT4 use.', bad: false },
+      { text: 'Set menu 062 DATA MODE to OTHERS, and 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz, so the receive filter covers the 200 to 2800 Hz range used by FT8 and FT4.', bad: false },
     ]);
     expect(at('ft891', { data_scheme: 0 })).toEqual([
-      { text: 'Set menu 08-01 DATA MODE to OTHERS, and 08-03 OTHER DISP and 08-04 OTHER SHIFT to 1500 Hz, so that the receive filter covers the 200 to 2800 Hz FT8 and FT4 use.', bad: false },
+      { text: 'Set menu 08-01 DATA MODE to OTHERS, and 08-03 OTHER DISP and 08-04 OTHER SHIFT to 1500 Hz, so the receive filter covers the 200 to 2800 Hz range used by FT8 and FT4.', bad: false },
     ]);
     expect(at('ft991a', { other_disp: 0 })).toEqual([
-      { text: 'OTHER DISP is 0 Hz and OTHER SHIFT 1500 Hz, so the FT-991A is 1500 Hz off the dial it shows, away from the frequency RR73 logs. Set menus 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz.', bad: true },
+      { text: 'OTHER DISP is 0 Hz and OTHER SHIFT is 1500 Hz, so the FT-991A is 1500 Hz off its displayed dial and will not match the logged frequency. Set menus 064 OTHER DISP and 065 OTHER SHIFT to 1500 Hz.', bad: true },
     ]);
     expect(at('ft891', { other_disp: 0, other_shift: 0 })).toEqual([
-      { text: 'The receive filter is centred on OTHER SHIFT, 0 Hz, and cuts part of the 200 to 2800 Hz FT8 and FT4 use. Set menus 08-03 OTHER DISP and 08-04 OTHER SHIFT to 1500 Hz.', bad: false },
+      { text: 'The receive filter is centred on OTHER SHIFT (0 Hz) and clips part of the 200 to 2800 Hz range used by FT8 and FT4. Set menus 08-03 OTHER DISP and 08-04 OTHER SHIFT to 1500 Hz.', bad: false },
     ]);
     // Refused or not yet read: nothing to say.
     expect(at('ft891', { data_scheme: -1 })).toEqual([]);
@@ -248,31 +248,31 @@ describe('settingAdvice', () => {
   });
 
   it('advises the time-out timer and the filter', () => {
-    expect(texts('ft991a', withMenu('ft991a', { time_out_timer: 0 }))).toEqual(['With TX TOT off, the radio puts no limit on a transmission. Set menu 036 TX TOT to 5 min.']);
-    expect(texts('ft891', withMenu('ft891', { time_out_timer: 0 }))).toEqual(['With TX TOT off, the radio puts no limit on a transmission. Set menu 05-14 TX TOT to 5 min.']);
-    expect(texts('ft891', withMenu('ft891', { width: 0 }))).toEqual(['The receive filter is 500 Hz wide, and FT8 and FT4 use 200 to 2800 Hz. Choose a band to set it to 3000 Hz.']);
+    expect(texts('ft991a', withMenu('ft991a', { time_out_timer: 0 }))).toEqual(['With TX TOT off, transmissions have no time limit. Set menu 036 TX TOT to 5 min.']);
+    expect(texts('ft891', withMenu('ft891', { time_out_timer: 0 }))).toEqual(['With TX TOT off, transmissions have no time limit. Set menu 05-14 TX TOT to 5 min.']);
+    expect(texts('ft891', withMenu('ft891', { width: 0 }))).toEqual(['The receive filter is 500 Hz wide, while FT8 and FT4 use 200 to 2800 Hz. Choose a band to widen it to 3000 Hz.']);
   });
 
   it('says how split, the clarifier and a memory channel move the frequency, and how to turn each off', () => {
-    expect(settingAdvice('ft991a', withMenu('ft991a', { split: 1 }))).toEqual([{ text: 'Split is on: the FT-991A transmits on VFO-B, away from the frequency RR73 logs. Press SPLIT to turn it off.', bad: true }]);
-    expect(texts('ft891', withMenu('ft891', { split: 1 }))).toEqual(['Split is on: the FT-891 transmits on VFO-B, away from the frequency RR73 logs. Press F for FUNCTION-1, then choose SPL to turn it off.']);
-    expect(texts('ft991a', withMenu('ft991a', { rit: 1, offset_hz: -150 }))).toEqual(['The clarifier is on: the FT-991A receives 150 Hz below the dial it transmits on, so replies land 150 Hz from the station they answer. Press CLAR to turn it off.']);
-    expect(texts('ft991a', withMenu('ft991a', { xit: 1, offset_hz: 150 }))).toEqual(['The clarifier is on: the FT-991A transmits 150 Hz above the dial, away from the frequency RR73 logs. Press CLAR to turn it off.']);
-    expect(texts('ft891', withMenu('ft891', { rit: 1, clar_select: 2, offset_hz: 150 }))).toEqual(['The clarifier is on: the FT-891 receives and transmits 150 Hz above the dial, away from the frequency RR73 logs. Press CLAR to turn it off.']);
-    expect(settingAdvice('ft891', withMenu('ft891', { rit: 1 }))).toEqual([{ text: 'The clarifier is on with a 0 Hz offset. Press CLAR to turn it off before the offset moves the frequency.', bad: false }]);
-    expect(texts('ft891', withMenu('ft891', { memory: 1 }))).toEqual(['The FT-891 is on a memory channel. Press V/M to go back to the VFO, whose dial RR73 reads and sets.']);
+    expect(settingAdvice('ft991a', withMenu('ft991a', { split: 1 }))).toEqual([{ text: 'Split is on, so the FT-991A transmits on VFO-B and will not match the logged frequency. Press SPLIT to turn it off.', bad: true }]);
+    expect(texts('ft891', withMenu('ft891', { split: 1 }))).toEqual(['Split is on, so the FT-891 transmits on VFO-B and will not match the logged frequency. Press F for FUNCTION-1, then choose SPL to turn it off.']);
+    expect(texts('ft991a', withMenu('ft991a', { rit: 1, offset_hz: -150 }))).toEqual(['The clarifier is on, so the FT-991A receives 150 Hz below the transmit dial and replies land 150 Hz off frequency. Press CLAR to turn it off.']);
+    expect(texts('ft991a', withMenu('ft991a', { xit: 1, offset_hz: 150 }))).toEqual(['The clarifier is on, so the FT-991A transmits 150 Hz above the dial and will not match the logged frequency. Press CLAR to turn it off.']);
+    expect(texts('ft891', withMenu('ft891', { rit: 1, clar_select: 2, offset_hz: 150 }))).toEqual(['The clarifier is on, so the FT-891 receives and transmits 150 Hz above the dial and will not match the logged frequency. Press CLAR to turn it off.']);
+    expect(settingAdvice('ft891', withMenu('ft891', { rit: 1 }))).toEqual([{ text: 'The clarifier is on with a 0 Hz offset. Press CLAR to turn it off before the offset shifts your frequency.', bad: false }]);
+    expect(texts('ft891', withMenu('ft891', { memory: 1 }))).toEqual(['The FT-891 is on a memory channel. Press V/M to switch back to VFO mode so RR73 can read and set the dial.']);
   });
 
   it('says what keys the radio with CAT keying off', () => {
     const off = (id: 'ft991a' | 'ft891', menu: YaesuRead['menu']) => texts(id, withMenu(id, menu, { keyPtt: false }));
-    expect(off('ft991a', { vox: 0 })).toEqual(['With VOX off, nothing keys the radio for a transmission. Turn on Key the radio with CAT, or turn on VOX and set menu 142 VOX SELECT to DATA.']);
-    expect(off('ft891', { vox: 1, vox_select: 0 })).toEqual(['VOX listens to the microphone, so RR73’s audio does not key the radio. Turn on Key the radio with CAT, or set menu 16-16 VOX SELECT to DATA.']);
+    expect(off('ft991a', { vox: 0 })).toEqual(['With VOX off, the radio will not transmit. Enable Key the radio with CAT, or turn on VOX and set menu 142 VOX SELECT to DATA.']);
+    expect(off('ft891', { vox: 1, vox_select: 0 })).toEqual(['VOX is set to the microphone, so RR73’s audio will not key the radio. Enable Key the radio with CAT, or set menu 16-16 VOX SELECT to DATA.']);
     expect(off('ft891', { vox: 1, vox_select: 1 })).toEqual([]);
   });
 
   it('says what to check at a radio that is neither model', () => {
     expect(settingAdvice('ft991a', withMenu('ft991a', { product: 570 }))[0]).toEqual({
-      text: 'This radio answers with ID 0570, and RR73 reads the menu of the FT-991A and the FT-891 only. Check at the radio that DATA mode takes its audio from the computer, and that TX TOT is on.',
+      text: 'This radio responded with ID 0570, and RR73 only reads menus on the FT-991A and FT-891. Check on the radio that DATA mode uses computer audio and that TX TOT is on.',
       bad: false,
     });
   });
@@ -282,20 +282,20 @@ describe('noAnswerText, PORT_NOT_OPEN and otherPortKeysText', () => {
   it('name CAT RATE by the radio’s own menu number, and the port to try next', () => {
     expect(CAT_RATE).toEqual({ ft991a: '031 CAT RATE', ft891: '05-06 CAT RATE' });
     expect(noAnswerText('ft991a', 'no-reply', false)).toBe(
-      'No reply from the FT-991A. Check that it is on and that Baud rate matches its menu 031 CAT RATE, then tap Reconnect radio. If there is still no reply, tap Connect radio and choose the cable’s other port. On Windows the right one is Enhanced COM port.',
+      'No reply from the FT-991A. Check that it is on and that Baud rate matches menu 031 CAT RATE, then tap Reconnect radio. If there is still no reply, tap Connect radio and choose the other port on the cable. On Windows, choose Enhanced COM port.',
     );
-    expect(PORT_NOT_OPEN).toBe('The port did not open. Close any other program that uses it, then tap Reconnect radio. If that does not help, tap Connect radio and choose the cable’s other port. On Windows the right one is Enhanced COM port.');
-    expect(noAnswerText('ft891', 'no-reply', true)).toBe('Data arrives with no answer from the FT-891. Set Baud rate to match its menu 05-06 CAT RATE, then tap Reconnect radio.');
-    expect(noAnswerText('ft891', 'other-radio', false)).toBe('The radio on this port does not answer as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.');
+    expect(PORT_NOT_OPEN).toBe('Could not open the port. Close any other program using it, then tap Reconnect radio. If that does not help, tap Connect radio and choose the other port on the cable. On Windows, choose Enhanced COM port.');
+    expect(noAnswerText('ft891', 'no-reply', true)).toBe('Receiving unreadable data from the FT-891. Set Baud rate to match menu 05-06 CAT RATE, then tap Reconnect radio.');
+    expect(noAnswerText('ft891', 'other-radio', false)).toBe('The radio on this port did not respond as a Yaesu. Choose your radio above, or tap Connect radio and choose another port.');
   });
 
   it('name the model that answered when it is the one not chosen', () => {
-    expect(noAnswerText('ft991a', 'other-model', false)).toBe('This radio is an FT-891. Choose it above, then tap Connect radio.');
-    expect(noAnswerText('ft891', 'other-model', false)).toBe('This radio is an FT-991A. Choose it above, then tap Connect radio.');
+    expect(noAnswerText('ft991a', 'other-model', false)).toBe('This radio is an FT-891. Select it above, then tap Connect radio.');
+    expect(noAnswerText('ft891', 'other-model', false)).toBe('This radio is an FT-991A. Select it above, then tap Connect radio.');
   });
 
   it('name the menu items that let the cable’s other port key the radio', () => {
-    expect(otherPortKeysText('ft991a')).toBe('With menu 071 DATA PTT SELECT or 108 SSB PTT SELECT at RTS, the FT-991A transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.');
-    expect(otherPortKeysText('ft891')).toBe('With menu 08-10 DATA PTT SELECT or 11-08 SSB PTT SELECT at RTS, the FT-891 transmits for about 2 s if you choose the cable’s other port. Set both to DAKY before you connect.');
+    expect(otherPortKeysText('ft991a')).toBe('If menu 071 DATA PTT SELECT or 108 SSB PTT SELECT is set to RTS, the FT-991A will transmit for about 2 s if you choose the wrong port. Set both to DAKY before connecting.');
+    expect(otherPortKeysText('ft891')).toBe('If menu 08-10 DATA PTT SELECT or 11-08 SSB PTT SELECT is set to RTS, the FT-891 will transmit for about 2 s if you choose the wrong port. Set both to DAKY before connecting.');
   });
 });

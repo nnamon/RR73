@@ -94,7 +94,7 @@ test('refused by the browser, the switch stays off and says why', async ({ page 
   await page.goto('./#/settings/ft8');
   const notify = page.getByRole('switch', { name: /Notify when a station calls/ });
   await notify.click();
-  await expect(page.getByRole('alert')).toHaveText('The browser blocks notifications from RR73. Allow them in the browser’s settings for this site.');
+  await expect(page.getByRole('alert')).toHaveText('Notifications are blocked for RR73. Allow them in your browser settings for this site.');
   await expect(notify).not.toBeChecked();
 });
 

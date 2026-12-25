@@ -26,7 +26,7 @@
     status = '';
     const pending = saveRecentSlot(s.startUtcMs);
     if (!pending) {
-      status = 'That slot is no longer kept. Choose a newer one.';
+      status = 'That slot is no longer available. Choose a newer one.';
       return;
     }
     void pending.then((r) => {
@@ -70,7 +70,7 @@
       <a class="btn tint" href={links.json.url} download={links.json.name}>Download {links.json.name}</a>
     </div>
   {/if}
-  <p class="note">RR73 keeps the last 8 slots, about 2 min of audio, and saves each one as a 16-bit 12 kHz mono WAV with a JSON sidecar for the decoder corpus.</p>
+  <p class="note">RR73 retains the last 8 slots (about 2 min of audio) and saves each as a 16-bit 12 kHz mono WAV with a JSON sidecar for the decoder corpus.</p>
 </Sheet>
 
 <style>

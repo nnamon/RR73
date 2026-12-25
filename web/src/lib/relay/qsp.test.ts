@@ -64,6 +64,6 @@ describe('requests to the relay', () => {
     expect((await fail(answer(200, '<html>'))).kind).toBe('format');
     expect((await fail(answer(200, { nothing: true }))).kind).toBe('format');
     expect((await fail(async () => Promise.reject(new TypeError('Load failed')))).kind).toBe('network');
-    expect(qspErrorText(new QspError('unauthorised'))).toMatch(/^The relay refused the access key/);
+    expect(qspErrorText(new QspError('unauthorised'))).toMatch(/^The relay rejected the access key/);
   });
 });

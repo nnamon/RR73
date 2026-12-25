@@ -53,7 +53,7 @@ describe('AudioBanner', () => {
       'RR73 has no microphone access. Allow the microphone for this site in the browser’s site settings, and turn on Let desktop apps access your microphone in Windows Settings › Privacy & security › Microphone. Then start audio again.',
     );
     expect(text({ status: 'failed', error: 'unsupported', advice: windows })).toBe('This browser cannot capture audio. Open RR73 in Chrome or Edge.');
-    expect(text({ status: 'stopped', reason: 'hidden', advice: ios })).toBe('RR73 left the screen, and iOS stops the microphone in the background. Transmit is off.');
+    expect(text({ status: 'stopped', reason: 'hidden', advice: ios })).toBe('RR73 moved to the background, and iOS stops the microphone in the background. Transmit is off.');
     expect(text({ status: 'starting', advice: ios })).toBe('Allow the microphone if Safari asks.');
     expect(text({ status: 'starting', advice: windows })).toBe('Allow the microphone if the browser asks.');
   });

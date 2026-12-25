@@ -195,7 +195,7 @@ test('shows a refused API key with Fix, and sends again once the key is replaced
   await sendButton(page).click();
   const r = row(page, 'YB0AZK');
   await expect(r).toContainText('Wavelog · refused');
-  await expect(r).toContainText('Wavelog refused the API key: it can read but not write. Create a read-write key in Wavelog.');
+  await expect(r).toContainText('Wavelog rejected the API key: it is read-only. Create a read-write key in Wavelog.');
   await expect(page.getByTestId('send-bar')).toContainText('Wavelog refused YB0AZK: see To do.');
   await expect(seg(page, 'To do')).toHaveText(/To do\s*1$/);
 
@@ -339,7 +339,7 @@ test('starts an activation from Spots, counts its QSOs and ends it', async ({ pa
 
   await page.getByRole('button', { name: 'End activation…' }).click();
   const confirm = page.getByRole('dialog', { name: 'End activation?' });
-  await expect(confirm).toContainText('The 3 QSOs stay on this computer.');
+  await expect(confirm).toContainText('The 3 QSOs stay on this computer');
   await confirm.getByRole('button', { name: 'Keep operating' }).click();
   await expect(page.getByRole('heading', { name: 'Activation' })).toBeVisible();
   await page.getByRole('button', { name: 'End activation…' }).click();
@@ -530,10 +530,10 @@ test('fixes a station location refusal by choosing another station location', as
   await addQso(page, 'VK2ESN');
   await sendButton(page).click();
   const r = row(page, 'VK2ESN');
-  await expect(r).toContainText('Wavelog refused the QSO: it was made as VK3/9V1NE and the station location Home is for 9V1NE. Choose a station location for VK3/9V1NE.');
+  await expect(r).toContainText('Wavelog refused the QSO: it was logged as VK3/9V1NE and the station location Home is for 9V1NE. Choose a station location for VK3/9V1NE.');
   await r.getByRole('button', { name: 'Fix the QSO with VK2ESN' }).click();
   const sheet = page.getByRole('dialog', { name: 'Choose a station location' });
-  await expect(sheet).toContainText('The choice applies to the activation POTA VK-0921.');
+  await expect(sheet).toContainText('This applies to the activation POTA VK-0921.');
   await sheet.getByRole('button', { name: /VK3 portable/ }).click();
   await expect(r).toContainText('Wavelog · not sent');
   await sendButton(page).click();
@@ -560,7 +560,7 @@ test('backs up the log, restores it into an empty log, and imports ADIF from ano
   // Imported into the same log, it adds nothing.
   const file = page.getByTestId('import-file');
   await file.setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(text) });
-  await expect(notice).toContainText(`No QSOs to import. ${backup.qsos.length} were in the log already.`);
+  await expect(notice).toContainText(`No QSOs to import. ${backup.qsos.length} were already in the log.`);
 
   // ADIF from another logger: 2 new QSOs, and one the log holds already. Undo takes them out.
   const adif = [

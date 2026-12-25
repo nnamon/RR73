@@ -90,7 +90,7 @@ test('Use GPS gives the 4-character square from a coarse fix and says why', asyn
   await page.goto('./#/settings');
   await page.getByRole('button', { name: 'Use GPS' }).click();
   await expect(page.getByRole('textbox', { name: 'Grid' })).toHaveValue('OJ11');
-  await expect(page.getByRole('status').filter({ hasText: 'Position accurate to 3.2 km, so the grid has 4 characters.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Location accurate to 3.2 km, so a 4-character grid was set.' })).toBeVisible();
   await expect.poll(() => storedSettings(page)).toMatchObject({ value: { grid: 'OJ11' } });
 });
 

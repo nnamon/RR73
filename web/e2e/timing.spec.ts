@@ -14,7 +14,7 @@ test('Timing shows the clock, the median DT, the input offset and your Tx heard 
   await expect(page.getByTestId('timing-clock')).toHaveText('Waiting for strong decodes');
   await expect(page.getByTestId('timing-heard')).toHaveText('Waiting for your first transmission');
   await expect(page.getByTestId('timing-decode')).toHaveText('Waiting for the first slot');
-  await expect(page.getByTestId('timing-skipped')).toHaveText('None since the app opened');
+  await expect(page.getByTestId('timing-skipped')).toHaveText('None this session');
 
   await page.getByRole('button', { name: 'Start audio' }).click();
   // Chromium gives usable output timestamps.
@@ -67,7 +67,7 @@ test('Timing shows the clock, the median DT, the input offset and your Tx heard 
   expect(report).toContain('Computer clock by the decodes: 0.800 s slow');
   expect(report).toContain('13:35:30 CQ N0CALL EM12: DT −0.70 s, SNR 24 dB');
   expect(report).toMatch(/\nDecode time per slot:\n( {2}none yet| {2}FT8: last \d+ ms, 95th percentile \d+ ms over \d+ slots?)\n/);
-  expect(report).toMatch(/\nSlots not decoded, the decoder busy: \d+\n/);
+  expect(report).toMatch(/\nSkipped slots \(decoder busy\): \d+\n/);
   expect(report).toMatch(/Clock readings \(contextTime s, performanceTime ms, perfNow ms, dateNow ms, currentTime s\):\n {2}\d+\.\d{6} \d+\.\d{3}/);
 });
 
@@ -97,12 +97,12 @@ test.describe('on Windows', () => {
     await expect(page.getByRole('heading', { name: 'Timing' })).toBeInViewport();
     await expect(page.getByTestId('timing-clock')).toHaveText('1.3 s slow by the decodes');
     await expect(page.getByTestId('timing-clock-foot')).toHaveText(
-      'The computer’s clock runs 1.3 s slow by the decodes, so other stations hear you 1.3 s late. Connect to a network, then turn on Set time automatically in Windows Settings › Time & language › Date & time and select Sync now.',
+      'Based on decodes, this computer’s clock is 1.3 s slow, so other stations hear you 1.3 s late. Connect to a network, then turn on Set time automatically in Windows Settings › Time & language › Date & time and select Sync now.',
     );
 
     // Correct Tx timing on: each transmission starts 1.3 s earlier, and the notice says so.
     await page.getByRole('switch', { name: 'Correct Tx timing' }).check();
-    await expect(page.getByTestId('timing-clock-foot')).toHaveText('The computer’s clock runs 1.3 s slow by the decodes. Each transmission starts 1.3 s earlier to match.');
+    await expect(page.getByTestId('timing-clock-foot')).toHaveText('Based on decodes, this computer’s clock is 1.3 s slow. Transmissions are shifted 1.3 s earlier to compensate.');
     expect(await page.evaluate(() => window.__rr73!.txClockFixS())).toBeCloseTo(1.3, 1);
     await page.getByRole('switch', { name: 'Correct Tx timing' }).uncheck();
     expect(await page.evaluate(() => window.__rr73!.txClockFixS())).toBe(0);

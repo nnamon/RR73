@@ -40,7 +40,7 @@ const ERROR_RULES = [
   },
   {
     id: 'plain-words',
-    re: /\b(delv(?:e|es|ed|ing)|navigat(?:e|es|ed|ing)|landscapes?|realms?|tapestr(?:y|ies)|journeys?|utili[sz](?:e|es|ed|ing)|ecosystems?|testament|repays? reading|worth a look)\b/gi,
+    re: /\b(delv(?:e|es|ed|ing)|navigat(?:e|es|ed|ing)|(?<!\bin )landscapes?(?! (?:phones?|windows?|mode|orientation|layout|view|ipad|screens?))|realms?|tapestr(?:y|ies)|journeys?|utili[sz](?:e|es|ed|ing)|ecosystems?|testament|repays? reading|worth a look)\b/gi,
     message: 'inflated word; use the plain one or name the thing',
   },
   {

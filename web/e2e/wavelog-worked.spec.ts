@@ -177,7 +177,7 @@ test('Refresh from Wavelog reads again and says why a read failed', async ({ pag
   mock.add('VK2ESN', '20m', 'FT8', '', 'QF56');
   mock.rights = 'invalid';
   await page.getByRole('button', { name: /^Refresh from Wavelog/ }).click();
-  await expect(page.getByRole('alert')).toHaveText('Wavelog refused the API key: it is wrong or switched off. Copy a read-write key from the API page in Wavelog.');
+  await expect(page.getByRole('alert')).toHaveText('Wavelog rejected the API key: it is wrong or disabled. Copy a read-write key from the API page in Wavelog.');
   await expect(page.getByTestId('wavelog-read')).toHaveText(/^1 station · /);
   mock.rights = 'rw';
   await page.getByRole('button', { name: /^Refresh from Wavelog/ }).click();
@@ -256,8 +256,8 @@ test('pauses while the practice band is on, keeps what it read, and colours no p
 test('says what an older Wavelog means for reading, and keeps the switch', async ({ page }) => {
   const { mock, strays } = await start(page);
   for (const [version, note] of [
-    ['2.4.2', 'This Wavelog is 2.4.2. Reading its log needs Wavelog 2.5.1 or later, or a proxy that adds CORS headers.'],
-    ['2.3', 'Wavelog 2.3 has no JSON output, so RR73 cannot read its log. Reading needs Wavelog 2.5.1 or later.'],
+    ['2.4.2', 'This Wavelog is 2.4.2. Reading its log requires Wavelog 2.5.1 or later, or a proxy that adds CORS headers.'],
+    ['2.3', 'Wavelog 2.3 does not support JSON output, so RR73 cannot read its log. Reading requires Wavelog 2.5.1 or later.'],
   ] as const) {
     mock.version = version;
     await toWavelog(page);
@@ -286,7 +286,7 @@ test('keeps the switch in reach with the key gone, and Remove Wavelog deletes wh
   await expect(page.getByText('Type the address and API key above to read Wavelog’s log.')).toBeVisible();
   expect(await databases(page)).toContain(WORKED_DB);
   await page.getByRole('button', { name: 'Remove Wavelog…' }).click();
-  await expect(page.getByRole('dialog', { name: 'Remove Wavelog?' })).toContainText('This deletes the address, the API key and what RR73 read from Wavelog’s log. Your QSOs stay in the log.');
+  await expect(page.getByRole('dialog', { name: 'Remove Wavelog?' })).toContainText('This deletes the address, API key and cached Wavelog log data. Your QSOs stay in the log.');
   await page.getByRole('dialog', { name: 'Remove Wavelog?' }).getByRole('button', { name: 'Remove Wavelog' }).click();
   await expect.poll(() => databases(page)).not.toContain(WORKED_DB);
   await expect(readSwitch(page)).toHaveCount(0);

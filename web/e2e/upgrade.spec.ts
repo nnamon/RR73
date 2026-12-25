@@ -41,10 +41,10 @@ test('opens while an older copy holds the database, says so, and finishes the up
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const notice = page.getByTestId('status-notice');
   // Reported after 1.5 s of waiting; a loaded test machine takes longer.
-  await expect(notice).toContainText('Close other copies of RR73 to finish updating.', { timeout: 15_000 });
+  await expect(notice).toContainText('Close other RR73 windows or tabs to finish updating.', { timeout: 15_000 });
   await expect(notice.getByRole('button', { name: 'Try again' })).toBeVisible();
   await page.goto('./#/log');
-  await expect(page.getByText('The log opens when other copies of RR73 close.')).toBeVisible();
+  await expect(page.getByText('The log will open once other RR73 windows or tabs are closed.')).toBeVisible();
   expect(await version(page)).toBe(1);
 
   await old.close();

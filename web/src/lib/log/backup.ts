@@ -79,7 +79,7 @@ const sameKey = (q: Pick<Qso, 'call' | 'band' | 'mode' | 'submode'>) => `${callK
 
 function planAdif(text: string, log: { qsos: readonly Qso[] }, ctx: ReadContext): ImportResult {
   const file = parseAdif(text);
-  if (!file.records.length) return { ok: false, reason: /<eoh>|<eor>/i.test(text) ? 'The ADIF file holds no QSOs.' : NOT_A_LOG };
+  if (!file.records.length) return { ok: false, reason: /<eoh>|<eor>/i.test(text) ? 'The ADIF file contains no QSOs.' : NOT_A_LOG };
   const ids = new Set(log.qsos.map((q) => q.id));
   const starts = new Map<string, number[]>();
   const note = (q: Qso) => {
@@ -138,7 +138,7 @@ function planBackup(text: string, log: { qsos: readonly Qso[]; activations: read
     return { ok: false, reason: NOT_A_LOG };
   }
   if (!isObject(data) || data.format !== BACKUP_FORMAT) return { ok: false, reason: NOT_A_LOG };
-  if (!num(data.version) || (data.version as number) > BACKUP_VERSION) return { ok: false, reason: `The backup is from a newer RR73 (${str(data.app) ? data.app : 'unknown version'}). Update RR73 to restore it.` };
+  if (!num(data.version) || (data.version as number) > BACKUP_VERSION) return { ok: false, reason: `This backup was created by a newer version of RR73 (${str(data.app) ? data.app : 'unknown version'}). Update RR73 to restore it.` };
   const list = (k: string) => (Array.isArray(data[k]) ? (data[k] as unknown[]) : []);
   const ids = new Set(log.qsos.map((q) => q.id));
   const activationIds = new Set(log.activations.map((a) => a.id));
@@ -172,7 +172,7 @@ function planBackup(text: string, log: { qsos: readonly Qso[]; activations: read
 /** "Imported 132 QSOs. 4 were in the log already." */
 export function importText(p: ImportPlan): string {
   const parts = [p.qsos.length ? `Imported ${counted(p.qsos.length, 'QSO')}${p.activations.length ? ` and ${counted(p.activations.length, 'activation')}` : ''}.` : 'No QSOs to import.'];
-  if (p.already) parts.push(`${counted(p.already, 'was', 'were')} in the log already.`);
+  if (p.already) parts.push(`${counted(p.already, 'was', 'were')} already in the log.`);
   if (p.unreadable) parts.push(`${counted(p.unreadable, 'record')} could not be read.`);
   return parts.join(' ');
 }

@@ -156,7 +156,7 @@ test('Settings › FT8 and FT4 hides what LQ8 lacks, and the messages sheet list
   await page.keyboard.press('Escape');
 
   await page.goto('./#/settings/ft8');
-  await expect(page.getByText('LQ8 QSOs follow these settings too.')).toBeVisible();
+  await expect(page.getByText('These settings also apply to LQ8.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Contest exchange' })).toHaveCount(0);
   await expect(page.getByText('Confirm with')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'A priori decoding' })).toHaveCount(0);

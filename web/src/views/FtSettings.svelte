@@ -166,8 +166,8 @@
         </label>
       {/if}
     </div>
-    {#if called.blocked}<p class="section-foot err" role="alert">The browser blocks notifications from RR73. Allow them in the browser’s settings for this site.</p>{/if}
-    {#if lq8}<p class="section-foot">LQ8 QSOs follow these settings too.</p>{/if}
+    {#if called.blocked}<p class="section-foot err" role="alert">Notifications are blocked for RR73. Allow them in your browser settings for this site.</p>{/if}
+    {#if lq8}<p class="section-foot">These settings also apply to LQ8.</p>{/if}
   </div>
 
   {#if !lq8}
@@ -215,7 +215,7 @@
         </label>
       {/if}
     </div>
-    <p class="section-foot">The exchange goes out when a station calls CQ FD or CQ RU, or sends you an exchange.</p>
+    <p class="section-foot">Sent automatically when a station calls CQ FD or CQ RU, or sends you a contest exchange.</p>
   </div>
 
   <div class="section">

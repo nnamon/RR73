@@ -166,7 +166,7 @@ test('keyboard in RTTY: F1 sends the first macro and ⌥T is RTTY’s Tx; the ma
   await page.keyboard.press('?');
   const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await expect(sheet.getByRole('listitem')).toHaveCount(7);
-  await expect(sheet).toContainText('Send a macro, in its order');
+  await expect(sheet).toContainText('Send macro 1 to 12');
   await expect(sheet).not.toContainText('Call CQ');
   await page.keyboard.press('Escape');
 });

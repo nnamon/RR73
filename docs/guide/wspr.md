@@ -5,10 +5,10 @@ WSPR sends and receives low-power beacons for checking propagation. Choose WSPR 
 ![WSPR receiving on 20m](img/wspr.webp)
 
 1. Tx frequency, within 1410 to 1590 Hz. Tap or drag to set it.
-2. The slot under way, and when its spots arrive.
-3. A spot, with callsign, grid, distance, power, SNR and drift. Tap it to mark its trace on the waterfall, or touch and hold for its details.
+2. The current slot and when its spots will appear.
+3. A spot, with callsign, grid, distance, power, SNR and drift. Tap it to highlight its trace on the waterfall, or touch and hold for details.
 
-On an iPhone, the button beside the Tx percentage shows the stations of the last 2 h on a [map](operate.md#the-map). On an iPad or a computer the map sits beside or under the spots, and Map above them turns it off.
+On iPhone, the map button beside the Tx percentage shows stations heard in the last 2 h on a [map](operate.md#the-map). On iPad and desktop, the map appears beside or below the spots, and the Map button above it hides it.
 
 ## The beacon
 
@@ -18,7 +18,7 @@ On an iPhone, the button beside the Tx percentage shows the stations of the last
 | Tx percentage | The share of slots it transmits in, from 5% to 100%, with 20% by default |
 | Halt | Ends a transmission and turns the beacon off |
 
-A transmission starts 1 s into its slot and lasts about 110.6 s. At 20%, 2 to 8 receive slots go by between transmissions. The watchdog doesn't stop the beacon, so Stop beacon after sets how long it runs.
+A transmission starts 1 s into its slot and lasts about 110.6 s. At 20%, 2 to 8 receive slots pass between transmissions. The watchdog doesn't stop the beacon, so Stop beacon after sets how long it runs.
 
 ## Settings › WSPR
 

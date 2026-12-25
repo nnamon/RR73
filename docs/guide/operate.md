@@ -19,7 +19,7 @@ The waterfall shows 0 to 3000 Hz, with the newest signals at the top. Tx moves i
 
 ## The decode list
 
-The list keeps an hour of slots with the newest at the top, and it stops scrolling while you touch it. While you call or work a station, rows that have nothing to do with that QSO turn grey and keep their colour in the bar on the left.
+The list keeps an hour of slots with the newest at the top, and pauses auto-scrolling while you touch it. While you call or work a station, unrelated decodes dim to grey while keeping their left colour bar.
 
 ## Selecting and calling
 
@@ -27,7 +27,7 @@ The list keeps an hour of slots with the newest at the top, and it stops scrolli
 | --- | --- | --- |
 | Select, and move Rx | Tap | Click, or the up and down arrows |
 | Call | Double-tap | Double-click, or Return |
-| Open the station's sheet | Touch and hold | Right-click |
+| Open station details | Touch and hold | Right-click |
 
 Calling a station leaves Tx where it is, because Hold Tx frequency in Settings › FT8 and FT4 is on by default. Turn it off and calling moves Tx to the station's frequency as well.
 
@@ -60,18 +60,18 @@ Each row takes the colour of the first category it matches. The default scheme c
 
 ## The map
 
-The map shows where the stations in the list are, drawn around your grid so that distance and bearing from you are true. On an iPhone, the map button after the filters puts it in the list's place and back. On an iPad or a computer it sits under Rx frequency. Map in that header turns it off, and so does Map on Operate in Settings › Appearance.
+The map plots stations from the decode list centred on your grid, so distances and bearings are true. On iPhone, the map button after the filters switches between the list and the map. On iPad and desktop, the map appears below Rx frequency. The Map button in that header hides it, as does Map on Operate in Settings › Appearance.
 
-Each dot is a station in the colour of its row, larger for a stronger signal and fading with age. A ring marks the newest slot, and a hollow dot marks a station whose country is known but whose grid isn't. The filters and Hide worked apply to the map too, and the shaded part is in the dark.
+Each dot uses its row's decode colour, scales with signal strength and fades with age. A ring marks stations from the latest slot, and a hollow dot marks a station whose country is known without a grid. The filters and Hide worked also apply to the map, and the shaded area shows night.
 
-Tap a dot to select its station, double-tap it to call, or touch and hold it for the station's sheet. Drag and pinch to look closer, and use the button at the top right to centre the map again.
+Tap a dot to select the station, double-tap to call, or touch and hold to open station details. Drag to pan, pinch to zoom, and use the button at the top right to re-centre the map.
 
 ## Band activity and Rx frequency
 
-On an iPad or a computer the list splits into Band activity and Rx frequency. Rx frequency holds decodes within 50 Hz of Rx, messages to you and your own transmissions.
+On iPad and desktop, the list splits into Band activity and Rx frequency. Rx frequency shows decodes within 50 Hz of Rx, messages to you and your own transmissions.
 
 ## In another window
 
-In Chrome and Edge on a computer, RR73 keeps receiving and transmitting while its window is minimised or behind another one. If a station calls you meanwhile, the tab's title names it until you come back.
+In Chrome and Edge on desktop, RR73 keeps receiving and transmitting while minimised or behind another window. If a station calls you in the background, the tab title shows its callsign until you return.
 
-Settings › FT8 and FT4 › Notify when a station calls adds a notification with its message. It makes no sound, since a sound could go out over the air through the radio's audio device.
+Settings › FT8 and FT4 › Notify when a station calls adds a desktop notification with the message. It stays silent so notification sounds don't go out over the radio's audio device.

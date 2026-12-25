@@ -2,7 +2,7 @@
 
 Every setting, grouped by the screen it's on, with its default and a link to the page that covers it.
 
-The search at the top of Settings finds a setting by its name or by another word for it, such as VOX or dark mode, and opens it. It finds sections of this guide too.
+The search bar at the top of Settings finds settings by name or keyword (such as VOX or dark mode) and jumps straight to them. It searches sections of this guide too.
 
 ## Station
 
@@ -22,14 +22,14 @@ The search at the top of Settings finds a setting by its name or by another word
 | Watchdog, Stop Tx after | On, 6 min | [Watchdog](making-qsos.md#watchdog) |
 | Responses refresh watchdog | Off | Each new message restarts the watchdog |
 | Hold Tx frequency | On | Calling moves Rx only. [Operate](operate.md#selecting-and-calling) |
-| Notify when a station calls | Off | Chrome and Edge on a computer. [Operate](operate.md#in-another-window) |
+| Notify when a station calls | Off | Chrome and Edge on desktop. [Operate](operate.md#in-another-window) |
 | Exchange, Next serial number | Empty, 1 | [Contest exchange](contest-exchange.md#serial-numbers) |
 | Depth | Deep | Fast runs the first decoding stage only and decodes about 3% fewer stations |
 | A priori decoding | On | Tries the messages expected next on weak signals near the station you work |
 
-LQ8 QSOs follow these settings too. In LQ8 the screen hides Confirm with, the Contest exchange groups and A priori decoding, since LQ8 has no use for them ([LQ8](lq8.md#what-lq8-lacks)).
+LQ8 QSOs follow these settings too. In LQ8, the screen hides Confirm with, the Contest exchange groups and A priori decoding because LQ8 doesn't use them ([LQ8](lq8.md#what-lq8-lacks)).
 
-Hunt order lives in Operate's •••. Not worked, the default, puts stations not worked on this band and mode first. Strongest orders by signal, Newest by how recently their CQs started, Farthest by distance, and New call puts stations you've never worked first.
+Hunt order is in Operate's ••• menu. Not worked, the default, prioritises stations not worked on this band and mode. Strongest orders by signal, Newest by how recently their CQs started, Farthest by distance, and New call prioritises stations you've never worked.
 
 ## WSPR, RTTY and Macros
 
@@ -51,7 +51,7 @@ Hunt order lives in Operate's •••. Not worked, the default, puts stations 
 
 ## Rig control
 
-Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Rig control](your-radio.md#rig-control-in-chrome-or-edge).
+Rig control is available in Chrome and Edge on desktop, and in the desktop app. See [Rig control](your-radio.md#rig-control-in-chrome-or-edge).
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Ri
 | --- | --- | --- |
 | Receive from a web SDR | Off | [Web SDR](web-sdr.md#receiving-from-a-web-sdr) |
 | Report to PSK Reporter, Antenna | Off | [PSK Reporter](web-sdr.md#psk-reporter) |
-| Show who heard you | Off | Lists and maps on Spots who reported your signal |
+| Show who heard you | Off | Lists and maps stations that heard you in Spots |
 | Relay, Access key | None | [The relay](web-sdr.md#the-relay) |
 
 ## Logging
@@ -108,13 +108,13 @@ Rig control is in Chrome and Edge on a computer, and in the desktop app. See [Ri
 | Decode messages | Interface font | Interface font or Monospace |
 | Waterfall colours | RR73 | RR73, Fire or Grey |
 | Callsigns on the waterfall | Off | Writes each decode's callsign over its signal |
-| Map on Operate | On | iPad and computer. [The map](operate.md#the-map) of the stations heard |
+| Map on Operate | On | iPad and desktop. [The map](operate.md#the-map) of stations heard |
 | Night display | Off | Red on black after 2, 5 or 10 min untouched |
 | Decode colours | RR73 | [Colours](operate.md#colours) |
 
 ## Guide and About
 
-Guide, the first row of Settings, opens these pages. About holds Version history, Credits, Reload app and Clear cached copy and reload, and either reload stops audio.
+Guide, the first row of Settings, opens these pages. About contains Version history, Credits, Reload app and Clear cached copy and reload, and either reload stops audio.
 
 | Setting | Default | Effect |
 | --- | --- | --- |

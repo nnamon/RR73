@@ -177,10 +177,10 @@
     const t = rig.tuning;
     const name = radioName();
     if (t?.state === 'setting') return { text: `Setting the ${name} to ${mhz(t.hz)}`, bad: false };
-    if (t?.state === 'waiting') return { text: `The ${name} is transmitting. Its dial goes to ${mhz(t.hz)} when Tx ends.`, bad: false };
-    if (t?.state === 'refused') return { text: `The ${name} refused ${mhz(t.hz)}.`, bad: true };
-    if (t?.state === 'no-reply') return { text: `No reply from the ${name} while setting ${mhz(t.hz)}.`, bad: true };
-    if (t?.state === 'busy') return { text: `The ${name} kept transmitting, so its dial did not change to ${mhz(t.hz)}.`, bad: true };
+    if (t?.state === 'waiting') return { text: `The ${name} is transmitting. Frequency will change to ${mhz(t.hz)} when Tx ends.`, bad: false };
+    if (t?.state === 'refused') return { text: `The ${name} rejected ${mhz(t.hz)}.`, bad: true };
+    if (t?.state === 'no-reply') return { text: `No response from the ${name} while setting ${mhz(t.hz)}.`, bad: true };
+    if (t?.state === 'busy') return { text: `The ${name} stayed in transmit, so its frequency could not change to ${mhz(t.hz)}.`, bad: true };
     if (rig.hz === null) return { text: `Reading the ${name}`, bad: false };
     const on = rigBand();
     const m = rigModeText();
@@ -262,7 +262,7 @@
             onblur={saveDial}
             onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             autocomplete="off"
-            aria-label="Dial frequency, MHz"
+            aria-label="Dial frequency (MHz)"
             aria-invalid={dialError !== null}
           />
           <span class="unit">MHz</span>
@@ -297,7 +297,7 @@
     </div>
     {#if rttyError}<p class="err" role="alert">{rttyError}</p>{/if}
     {#if radioLine}<p class="note" class:bad={radioLine.bad} role="status" data-testid="radio-line">{radioLine.text}</p>{/if}
-    <p class="note">{radio ? `The dial comes from the ${radioName()}. QSOs log it as their frequency.` : 'Update this after each retune: QSOs log it as their frequency.'}</p>
+    <p class="note">{radio ? `Frequency is read from the ${radioName()} and logged with each QSO.` : 'Update this when you retune so QSOs log the right frequency.'}</p>
   {:else if ownDial}
     <div class="setblock">
       <label class="k" for="ft-dial">{radio ? `Set the ${radioName()} to` : 'Set the radio to'}</label>
@@ -324,7 +324,7 @@
     </div>
     {#if ftError}<p class="err" role="alert">{ftError}</p>{/if}
     {#if radioLine}<p class="note" class:bad={radioLine.bad} role="status" data-testid="radio-line">{radioLine.text}</p>{/if}
-    <p class="note">{radio ? `The dial comes from the ${radioName()}. Saved slots and QSOs record it.` : 'RR73 can’t read the radio’s dial. Saved slots and QSOs record the dial shown here.'}</p>
+    <p class="note">{radio ? `Frequency is read from the ${radioName()} and recorded with QSOs and saved slots.` : 'RR73 can’t read your radio’s frequency. Saved slots and QSOs record the frequency shown here.'}</p>
   {:else}
     <div class="setblock">
       <p class="k">{radio ? `${radioName()} dial` : 'Set the radio to'}</p>
@@ -332,7 +332,7 @@
       <p class="m">{radio && rig.hz !== null && rigBand() === band ? rigModeText() : 'USB'}</p>
     </div>
     {#if radioLine}<p class="note" class:bad={radioLine.bad} role="status" data-testid="radio-line">{radioLine.text}</p>{/if}
-    <p class="note">{radio ? `The dial comes from the ${radioName()}. Saved slots and QSOs record it.` : 'RR73 can’t read the radio’s dial. Saved slots and QSOs record the band chosen here.'}</p>
+    <p class="note">{radio ? `Frequency is read from the ${radioName()} and recorded with QSOs and saved slots.` : 'RR73 can’t read your radio’s frequency. Saved slots and QSOs record the band chosen here.'}</p>
   {/if}
 </Sheet>
 

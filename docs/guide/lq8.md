@@ -34,7 +34,7 @@ You: AB4SS 9V1NE R-12 | Tx3: their report and 73
 Them: 9V1NE AB4SS 73 | Logged
 ```
 
-A caller who calls again has missed your Tx3, and RR73 sends it again. If a caller goes silent through 3 repeats, RR73 drops them without logging, because only their 73 shows that your report arrived. Repeat CQ, Hunt and tail-end work as in [Making QSOs](making-qsos.md).
+A caller who calls again has missed your Tx3, so RR73 resends it. If a caller doesn't reply after 3 repeats, RR73 drops them without logging because only their 73 confirms your report arrived. Repeat CQ, Hunt and tail-end work as in [Making QSOs](making-qsos.md).
 
 ## Hashed callsigns
 
@@ -57,7 +57,7 @@ You: AB4SS 9V1NE 73
 
 ## Free text
 
-To send free text, edit a message in Edit messages and type the text. LQ8 fits up to about 17 characters, and common letters take less room. RR73 refuses longer text and tells you how much fits.
+To send free text, edit a message in Edit messages and type your text. LQ8 fits up to about 17 characters, with common letters taking less space. RR73 rejects longer text and tells you how much fits.
 
 ## What LQ8 lacks
 

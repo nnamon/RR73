@@ -209,7 +209,7 @@ function readPacked(json: string, input: string): Packed {
     const r = JSON.parse(json) as Partial<Packed>;
     return { ok: r.ok === true, text: typeof r.text === 'string' ? r.text : input, i3n3: typeof r.i3n3 === 'string' ? r.i3n3 : '', error: typeof r.error === 'string' ? r.error : null };
   } catch {
-    return { ok: false, text: input, i3n3: '', error: 'The encoder gave no answer.' };
+    return { ok: false, text: input, i3n3: '', error: 'The encoder did not respond.' };
   }
 }
 
@@ -219,6 +219,6 @@ function readWsprPacked(json: string, input: string): Packed {
     const r = JSON.parse(json) as { ok?: unknown; text?: unknown; message_type?: unknown; error?: unknown };
     return { ok: r.ok === true, text: typeof r.text === 'string' ? r.text : input, i3n3: typeof r.message_type === 'number' && r.message_type > 0 ? String(r.message_type) : '', error: typeof r.error === 'string' ? r.error : null };
   } catch {
-    return { ok: false, text: input, i3n3: '', error: 'The encoder gave no answer.' };
+    return { ok: false, text: input, i3n3: '', error: 'The encoder did not respond.' };
   }
 }

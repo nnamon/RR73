@@ -54,7 +54,7 @@
       <label class="row" class:off={!ready}>
         <span class="row-main">
           <span class="row-title">Receive from a web SDR</span>
-          <span class="row-sub">Tx stays on the radio</span>
+          <span class="row-sub">Tx still uses your radio</span>
         </span>
         <input type="checkbox" role="switch" class="switch" checked={relay.sdrOn} disabled={!ready && !relay.sdrOn} onchange={(e) => setWebSdrOn(e.currentTarget.checked)} />
       </label>
@@ -87,7 +87,7 @@
               {#if relay.receiver === r.id}<Icon name="check" size={17} class="chk" />{/if}
             </button>
           {:else}
-            <p class="none">This relay offers no receivers.</p>
+            <p class="none">This relay has no receivers configured.</p>
           {/each}
         {:else if error}
           <p class="none err" role="alert">{error}</p>
