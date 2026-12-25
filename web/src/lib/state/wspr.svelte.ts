@@ -17,8 +17,8 @@ import { TxScheduler, type TxReport } from '../tx/scheduler';
 import { wake } from '../clock/wake';
 import { webAudioOut } from '../tx/web-audio';
 import { beaconMessages } from '../wspr/message';
-import { beaconOnSlot, durationText, minGapSlots, nextTxSlot, onceSlotAt, stopsAtMs, TX_OFFSET_S, TX_SECONDS, LEAD_MS, WSPR_SLOT_MS } from '../wspr/schedule';
-import { SORT_LABELS, learnGrids, toSpots, type Spot, type SpotSort } from '../wspr/spots';
+import { beaconOnSlot, durationText, minGapSlots, nextStopAfter, nextTxSlot, onceSlotAt, stopsAtMs, TX_OFFSET_S, TX_SECONDS, LEAD_MS, WSPR_SLOT_MS } from '../wspr/schedule';
+import { SORT_LABELS, SPOT_SORTS, learnGrids, toSpots, type Spot } from '../wspr/spots';
 import { log } from '../log/log.svelte';
 import { features } from './features.svelte';
 import { txLevel } from './practice.svelte';
@@ -237,18 +237,18 @@ export function setPowerDbm(dbm: number, nowMs = utcNow()) {
   tick(nowMs);
 }
 
-/** Sets Stop beacon after, min (••• menu); 0 is Off. A running beacon counts from when it turned on. */
-export function setBeaconStop(min: number, nowMs = utcNow()) {
-  if (min === settings.wspr.stopAfterMin) return;
+/** Steps Stop beacon after to its next value (••• menu). A running beacon counts from when it turned on. */
+export function stepStopAfter(nowMs = utcNow()) {
+  const min = nextStopAfter(settings.wspr.stopAfterMin);
   void updateSettings({ wspr: { ...settings.wspr, stopAfterMin: min } });
   if (wspr.beacon.on) wspr.beacon = { ...wspr.beacon, stopsAtMs: stopsAtMs(wspr.beacon.startedAtMs, min) };
   notice(STATUS.beaconStopAfter(durationText(min)), nowMs);
   tick(nowMs);
 }
 
-/** Sets the spot order (••• menu). */
-export function setSpotSort(sort: SpotSort, nowMs = utcNow()) {
-  if (sort === settings.wspr.sort) return;
+/** Steps the spot order (••• menu). */
+export function stepSort(nowMs = utcNow()) {
+  const sort = SPOT_SORTS[(SPOT_SORTS.indexOf(settings.wspr.sort) + 1) % SPOT_SORTS.length];
   void updateSettings({ wspr: { ...settings.wspr, sort } });
   notice(STATUS.beaconSort(sort === 'snr' ? 'SNR' : SORT_LABELS[sort].toLowerCase()), nowMs);
 }

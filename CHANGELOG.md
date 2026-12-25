@@ -9,8 +9,6 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - The waterfall keeps up on a computer that draws it slowly (it fell further behind the longer it ran).
 - The waterfall keeps running when you make the window taller or turn the phone (it could stop until audio started again).
 - While you call or work a station, decodes that have nothing to do with it turn grey and lose their tint. Their colour stays in the bar on the left.
-- The ••• menu is in groups. Answer order, Hunt order and WSPR's Sort by and Stop beacon after open a list to choose from.
-- Save slot is in •••.
 - The filter chips leave out a count of 0 and the count of All. The row fades at the edge where it scrolls on.
 - Edit messages keeps the text you are typing (the old message came back every second).
 - With nothing to send, the status line shows the Tx and Rx frequencies and the slot you transmit in.

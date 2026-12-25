@@ -7,10 +7,10 @@
    * Beacon reads "Beacon" with a grey dot when off, "Tx at :06" in the accent tint while a
    * transmission waits for its slot (as Tx on does in FT8), and "On air" in solid red with a
    * blinking dot. The percentage opens a menu of percentages; a choice applies at once. ••• holds
-   * Transmit next slot, Tune for 10 s, Power, Stop beacon after, Sort by, Night display, Save slot
-   * and Clear spots. Power, Stop beacon after and Sort by open their choices in the menu's place, and
-   * a choice applies at once. Map swaps the spot list for the map and back, where the pane has no
-   * header to hold its switch (`map`). Halt ends a transmission and turns the beacon off in one tap.
+   * Transmit next slot, Tune for 10 s, Night display, Save slot, Clear spots, Power, Sort by and Stop
+   * beacon after; Power opens a menu of the power levels, and a choice applies at once. Map swaps the
+   * spot list for the map and back, where the pane has no header to hold its switch (`map`). Halt
+   * ends a transmission and turns the beacon off in one tap.
    *
    * Larger windows place the same parts as TxBar does: `panel` on the right in regular width,
    * `bottom` along the bottom of a window taller than wide, `side` under the waterfall on a phone
@@ -20,14 +20,14 @@
   import BarButtons, { type BarButton } from './BarButtons.svelte';
   import BarMenu, { type BarMenuItem } from './BarMenu.svelte';
   import { utcHm } from '../lib/clock/format';
-  import { STOP_AFTER_STEPS_MIN, TX_PCTS, durationText } from '../lib/wspr/schedule';
+  import { TX_PCTS, durationText } from '../lib/wspr/schedule';
   import { POWERS_DBM, powerText } from '../lib/wspr/power';
-  import { SORT_LABELS, SPOT_SORTS } from '../lib/wspr/spots';
+  import { SORT_LABELS } from '../lib/wspr/spots';
   import { clock } from '../lib/state/now.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { halt, startTune, tx } from '../lib/state/station.svelte';
   import { showNight } from '../lib/state/night.svelte';
-  import { beaconTexts, clearSpots, nextText, setBeacon, setBeaconStop, setPowerDbm, setSpotSort, setTxPct, transmitNextSlot, wspr } from '../lib/state/wspr.svelte';
+  import { beaconTexts, clearSpots, nextText, setBeacon, setPowerDbm, setTxPct, stepSort, stepStopAfter, transmitNextSlot, wspr } from '../lib/state/wspr.svelte';
   import { utcNow } from '../lib/clock/utc';
 
   let {
@@ -69,30 +69,15 @@
     return () => document.documentElement.style.removeProperty('--rr-bar-h');
   });
 
-  /** The percentage's menu, •••, and the lists of choices that open from •••. */
-  let open = $state<'pct' | 'more' | 'power' | 'stop' | 'sort' | null>(null);
-  /** The item a list of choices opened from, focused on the way back. */
-  let from = $state<string | null>(null);
+  let open = $state<'pct' | 'more' | 'power' | null>(null);
   let barEl: HTMLElement;
 
   function close(focus: boolean) {
     const was = open;
     open = null;
-    from = null;
-    if (focus && was) barEl?.querySelector<HTMLButtonElement>(`[data-id=${was === 'pct' ? 'pct' : 'more'}]`)?.focus();
+    // The power menu opens from •••: focus goes back to •••.
+    if (focus && was) barEl?.querySelector<HTMLButtonElement>(`[data-id=${was === 'power' ? 'more' : was}]`)?.focus();
   }
-
-  /** Back to ••• from a list of choices, on the item that opened it. */
-  function backToMore() {
-    from = open;
-    open = 'more';
-  }
-
-  /** A choice from a list: applied, and back to •••, which shows the new value. */
-  const choose = (apply: () => void) => () => {
-    apply();
-    backToMore();
-  };
 
   const beaconButton = $derived.by((): Pick<BarButton, 'label' | 'tone' | 'dot'> => {
     if (onAir || tx.tuning) return { label: 'On air', tone: 'air', dot: 'blink' };
@@ -104,25 +89,23 @@
     { id: 'beacon', ...beaconButton, pressed: wspr.beacon.on, onclick: () => setBeacon(!wspr.beacon.on) },
     { id: 'pct', label: `${w.txPct}%`, trail: 'updown', menu: { open: open === 'pct' }, onclick: () => (open = open === 'pct' ? null : 'pct') },
     ...(map ? [{ id: 'map', label: map.on ? 'List' : 'Map', icon: map.on ? ('list' as const) : ('map' as const), onclick: map.onclick }] : []),
-    { id: 'more', label: 'More', icon: 'more', menu: { open: open !== null && open !== 'pct' }, onclick: () => (open !== null && open !== 'pct' ? close(true) : (open = 'more')) },
+    { id: 'more', label: 'More', icon: 'more', menu: { open: open === 'more' || open === 'power' }, onclick: () => (open = open === 'more' ? null : 'more') },
     { id: 'halt', label: 'Halt', tone: 'halt', grow: true, kbd: variant === 'panel' && layout.pointer === 'mouse' ? 'esc' : undefined, onclick: () => halt() },
   ]);
 
   const pctItems: BarMenuItem[] = $derived(TX_PCTS.map((p) => ({ id: `p${p}`, label: `${p}%`, checked: p === w.txPct, onclick: () => setTxPct(p) })));
 
-  const powerItems: BarMenuItem[] = $derived(POWERS_DBM.map((p) => ({ id: `w${p}`, label: powerText(p), checked: p === w.powerDbm, stay: true, onclick: choose(() => setPowerDbm(p)) })));
-  const stopItems: BarMenuItem[] = $derived(STOP_AFTER_STEPS_MIN.map((m) => ({ id: `m${m}`, label: durationText(m), checked: m === w.stopAfterMin, stay: true, onclick: choose(() => setBeaconStop(m)) })));
-  const sortItems: BarMenuItem[] = $derived(SPOT_SORTS.map((s) => ({ id: `s-${s}`, label: SORT_LABELS[s], checked: s === w.sort, stay: true, onclick: choose(() => setSpotSort(s)) })));
+  const powerItems: BarMenuItem[] = $derived(POWERS_DBM.map((p) => ({ id: `w${p}`, label: powerText(p), checked: p === w.powerDbm, onclick: () => setPowerDbm(p) })));
 
   const moreItems: BarMenuItem[] = $derived([
     { id: 'once', label: 'Transmit next slot', onclick: () => transmitNextSlot() },
-    { id: 'tune', label: 'Tune for 10 s', gap: true, onclick: () => startTune(w.txHz) },
-    { id: 'power', label: 'Power', value: `${w.powerDbm} dBm`, opens: true, onclick: () => (open = 'power') },
-    { id: 'stop', label: 'Stop beacon after', value: durationText(w.stopAfterMin), opens: true, onclick: () => (open = 'stop') },
-    { id: 'sort', label: 'Sort by', value: SORT_LABELS[w.sort], opens: true, gap: true, onclick: () => (open = 'sort') },
+    { id: 'tune', label: 'Tune for 10 s', onclick: () => startTune(w.txHz) },
     { id: 'night', label: 'Night display', onclick: () => showNight() },
     { id: 'save', label: 'Save slot', onclick: onsave },
-    { id: 'clear', label: 'Clear spots', onclick: () => clearSpots() },
+    { id: 'clear', label: 'Clear spots', gap: true, onclick: () => clearSpots() },
+    { id: 'power', label: 'Power', value: `${w.powerDbm} dBm`, onclick: () => (open = 'power') },
+    { id: 'sort', label: 'Sort by', value: SORT_LABELS[w.sort], stay: true, onclick: () => stepSort() },
+    { id: 'stop', label: 'Stop beacon after', value: durationText(w.stopAfterMin), stay: true, onclick: () => stepStopAfter() },
   ]);
 </script>
 
@@ -138,13 +121,9 @@
     {#if open === 'pct'}
       <BarMenu label="Tx percentage" align="left" items={pctItems} onclose={close} />
     {:else if open === 'more'}
-      <BarMenu label="More" items={moreItems} focus={from} onclose={close} />
+      <BarMenu label="More" items={moreItems} onclose={close} />
     {:else if open === 'power'}
-      <BarMenu label="Power" items={powerItems} onback={backToMore} onclose={close} />
-    {:else if open === 'stop'}
-      <BarMenu label="Stop beacon after" items={stopItems} onback={backToMore} onclose={close} />
-    {:else if open === 'sort'}
-      <BarMenu label="Sort by" items={sortItems} onback={backToMore} onclose={close} />
+      <BarMenu label="Power" items={powerItems} onclose={close} />
     {/if}
   </div>
 </section>

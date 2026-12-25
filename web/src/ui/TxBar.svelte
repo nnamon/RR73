@@ -44,9 +44,8 @@
     onmessages,
     onfindclear,
     onclear,
-    onsave,
     variant = 'phone',
-  }: { onmessages: () => void; onfindclear: () => void; onclear: () => void; onsave: () => void; variant?: Variant } = $props();
+  }: { onmessages: () => void; onfindclear: () => void; onclear: () => void; variant?: Variant } = $props();
 
   /** The panel lists Tx1 to Tx6; elsewhere they are in the messages sheet, from •••. */
   const listed = $derived(variant === 'panel');
@@ -129,10 +128,7 @@
     return () => document.documentElement.style.removeProperty('--rr-bar-h');
   });
 
-  /** ••• and the lists of choices that open from it. */
-  let menu = $state<'more' | 'answer' | 'hunt' | null>(null);
-  /** The item a list of choices opened from, focused on the way back. */
-  let menuFrom = $state<string | null>(null);
+  let menuOpen = $state(false);
   let scenarioOpen = $state(false);
   let callOpen = $state(false);
   let barEl: HTMLElement;
@@ -147,6 +143,7 @@
     { id: 'farthest', label: 'Farthest' },
     { id: 'new', label: 'New' },
   ];
+  const order = $derived(ORDERS.find((o) => o.id === settings.queueOrder) ?? ORDERS[0]);
 
   const HUNT_ORDERS: { id: HuntOrder; label: string }[] = [
     { id: 'unworked', label: 'Not worked' },
@@ -155,69 +152,50 @@
     { id: 'farthest', label: 'Farthest' },
     { id: 'new', label: 'New call' },
   ];
+  const huntOrder = $derived(HUNT_ORDERS.find((o) => o.id === settings.huntOrder) ?? HUNT_ORDERS[0]);
+
+  /** The choice after `now`, and the first after the last: what a tap on an order steps to. */
+  const after = <T,>(all: readonly T[], now: T): T => all[(all.indexOf(now) + 1) % all.length];
 
   function openMenu() {
     const r = variant !== 'phone' ? dockEl?.getBoundingClientRect() : undefined;
     menuAt = r ? { bottom: window.innerHeight - r.top, right: window.innerWidth - r.right } : null;
-    menuFrom = null;
-    menu = 'more';
+    menuOpen = true;
   }
 
   function closeMenu(focus: boolean) {
-    if (!menu) return;
-    menu = null;
+    if (!menuOpen) return;
+    menuOpen = false;
     if (focus) barEl?.querySelector<HTMLButtonElement>('[data-id=more]')?.focus();
-  }
-
-  /** Back to ••• from a list of choices, on the item that opened it. */
-  function backToMore() {
-    menuFrom = menu;
-    menu = 'more';
   }
 
   const onOff = (on: boolean) => (on ? 'On' : 'Off');
 
-  /** ••• in groups: the QSO under way, actions, how CQ and Hunt work, practice, and the display. */
-  const moreItems = $derived.by((): BarMenuItem[] => {
-    const groups: BarMenuItem[][] = [
-      [
-        ...(running || st.hunt ? [{ id: 'stop', label: 'Stop after this QSO', toggle: true, checked: st.stopAfter, onclick: () => setStopAfter(!st.stopAfter) }] : []),
-        ...(st.phase !== 'idle' || st.partner ? [{ id: 'end', label: 'End QSO', onclick: endQso }] : []),
-      ],
-      [
-        { id: 'call', label: 'Call a station', onclick: () => (callOpen = true) },
-        ...(listed ? [] : [{ id: 'messages', label: 'Edit messages', onclick: onmessages }]),
-        { id: 'clear-tx', label: 'Find clear Tx', onclick: onfindclear },
-        { id: 'tune', label: 'Tune for 10 s', onclick: () => startTune() },
-      ],
-      [
-        { id: 'repeat', label: 'Repeat CQ', toggle: true, checked: settings.run, value: onOff(settings.run), onclick: () => setRun(!settings.run) },
-        { id: 'answer', label: 'Answer order', value: ORDERS.find((o) => o.id === settings.queueOrder)?.label ?? ORDERS[0].label, opens: true, onclick: () => (menu = 'answer') },
-        { id: 'hunt', label: 'Hunt order', value: HUNT_ORDERS.find((o) => o.id === settings.huntOrder)?.label ?? HUNT_ORDERS[0].label, opens: true, onclick: () => (menu = 'hunt') },
-        { id: 'dupes', label: 'Work dupes', toggle: true, checked: settings.workDupes, value: onOff(settings.workDupes), onclick: () => void updateSettings({ workDupes: !settings.workDupes }) },
-        { id: 'parity', label: 'Transmit in', value: slotName(settings.cqParity), stay: true, onclick: () => void updateSettings({ cqParity: settings.cqParity === 'even' ? 'odd' : 'even' }) },
-        ...(settings.mode === 'FT8' ? [{ id: 'hound', label: 'Hound', toggle: true, checked: houndOn(), value: onOff(houndOn()), onclick: () => setHound(!houndOn()) }] : []),
-      ],
-      practice.on ? [{ id: 'scenario', label: 'Practice scenario', value: scenariosIn(settings.mode).find((s) => s.id === scenarioIn(practice.scenario, settings.mode))?.name, onclick: () => (scenarioOpen = true) }] : [],
-      [
-        { id: 'night', label: 'Night display', onclick: () => showNight() },
-        { id: 'save', label: 'Save slot', onclick: onsave },
-        { id: 'clear', label: 'Clear decodes', onclick: onclear },
-      ],
-    ];
-    const shown = groups.filter((g) => g.length);
-    return shown.flatMap((g, i) => g.map((item, j) => (j === g.length - 1 && i < shown.length - 1 ? { ...item, gap: true } : item)));
-  });
-
-  const answerItems: BarMenuItem[] = $derived(ORDERS.map((o) => ({ id: o.id, label: o.label, checked: o.id === settings.queueOrder, stay: true, onclick: () => (void updateSettings({ queueOrder: o.id }), backToMore()) })));
-  const huntItems: BarMenuItem[] = $derived(HUNT_ORDERS.map((o) => ({ id: o.id, label: o.label, checked: o.id === settings.huntOrder, stay: true, onclick: () => (void updateSettings({ huntOrder: o.id }), backToMore()) })));
+  /** •••: what ends the QSO, the actions, then the settings. A tap on a setting changes it in place, and the menu stays open. */
+  const moreItems: BarMenuItem[] = $derived([
+    ...(running || st.hunt ? [{ id: 'stop', label: 'Stop after this QSO', toggle: true, checked: st.stopAfter, onclick: () => setStopAfter(!st.stopAfter) }] : []),
+    ...(st.phase !== 'idle' || st.partner ? [{ id: 'end', label: 'End QSO', onclick: endQso }] : []),
+    { id: 'call', label: 'Call a station', onclick: () => (callOpen = true) },
+    ...(listed ? [] : [{ id: 'messages', label: 'Edit messages', onclick: onmessages }]),
+    { id: 'clear-tx', label: 'Find clear Tx', onclick: onfindclear },
+    { id: 'tune', label: 'Tune for 10 s', onclick: () => startTune() },
+    { id: 'night', label: 'Night display', onclick: () => showNight() },
+    { id: 'clear', label: 'Clear decodes', gap: true, onclick: onclear },
+    { id: 'repeat', label: 'Repeat CQ', toggle: true, checked: settings.run, value: onOff(settings.run), onclick: () => setRun(!settings.run) },
+    ...(settings.mode === 'FT8' ? [{ id: 'hound', label: 'Hound', toggle: true, checked: houndOn(), value: onOff(houndOn()), onclick: () => setHound(!houndOn()) }] : []),
+    { id: 'answer', label: 'Answer order', value: order.label, stay: true, onclick: () => void updateSettings({ queueOrder: after(ORDERS, order).id }) },
+    { id: 'dupes', label: 'Work dupes', toggle: true, checked: settings.workDupes, value: onOff(settings.workDupes), onclick: () => void updateSettings({ workDupes: !settings.workDupes }) },
+    { id: 'parity', label: 'Transmit in', value: slotName(settings.cqParity), stay: true, onclick: () => void updateSettings({ cqParity: settings.cqParity === 'even' ? 'odd' : 'even' }) },
+    { id: 'hunt', label: 'Hunt order', value: huntOrder.label, stay: true, gap: practice.on, onclick: () => void updateSettings({ huntOrder: after(HUNT_ORDERS, huntOrder).id }) },
+    ...(practice.on ? [{ id: 'scenario', label: 'Practice scenario', value: scenariosIn(settings.mode).find((s) => s.id === scenarioIn(practice.scenario, settings.mode))?.name, onclick: () => (scenarioOpen = true) }] : []),
+  ]);
 
   const txb = $derived(txButton(st.txEnabled, !!onAir || tx.tuning));
   const buttons: BarButton[] = $derived([
     { id: 'tx', label: txb.label, tone: txb.look === 'off' ? 'plain' : txb.look === 'on' ? 'soft' : 'air', pressed: st.txEnabled, dot: txb.look === 'air' ? 'blink' : 'still', onclick: () => setTxEnabled(!st.txEnabled) },
     { id: 'cq', label: 'CQ', tone: cqOn ? 'selected' : 'plain', pressed: cqOn, onclick: callCq },
     { id: 'hunt', label: 'Hunt', tone: st.hunt ? 'run' : 'plain', pressed: st.hunt, onclick: () => setHunt(!st.hunt) },
-    { id: 'more', label: 'More', icon: 'more', menu: { open: menu !== null }, onclick: () => (menu ? closeMenu(true) : openMenu()) },
+    { id: 'more', label: 'More', icon: 'more', menu: { open: menuOpen }, onclick: () => (menuOpen ? closeMenu(true) : openMenu()) },
     { id: 'halt', label: 'Halt', tone: 'halt', grow: true, kbd: variant === 'panel' && layout.pointer === 'mouse' ? 'esc' : undefined, onclick: () => halt() },
   ]);
 </script>
@@ -262,20 +240,14 @@
   {/if}
   <div class="dock" bind:this={dockEl}>
   <BarButtons {buttons} {variant} />
-  {#if menu === 'more'}
-    <BarMenu label="More" items={moreItems} at={menuAt} focus={menuFrom} onclose={closeMenu} />
-  {:else if menu === 'answer'}
-    <BarMenu label="Answer order" items={answerItems} at={menuAt} onback={backToMore} onclose={closeMenu} />
-  {:else if menu === 'hunt'}
-    <BarMenu label="Hunt order" items={huntItems} at={menuAt} onback={backToMore} onclose={closeMenu} />
-  {/if}
+  {#if menuOpen}<BarMenu label="More" items={moreItems} at={menuAt} onclose={closeMenu} />{/if}
   </div>
 </section>
 
 <ScenarioSheet bind:open={scenarioOpen} />
 <CallSheet bind:open={callOpen} />
 
-<svelte:window onkeydown={(e) => menu && e.key === 'Escape' && closeMenu(true)} />
+<svelte:window onkeydown={(e) => menuOpen && e.key === 'Escape' && closeMenu(true)} />
 
 <style>
   .bar {

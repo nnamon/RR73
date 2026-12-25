@@ -39,7 +39,6 @@ Up to 0.12 every screen was the phone layout stretched to the window: at 1440 x 
 
 ## Changes since
 
-- Save slot moved from the headers of Band activity and WSPR's spots to •••, at every size.
 - The Tx panel shows how Tx1 to Tx5 will read before a station is chosen ("… 9V1NE OJ11").
 - A map of the stations heard sits under Rx frequency, and beside or under WSPR's spots, in windows 640 pt high or more (docs/design/station-map.md). Under Rx frequency, a window with the bar along the bottom needs 900 pt. A button in the pane's header turns it off.
 - The Log's detail pane shows Statistics while no QSO is open (docs/design/log.md), where it was empty.

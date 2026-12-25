@@ -45,7 +45,7 @@
   import { clock } from '../../lib/state/now.svelte';
   import { settings, updateSettings } from '../../lib/state/settings.svelte';
   import { newHere, stationSet } from '../../lib/state/setup.svelte';
-  import { audio, band, type DecodedSlot } from '../../lib/state/station.svelte';
+  import { audio, band, recent, type DecodedSlot } from '../../lib/state/station.svelte';
   import { countryFile } from '../../lib/state/countries.svelte';
   import { device } from '../../lib/app/platform';
 
@@ -379,6 +379,10 @@
   </div>
 {/snippet}
 
+{#snippet saveSlot()}
+  <button class="save" disabled={!recent.slots.length} aria-label="Save slot" onclick={() => (saveOpen = true)}><Icon name="save" size={22} /></button>
+{/snippet}
+
 {#snippet map()}
   <DecodeMap slots={shown} {facts} filter={shownFilter} {hideWorked} {countries} {active} onselect={selectStation} oncall={(s) => callStation(s.decode, s.slotStartMs)} ondetail={showDetail} />
 {/snippet}
@@ -420,6 +424,7 @@
         <div class="phd">
           <h2 id="band-activity">Band activity</h2>
           {@render chipRow()}
+          {@render saveSlot()}
         </div>
         {@render decodes('Band activity, newest slot first')}
       </section>
@@ -444,7 +449,7 @@
     </div>
   </div>
   <div class="controls" data-part="controls">
-    <TxBar variant={layout.upright ? 'bottom' : 'panel'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} onsave={() => (saveOpen = true)} />
+    <TxBar variant={layout.upright ? 'bottom' : 'panel'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} />
   </div>
 {:else}
   <div class="middle" data-part="middle">
@@ -452,11 +457,12 @@
     <div class="filters">
       {@render chipRow()}
       <MapButton on={mapOpen} swap onclick={() => (mapOpen = !mapOpen)} />
+      {@render saveSlot()}
     </div>
     {#if mapOpen}<div class="map-box">{@render map()}</div>{:else}{@render decodes('Decodes, newest slot first')}{/if}
   </div>
   <div class="controls" data-part="controls">
-    <TxBar variant={layout.size === 'compact-height' ? 'side' : 'phone'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} onsave={() => (saveOpen = true)} />
+    <TxBar variant={layout.size === 'compact-height' ? 'side' : 'phone'} onmessages={() => (messagesOpen = true)} onfindclear={() => void findClear()} onclear={clearList} />
   </div>
 {/if}
 
@@ -557,6 +563,21 @@
   .chip:focus-visible .pill {
     outline: 2px solid var(--rr-accent);
     outline-offset: 1px;
+  }
+
+  .save {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--rr-tap);
+    height: var(--rr-tap);
+    margin: calc((var(--rr-filters) - var(--rr-tap)) / 2) 0;
+    color: var(--rr-accent);
+  }
+
+  .save:disabled {
+    opacity: 0.35;
   }
 
   .map-box {

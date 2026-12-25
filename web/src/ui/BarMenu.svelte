@@ -9,9 +9,7 @@
     checked?: boolean;
     /** A switch: `checked` is its state, and the menu stays open. */
     toggle?: boolean;
-    /** Opens a list of choices in this menu's place: chevrons after the value. */
-    opens?: boolean;
-    /** Ends a group: a wider separator after the item. */
+    /** A wider separator after the item. */
     gap?: boolean;
     /** Keeps the menu open after the tap, for items that step a value. */
     stay?: boolean;
@@ -31,10 +29,6 @@
    * through the items. It scrolls when it is taller than the screen allows, with the chosen item
    * in view. `align` puts it under the button that opened it; `at` fixes it to the window instead,
    * so a panel's edges cannot clip it.
-   *
-   * A list of choices opened from another menu takes that menu's place, with its name in a row at
-   * the top that leads back (`onback`), as an iOS submenu does. `focus` names the item to start
-   * from, so the way back ends on the item that opened the list.
    */
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
@@ -44,16 +38,12 @@
     label,
     align = 'right',
     at = null,
-    focus = null,
-    onback,
     onclose,
   }: {
     items: BarMenuItem[];
     label: string;
     align?: 'left' | 'right';
     at?: MenuAt | null;
-    focus?: string | null;
-    onback?: () => void;
     /** Called when the menu should close; `focus` returns focus to the button that opened it. */
     onclose: (focus: boolean) => void;
   } = $props();
@@ -63,8 +53,7 @@
   $effect(() => {
     void tick().then(() => {
       if (!el) return;
-      const from = focus ? el.querySelector<HTMLElement>(`[data-id="${focus}"]`) : null;
-      const chosen = from ?? el.querySelector<HTMLElement>('[role=menuitemradio][aria-checked=true]');
+      const chosen = el.querySelector<HTMLElement>('[role=menuitemradio][aria-checked=true]');
       (chosen ?? el.querySelector<HTMLElement>('[role^=menuitem]'))?.focus({ preventScroll: true });
       // The menu itself scrolls: scrollIntoView() would also slide the screen under it.
       if (chosen) el.scrollTop = chosen.offsetTop - (el.clientHeight - chosen.offsetHeight) / 2;
@@ -77,11 +66,6 @@
       onclose(true);
       return;
     }
-    if (e.key === 'ArrowLeft' && onback) {
-      e.preventDefault();
-      onback();
-      return;
-    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
     const all = [...(el?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])];
@@ -90,7 +74,7 @@
   }
 
   function act(item: BarMenuItem) {
-    if (!item.stay && !item.toggle && !item.opens) onclose(false);
+    if (!item.stay && !item.toggle) onclose(false);
     item.onclick();
   }
 
@@ -110,23 +94,17 @@
   bind:this={el}
   onkeydown={key}
 >
-  {#if onback}
-    <button class="mi back" role="menuitem" aria-label="Back to More" onclick={onback}>
-      <Icon name="back" size={15} />{label}
-    </button>
-  {/if}
   {#each items as item (item.id)}
     <button
       class="mi"
       class:gap={item.gap}
       role={role(item)}
       aria-checked={item.checked}
-      aria-haspopup={item.opens ? 'menu' : undefined}
       data-id={item.id}
       onclick={() => act(item)}
     >
       {item.label}
-      {#if item.value}<span class="v">{item.value}{#if item.opens}<Icon name="updown" size={13} />{/if}</span>{/if}
+      {#if item.value}<span class="v">{item.value}</span>{/if}
       {#if item.checked && !item.value}<Icon name="check" size={18} class="chk" />{/if}
     </button>
   {/each}
@@ -187,9 +165,7 @@
   }
 
   .mi.gap {
-    min-height: calc(var(--rr-tap) + var(--rr-space-2));
     border-bottom: var(--rr-space-2) solid var(--rr-fill);
-    box-shadow: none;
   }
 
   .mi:focus-visible {
@@ -197,23 +173,7 @@
     outline-offset: -2px;
   }
 
-  /* The way back from a list of choices, with the list's name. */
-  .mi.back {
-    position: sticky;
-    top: 0;
-    justify-content: flex-start;
-    background: var(--rr-sheet-card);
-    font-weight: var(--rr-weight-semibold);
-  }
-
-  .mi.back :global(.icon) {
-    color: var(--rr-accent);
-  }
-
   .v {
-    display: flex;
-    gap: var(--rr-space-1);
-    align-items: center;
     margin-left: auto;
     font-size: var(--rr-text-sub);
     color: var(--rr-label2);

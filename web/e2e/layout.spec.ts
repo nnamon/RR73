@@ -265,7 +265,6 @@ for (const theme of ['light', 'dark', 'sun'] as const) {
     for (const [item, title] of [
       ['Call a station', 'Call a station'],
       ['Edit messages', 'Messages'],
-      ['Save slot', 'Save a slot'],
       ['Practice scenario', 'Practice scenario'],
     ]) {
       await page.getByRole('region', { name: 'Transmit' }).getByRole('button', { name: 'More' }).click();
@@ -276,6 +275,11 @@ for (const theme of ['light', 'dark', 'sun'] as const) {
     await gap('Change band');
     await page.locator('body').press('?');
     await gap('Keyboard shortcuts');
+    // Save slot's button waits for a slot in FT8. WSPR has it in •••.
+    await page.evaluate(() => window.__rr73!.settings({ mode: 'WSPR' }));
+    await page.getByRole('region', { name: 'Beacon' }).getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Save slot' }).click();
+    await gap('Save a slot');
   });
 
   test(`logged notice sits inside the screen in ${theme}`, ci(theme, 375), async ({ page }, info) => {

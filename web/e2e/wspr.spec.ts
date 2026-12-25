@@ -154,20 +154,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('selected-marker')).toBeVisible();
     await bar.getByRole('button', { name: 'More' }).click();
     const menu = page.getByRole('menu', { name: 'More' });
-    await expect(menu.getByRole('menuitem')).toHaveText(['Transmit next slot', 'Tune for 10 s', /Power\s*37 dBm/, /Stop beacon after\s*1 h/, /Sort by\s*Distance/, 'Night display', 'Save slot', 'Clear spots']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Transmit next slot', 'Tune for 10 s', 'Night display', 'Save slot', 'Clear spots', /Power\s*37 dBm/, /Sort by\s*Distance/, /Stop beacon after\s*1 h/]);
     await shot(page, info, SHOTS, `${theme}-menu`, 300);
+    // A tap steps a setting to its next choice, and round to the first. The menu stays open.
+    for (const next of ['2 h', '4 h', '8 h', '12 h', 'Off', '30 min', '1 h']) {
+      await menu.getByRole('menuitem', { name: /Stop beacon after/ }).click();
+      await expect(menu.getByRole('menuitem', { name: /Stop beacon after/ })).toHaveText(`Stop beacon after ${next}`);
+    }
     await menu.getByRole('menuitem', { name: /Sort by/ }).click();
-    const sort = page.getByRole('menu', { name: 'Sort by' });
-    await expect(sort.getByRole('menuitemradio')).toHaveText(['Distance', 'SNR', 'Callsign']);
-    await sort.getByRole('menuitemradio', { name: 'SNR' }).click();
-    await expect(sort).toBeHidden();
     await expect(menu.getByRole('menuitem', { name: /Sort by/ })).toHaveText(/SNR/);
-    await expect(menu.getByRole('menuitem', { name: /Sort by/ })).toBeFocused();
-    await menu.getByRole('menuitem', { name: /Stop beacon after/ }).click();
-    const stop = page.getByRole('menu', { name: 'Stop beacon after' });
-    await expect(stop.getByRole('menuitemradio')).toHaveText(['Off', '30 min', '1 h', '2 h', '4 h', '8 h', '12 h']);
-    await stop.getByRole('menuitem', { name: 'Back to More' }).click();
-    await expect(menu.getByRole('menuitem', { name: /Stop beacon after/ })).toHaveText(/1 h/);
     await page.keyboard.press('Escape');
     expect((await calls(page)).slice(0, 3)).toEqual(['DU1IVT', 'VK6XLR', 'HS1FVL']);
 
@@ -181,6 +176,7 @@ for (const theme of ['light', 'dark'] as const) {
     await power.getByRole('menuitemradio', { name: '27 dBm · 500 mW' }).click();
     await expect(power).toBeHidden();
     await expect(bar.getByRole('status')).toHaveText(/Power set to 27 dBm/);
+    await bar.getByRole('button', { name: 'More' }).click();
     await expect(menu.getByRole('menuitem', { name: /^Power/ })).toHaveText(/27 dBm/);
     await page.keyboard.press('Escape');
 

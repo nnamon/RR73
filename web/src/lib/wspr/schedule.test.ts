@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEAD_MS, TX_PCTS, beaconOnSlot, onceSlotAt, durationText, firstTxSlot, gapSlots, minGapSlots, nextTxSlot, normalisePct, normaliseStopAfter, soonestSlot, stopsAtMs } from './schedule';
+import { LEAD_MS, TX_PCTS, beaconOnSlot, onceSlotAt, durationText, firstTxSlot, gapSlots, minGapSlots, nextStopAfter, nextTxSlot, normalisePct, normaliseStopAfter, soonestSlot, stopsAtMs } from './schedule';
 
 const at = (h: number, m: number, s = 0, ms = 0) => Date.UTC(2026, 9, 14, h, m, s, ms);
 
@@ -177,6 +177,13 @@ describe('Stop beacon after', () => {
     expect(durationText(0)).toBe('Off');
   });
 
+  it('steps through the ••• menu values, then Off', () => {
+    expect(nextStopAfter(0)).toBe(30);
+    expect(nextStopAfter(60)).toBe(120);
+    expect(nextStopAfter(90)).toBe(120);
+    expect(nextStopAfter(720)).toBe(0);
+    expect(nextStopAfter(1000)).toBe(0);
+  });
 });
 
 describe('Tx percentages', () => {

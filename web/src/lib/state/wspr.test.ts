@@ -14,7 +14,7 @@ vi.mock('../audio/unlock', async (importOriginal) => {
 });
 
 import { silentClipUri } from '../audio/unlock';
-import { addSlot, clearSpots, haltWspr, nextText, resetWspr, setBeacon, setBeaconStop, setPowerDbm, setSpotSort, setTxPct, tick, transmitNextSlot, wspr } from './wspr.svelte';
+import { addSlot, clearSpots, haltWspr, nextText, resetWspr, setBeacon, setPowerDbm, setTxPct, stepSort, stepStopAfter, tick, transmitNextSlot, wspr } from './wspr.svelte';
 import { WSPR_DEFAULTS, settings, updateSettings } from './settings.svelte';
 import { setup, stationSaved } from './setup.svelte';
 import { audio } from './station.svelte';
@@ -90,7 +90,7 @@ describe('the beacon', () => {
 
   it('applies a new Stop beacon after to a running beacon, from when it turned on', () => {
     setBeacon(true, at(14, 5, 28));
-    setBeaconStop(120, at(14, 5, 40));
+    stepStopAfter(at(14, 5, 40));
     expect(settings.wspr.stopAfterMin).toBe(120);
     expect(wspr.beacon.stopsAtMs).toBe(at(16, 5, 28));
     expect(wspr.notice?.text).toBe('Stop beacon after 2 h');
@@ -189,13 +189,15 @@ describe('spots', () => {
     expect(wspr.slots[0].spots[0]).toMatchObject({ call: 'PJ4/K1ABC', grid: 'FK52ud' });
   });
 
-  it('change order from the ••• menu, with a notice', () => {
+  it('change order from the ••• menu: distance, SNR, callsign, then distance', () => {
     expect(settings.wspr.sort).toBe('distance');
-    setSpotSort('snr');
+    stepSort();
     expect(settings.wspr.sort).toBe('snr');
     expect(wspr.notice?.text).toBe('Spots sorted by SNR');
-    setSpotSort('call');
+    stepSort();
     expect(settings.wspr.sort).toBe('call');
     expect(wspr.notice?.text).toBe('Spots sorted by callsign');
+    stepSort();
+    expect(settings.wspr.sort).toBe('distance');
   });
 });

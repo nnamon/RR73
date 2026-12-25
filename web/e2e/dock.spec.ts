@@ -166,7 +166,7 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   const menu = page.getByRole('menu', { name: 'More' });
   const items = menu.getByRole('menuitem').or(menu.getByRole('menuitemcheckbox'));
-  await expect(items).toHaveText(['Call a station', 'Edit messages', 'Find clear Tx', 'Tune for 10 s', 'Repeat CQ Off', 'Answer order First', 'Hunt order Not worked', 'Work dupes Off', 'Transmit in 1st (Even)', 'Hound Off', 'Night display', 'Save slot', 'Clear decodes']);
+  await expect(items).toHaveText(['Call a station', 'Edit messages', 'Find clear Tx', 'Tune for 10 s', 'Night display', 'Clear decodes', 'Repeat CQ Off', 'Hound Off', 'Answer order First', 'Work dupes Off', 'Transmit in 1st (Even)', 'Hunt order Not worked']);
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
@@ -174,31 +174,20 @@ test('the ••• menu holds the rest, acts on the first tap and closes with E
   // Values change in place; the menu stays open.
   await menu.getByRole('menuitem', { name: /^Transmit in/ }).click();
   await expect(menu.getByRole('menuitem', { name: /^Transmit in/ })).toHaveText('Transmit in 2nd (Odd)');
-  // Answer order opens its choices in the menu's place; a choice leads back to the item with its new value.
-  const top = async () => Math.round((await page.locator('header.top').boundingBox())!.y);
-  const y = await top();
-  await menu.getByRole('menuitem', { name: /^Answer order/ }).click();
-  const answer = page.getByRole('menu', { name: 'Answer order' });
-  await expect(answer.getByRole('menuitemradio')).toHaveText(['First', 'Strongest', 'Weakest', 'Farthest', 'New']);
-  await expect(answer.getByRole('menuitemradio', { name: 'First' })).toHaveAttribute('aria-checked', 'true');
-  await expect(answer.getByRole('menuitemradio', { name: 'First' })).toBeFocused();
-  // The menu opens without sliding the screen under it.
-  expect(await top()).toBe(y);
-  await answer.getByRole('menuitemradio', { name: 'Weakest' }).click();
-  await expect(answer).toBeHidden();
-  await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toHaveText('Answer order Weakest');
-  await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toBeFocused();
+  // An order steps to its next choice, and round to the first.
+  for (const next of ['Strongest', 'Weakest', 'Farthest', 'New', 'First', 'Strongest', 'Weakest']) {
+    await menu.getByRole('menuitem', { name: /^Answer order/ }).click();
+    await expect(menu.getByRole('menuitem', { name: /^Answer order/ })).toHaveText(`Answer order ${next}`);
+  }
+  // No tap has opened a list within the menu.
+  await expect(page.getByRole('menu')).toHaveCount(1);
+  await expect(items).toHaveCount(12);
   await menu.getByRole('menuitemcheckbox', { name: /^Work dupes/ }).click();
   await expect(menu.getByRole('menuitemcheckbox', { name: /^Work dupes/ })).toHaveAttribute('aria-checked', 'true');
-  await menu.getByRole('menuitem', { name: /^Hunt order/ }).click();
-  const hunt = page.getByRole('menu', { name: 'Hunt order' });
-  await expect(hunt.getByRole('menuitemradio')).toHaveText(['Not worked', 'Strongest', 'Newest', 'Farthest', 'New call']);
-  // Back leaves the choice as it was.
-  await hunt.getByRole('menuitem', { name: 'Back to More' }).click();
-  await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText('Hunt order Not worked');
-  await menu.getByRole('menuitem', { name: /^Hunt order/ }).click();
-  await hunt.getByRole('menuitemradio', { name: 'Strongest' }).click();
-  await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText('Hunt order Strongest');
+  for (const next of ['Strongest', 'Newest', 'Farthest', 'New call', 'Not worked', 'Strongest']) {
+    await menu.getByRole('menuitem', { name: /^Hunt order/ }).click();
+    await expect(menu.getByRole('menuitem', { name: /^Hunt order/ })).toHaveText(`Hunt order ${next}`);
+  }
   // Run is a setting: it starts nothing.
   await menu.getByRole('menuitemcheckbox', { name: /^Repeat CQ/ }).click();
   await expect(menu.getByRole('menuitemcheckbox', { name: /^Repeat CQ/ })).toHaveText('Repeat CQ On');

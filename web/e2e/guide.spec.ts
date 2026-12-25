@@ -115,7 +115,7 @@ test.describe('with the service worker', () => {
     await expect(answering.locator('.you code').first()).toHaveCSS('font-family', /mono|Mono|Menlo|Courier/);
     await expect(ladders.nth(3).getByText('Nothing decoded')).toHaveCount(4);
 
-    await expect(page.getByRole('table').first().getByRole('row')).toHaveCount(11);
+    await expect(page.getByRole('table').first().getByRole('row')).toHaveCount(10);
     await expect(page.getByRole('cell', { name: 'Repeat CQ', exact: true })).toBeVisible();
   });
 

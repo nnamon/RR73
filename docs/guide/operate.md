@@ -11,6 +11,7 @@ Operate is where you work stations: the waterfall at the top, the decode list un
 5. A CQ.
 6. Filters.
 7. Map of the stations heard.
+8. Saves a recent slot as a recording.
 
 ## The waterfall
 

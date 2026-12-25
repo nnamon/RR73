@@ -4,13 +4,14 @@
    * and the bottom bar with Beacon, the Tx percentage, Map, ••• and Halt (WsprBar).
    *
    * The middle and the controls are the pane's two parts (data-part), placed by the frame. In
-   * regular width the middle gets a header with the sort and the map's switch, the spots line up
-   * in columns under their names, and the map stands beside them, or under them in a narrow
-   * window. On a phone the bar's Map button puts the map in the list's place.
+   * regular width the middle gets a header with the sort, the map's switch and Save slot, the
+   * spots line up in columns under their names, and the map stands beside them, or under them in a
+   * narrow window. On a phone the bar's Map button puts the map in the list's place.
    */
   import { layout } from '../../lib/app/layout.svelte';
   import { SORT_LABELS, SPOT_SORTS } from '../../lib/wspr/spots';
   import { tick } from 'svelte';
+  import Icon from '../../ui/Icon.svelte';
   import MapButton from '../../ui/MapButton.svelte';
   import SaveSlotSheet from '../../ui/SaveSlotSheet.svelte';
   import SetUp from '../../ui/SetUp.svelte';
@@ -107,6 +108,7 @@
         {/each}
       </div>
       {#if layout.tall}<MapButton on={settings.mapPane} onclick={() => void updateSettings({ mapPane: !settings.mapPane })} />{/if}
+      <button class="save" aria-label="Save slot" onclick={() => (saveOpen = true)}><Icon name="save" size={22} /></button>
     </div>
   {/if}
   <div class="body">
@@ -248,7 +250,7 @@
     margin-top: var(--rr-space-6);
   }
 
-  /* Regular width: a 44 pt header with the sort. */
+  /* Regular width: a 44 pt header with the sort, the map's switch and Save slot. */
   .phd {
     display: flex;
     flex: none;
@@ -306,5 +308,15 @@
   .chip:focus-visible .pill {
     outline: 2px solid var(--rr-accent);
     outline-offset: 1px;
+  }
+
+  .save {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--rr-tap);
+    height: var(--rr-tap);
+    color: var(--rr-accent);
   }
 </style>
