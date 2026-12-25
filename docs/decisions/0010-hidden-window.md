@@ -60,4 +60,4 @@ Receive while hidden: every slot RR73 did not transmit in was decoded and none w
 
 ## Changes since
 
-- 24 December 2026, proposed on `feat/next-level`: a station that starts calling while the page is hidden is named in the page's title until the page shows again (`lib/state/called.svelte.ts`). Settings › FT8 and FT4 › Notify when a station calls, off by default, adds a browser notification. It is silent, because the default output may be the radio. The switch shows only where capture survives a hidden page, and not in the desktop app, whose web view has no notifications of its own. Not tested on a device: how Windows shows the notification.
+- 25 December 2026, in 0.30.0: a station that starts calling while the page is hidden is named in the page's title until the page shows again (`lib/state/called.svelte.ts`). Settings › FT8 and FT4 › Notify when a station calls, off by default, adds a browser notification. It is silent, because the default output may be the radio. The switch shows only where capture survives a hidden page, and not in the desktop app, whose web view has no notifications of its own. Not tested on a device: how Windows shows the notification.

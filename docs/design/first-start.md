@@ -1,8 +1,8 @@
 # First start
 
-Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
+Status: accepted 2026-12-25, released in 0.30.0.
 
-Up to 0.28.7 a new install opened on an empty list with a link to the guide. The callsign and grid were in Settings › Station, and a tap on CQ answered "Set callsign and grid in Settings" in the status line.
+Up to 0.29.0 a new install opened on an empty list with a link to the guide. The callsign and grid were in Settings › Station, and a tap on CQ answered "Set callsign and grid in Settings" in the status line.
 
 ## What a new operator gets
 

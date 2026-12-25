@@ -1,8 +1,8 @@
 # Search in Settings
 
-Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
+Status: accepted 2026-12-25, released in 0.30.0.
 
-Settings has 155 rows over 17 screens, and the guide 82 sections over 14 pages. Up to 0.28.7 finding a row meant knowing its screen.
+Settings has 155 rows over 17 screens, and the guide 82 sections over 14 pages. Up to 0.29.0 finding a row meant knowing its screen.
 
 ## What it does
 

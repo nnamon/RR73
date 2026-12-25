@@ -4,14 +4,15 @@ This page records where RR73 stands, so that anyone picking the project up (a pe
 
 ## Where it stands
 
-The latest release is 0.29.0 (24 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release, and `main` is its commit.
+The latest release is 0.30.0 (25 December 2026), live at https://nnamon.github.io/RR73/ with desktop installers on the GitHub release. Nothing is in progress: `main` is the release commit, and no branch carries unreleased work.
 
-`feat/next-level` is a proposal on that commit, in a local worktree and not pushed. It waits for the owner's approval, as a whole or in part. Each feature has its own commit, but Statistics, Heard you and a station's details draw their maps with the station map's code, so leaving that out takes a rebuild of those three. The changelog's Unreleased section lists what an operator sees. The design documents for the [station map](design/station-map.md), [search in Settings](design/settings-search.md) and [first start](design/first-start.md), the Log's [search and Statistics](design/log.md) and experiment [0016](experiments/0016-deeper-subtraction.md) give the reasons.
+The design documents for the [station map](design/station-map.md), [search in Settings](design/settings-search.md) and [first start](design/first-start.md), the Log's [search and Statistics](design/log.md) and experiment [0016](experiments/0016-deeper-subtraction.md) give the reasons for what 0.30.0 adds.
 
 The last releases, newest first:
 
 | Version | Change |
 | --- | --- |
+| 0.30.0 | Decoder experiment 0016: 4.9 % more FT8 messages on 2499 recorded slots. A map of the stations heard on Operate and in WSPR; Statistics and a wider search in the Log; callsign and grid asked for on Operate at first start; search in Settings; one list in small windows and on an iPhone SE on its side |
 | 0.29.0 | Rig control for the Yaesu FT-991A and FT-891, built from Yaesu's documents; Connect radio keeps the permission of a cable with 2 serial ports on macOS and Linux |
 | 0.28.7 | iPhone and iPad follow a microphone that appears after audio starts; a chosen input that returns starts again; Radio and audio shows the input in use |
 | 0.28.6 | On-screen text, the guide, the README and Version history rewritten to the style guide; the copy lint stops forcing fragments |
@@ -31,7 +32,7 @@ These need the owner's radio or devices, and nothing that depends on them should
 - **Bluetooth receive audio.** Following a late microphone (0.28.7) is not tested on a device. A FiiO BTR5 on an iPhone sends audio, but Voice Recorder hears nothing from the cable either; the BTR5's own microphone may be the one in use. The owner's BTR13 works.
 - **Timing on the air.** Correct Tx timing, decode timing on a phone, and the Tx delay through Bluetooth audio on iOS.
 - **On the air.** Contest exchange, LQ8 against another LQ8 station, and whether Wavelog accepts LQ8 as `MODE DATA` with `SUBMODE LQ8` (a refusal shows the QSO under To do, which the owner accepted).
-- **The proposal's screens on real devices.** Pinch and drag on the map, the keyboard over the search in Settings, the return key between Callsign and Grid, a phone on its side with its insets, the decoder's time per slot on an iPhone, and how Windows shows the notification of a caller.
+- **The new screens of 0.30.0 on real devices.** Pinch and drag on the map, the keyboard over the search in Settings, the return key between Callsign and Grid, a phone on its side with its insets, the decoder's time per slot on an iPhone, and how Windows shows the notification of a caller.
 - **Weekly data refresh.** A scheduled CI job that refreshes the country file and the POTA and SOTA lists between releases. The owner hasn't decided whether they want it.
 
 Held until rig control is tested on the radios: warnings about radio settings (NR, NB and similar), ALC and SWR meters in Tune, WSPR power read from the radio, radio profiles, and the IC-705 level profile for the iPhone.

@@ -1,6 +1,6 @@
 # The station map
 
-Status: proposed on `feat/next-level`, 24 December 2026, waiting for the owner's approval.
+Status: accepted 2026-12-25, released in 0.30.0.
 
 A map of the stations being heard, drawn around the operator. The decode list gives callsigns and grids; the map shows which way the band is open, how far, and where each station is. It works offline, takes nothing from a map service, and shows only what RR73 has decoded, logged or been told by PSK Reporter.
 
