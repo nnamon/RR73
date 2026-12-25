@@ -2,7 +2,7 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
-## Unreleased
+## 0.30.1 · 2026-12-25
 
 - Rewrote interface text, error messages, the guide and Version history in natural English.
 
