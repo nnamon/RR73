@@ -48,6 +48,9 @@ User-visible changes to RR73, newest first. Each release is tagged `v<version>` 
 - On a phone on its side, Halt shows whole while the audio banner is up, and sheets taller than the screen scroll from their title.
 - On a phone on its side, the list, the banner and the back button keep clear of the notch.
 - An iPhone SE on its side shows the list beside the waterfall and the buttons.
+- A small window on a computer or an iPad that is wider than tall does the same (2 lists side by side had cut most messages short).
+- On a phone on its side, the line with the selected station shows its distance whole.
+- The row of a long message being sent shows it whole on a phone.
 - On a phone or an iPad on its side, the notice of a logged QSO no longer covers Halt.
 - On an iPad or a computer, and on a phone on its side, the list in Settings scrolls to the section that is open.
 

@@ -5,7 +5,7 @@
 // layout-checks.ts); the review projects run every theme at both sizes and save the screenshots.
 import { expect, test, type Page } from './test';
 import { fileURLToPath } from 'node:url';
-import { checkLayout, ci, gapUnderTitle, shot, smallTargets } from './layout-checks';
+import { checkLayout, ci, cutTexts, gapUnderTitle, shot, smallTargets } from './layout-checks';
 import { LOG_SHEETS, SCREENS, open } from './screens';
 
 const SHOTS = fileURLToPath(new URL('../test-results/screens', import.meta.url));
@@ -411,6 +411,13 @@ test('with room for the band alone, its name starts at the edge of its button', 
   await expect(button.locator('.mode')).toBeHidden();
   const [box, name] = [(await button.boundingBox())!, (await button.locator('.b').boundingBox())!];
   expect(name.x - box.x).toBeCloseTo(6, 0);
+});
+
+test('a long message being sent shows whole in the list', ci('light', 375), async ({ page }) => {
+  await open(page, '#/operate', 'light');
+  await page.evaluate(() => window.__rr73!.ftOnAir(Math.floor(Date.now() / 15_000) * 15_000, '<PJ4/K1ABC> 9V1NE R-14', 3));
+  await expect(page.locator('.c-msg', { hasText: '<PJ4/K1ABC> 9V1NE R-14' })).toBeVisible();
+  expect(await cutTexts(page, '.c-msg')).toEqual([]);
 });
 
 test('Settings shows no Rig control where the browser has no Web Serial', ci('light', 375), async ({ page }) => {

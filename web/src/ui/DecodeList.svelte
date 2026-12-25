@@ -436,6 +436,11 @@
     text-align: right;
   }
 
+  /* One value beside what we send needs no column, and leaves its room to the message. */
+  .c-tag ~ .c-num {
+    min-width: 0;
+  }
+
   /* A narrow list, as Rx frequency is on an iPad and the decodes are on a small phone on its side:
      the message keeps its whole width, and the frequency gives way to it. A fraction of a point
      off the message would end it in an ellipsis, hence the steep ratio. */
@@ -453,6 +458,7 @@
 
     .c-tag ~ .c-num {
       flex-basis: auto;
+      min-width: 3.6em;
     }
   }
 

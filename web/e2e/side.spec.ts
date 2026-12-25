@@ -1,7 +1,9 @@
 // A phone on its side with its insets: 59 pt for the notch on each side and 21 pt for the home
 // indicator on an iPhone 15, none on an iPhone SE. Playwright reports none, so each test sets the
 // tokens that carry them. Audio stays off, so its banner takes 56 pt of a short screen, and the
-// decodes come through the screen-review hooks. Runs in WebKit with touch (playwright.config.ts).
+// decodes come through the screen-review hooks. Small windows on a computer and an iPad in Split
+// View, some of which share the phone's layout, are here too. Runs in WebKit with touch
+// (playwright.config.ts).
 import { expect, test, type Page } from './test';
 import { cutTexts } from './layout-checks';
 import { SLOT, d, inject, rowOf } from './operate-checks';
@@ -31,8 +33,10 @@ async function hold(page: Page, s: Screen) {
     root.setProperty('--rr-safe-bottom', `${foot}px`);
   }, s);
   // The app follows the window in its own time.
-  await expect(page.locator('html')).toHaveAttribute('data-size', s.height < 500 ? 'compact-height' : 'regular');
+  await expect(page.locator('html')).toHaveAttribute('data-size', s.height < 500 || (s.width > s.height && s.width < 960) ? 'compact-height' : 'regular');
 }
+
+const windowOf = (width: number, height: number): Screen => ({ name: `window of ${width} x ${height}`, width, height, side: 0, foot: 0 });
 
 const settings = (page: Page, s: Record<string, unknown>) => page.evaluate((v) => window.__rr73!.settings({ callsign: '9V1NE', grid: 'OJ11', freqPicked: true, ...v }), s);
 
@@ -175,6 +179,62 @@ test('messages and callsigns stay whole in the narrowest lists', async ({ page }
     expect(await cutTexts(page, '.sr .msg'), `the message on air on an ${s.name}`).toEqual([]);
     // A grid of 6 characters gives way to a compound callsign, one of 4 stays whole.
     expect((await cutTexts(page, '.sr .grid')).filter((g) => g.length <= 4), `grids on an ${s.name}`).toEqual([]);
+  }
+});
+
+test('small and short windows keep the messages, the status and Halt whole', async ({ page }) => {
+  await open(page, SE, { rxHz: 1500 });
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('<PJ4/K1ABC> 9V1DE RR73', -7, 1490), d('VE3/XE7EA <JH5AZG> 73', -19, 1500), d('CQ NA K9KCF DN49', -12, 1510), d('CQ VK3ZOI QF22', -14, 1520)]);
+  await rowOf(page, 'CQ VK3ZOI QF22').dblclick();
+  await page.evaluate((s) => window.__rr73!.ftOnAir(s, 'VK3ZOI 9V1NE R-14', 3), now);
+  const map = page.getByTestId('station-map').filter({ visible: true });
+  // Two thirds of an iPad in Split View, windows on a computer, and laptops with the browser's bars.
+  for (const [width, height, maps] of [
+    [700, 600, 0],
+    [748, 744, 0],
+    [800, 600, 0],
+    [959, 600, 0],
+    [960, 600, 0],
+    [960, 700, 1],
+    [795, 820, 0],
+    [1280, 585, 0],
+    [1366, 625, 0],
+    [820, 1180, 1],
+    [1180, 820, 1],
+  ]) {
+    const s = windowOf(width, height);
+    await hold(page, s);
+    await expect(map, s.name).toHaveCount(maps);
+    await expect(page.locator('.c-msg', { hasText: 'VE3/XE7EA <JH5AZG> 73' }).filter({ visible: true }).first(), s.name).toBeVisible();
+    expect(await cutTexts(page, '.c-msg'), s.name).toEqual([]);
+    expect(await cutTexts(page, '.bar .status .msg'), s.name).toEqual([]);
+    const halt = await box(page, '[data-id=halt]');
+    expect(halt.bottom, s.name).toBeLessThanOrEqual(height);
+    expect(halt.height, s.name).toBeGreaterThanOrEqual(44);
+    // The panel lists its messages with room for one at least, and the one in turn is in view.
+    const list = page.locator('.panel .msgs').filter({ visible: true });
+    if ((await list.count()) === 0) continue;
+    expect((await list.boundingBox())!.height, s.name).toBeGreaterThanOrEqual(34);
+    await expect(list.getByRole('radio', { checked: true }), s.name).toBeInViewport({ ratio: 0.9 });
+  }
+});
+
+test('the station selected shows whole beside the buttons', async ({ page }) => {
+  await open(page, SE);
+  const now = Date.now() - (Date.now() % SLOT);
+  await inject(page, now - SLOT, [d('CQ VK3ZOI QF22', -7, 902), d('CQ PJ4/K1ABC FK52', -12, 1510)]);
+  const line = page.locator('.bar .status .msg');
+  for (const s of [SE, MINI, IPHONE, MAX]) {
+    await hold(page, s);
+    for (const [row, text] of [
+      ['CQ VK3ZOI QF22', /^VK3ZOI · QF22 · [\d,]+ km$/],
+      ['CQ PJ4/K1ABC FK52', /^PJ4\/K1ABC · FK52 · [\d,]+ km$/],
+    ] as const) {
+      await rowOf(page, row).click();
+      await expect(line).toHaveText(text);
+      expect(await cutTexts(page, '.bar .status .msg'), `on an ${s.name}`).toEqual([]);
+    }
   }
 });
 

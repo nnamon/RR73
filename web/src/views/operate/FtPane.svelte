@@ -427,7 +427,7 @@
         <div class="phd">
           <h2 id="rx-frequency">Rx frequency</h2>
           <span class="v">{settings.rxHz} Hz</span>
-          {#if layout.tall}<MapButton on={settings.mapPane} onclick={() => void updateSettings({ mapPane: !settings.mapPane })} />{/if}
+          {#if layout.mapUnder}<MapButton on={settings.mapPane} onclick={() => void updateSettings({ mapPane: !settings.mapPane })} />{/if}
         </div>
         <div class="list" role="region" aria-label="Rx frequency, newest slot first" data-testid="rx-list" data-keys="list">
           {#if rxItems.length}
@@ -439,7 +439,7 @@
             </div>
           {/if}
         </div>
-        {#if layout.tall && settings.mapPane}<div class="map-box">{@render map()}</div>{/if}
+        {#if layout.mapUnder && settings.mapPane}<div class="map-box">{@render map()}</div>{/if}
       </section>
     </div>
   </div>
@@ -667,6 +667,9 @@
 
   .pane.rx {
     flex: 1;
+
+    /* A row being sent with a message of 22 characters, the longest, shows whole. */
+    min-width: 304px;
 
     /* Room for the line, which the rows' tints and the map would cover. */
     padding-left: var(--rr-hairline);

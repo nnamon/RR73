@@ -160,6 +160,13 @@
     overflow: hidden;
   }
 
+  /* A small window on a computer is taller than a phone on its side: the waterfall takes up to half of it. */
+  @media (height >= 500px) {
+    .compact-height {
+      grid-template-rows: auto auto minmax(0, 50dvh) minmax(max-content, 1fr);
+    }
+  }
+
   .compact-height > :global([data-part='middle']) {
     contain: size;
   }

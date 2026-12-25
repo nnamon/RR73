@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sizeClassOf, uprightOf } from './layout.svelte';
+import { mapUnderOf, sizeClassOf, uprightOf } from './layout.svelte';
 
 describe('size classes', () => {
   it('gives windows under 700 pt wide and 500 pt tall or more the phone layout', () => {
@@ -11,7 +11,7 @@ describe('size classes', () => {
       [507, 1180],
       [694, 1024],
       [699, 1200],
-      [667, 500],
+      [600, 500],
     ]) {
       expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact');
     }
@@ -29,6 +29,16 @@ describe('size classes', () => {
     ]) {
       expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact-height');
     }
+    // Wider than tall without room for two lists beside the panel: small windows on a computer, and
+    // an iPad mini in two thirds of Split View.
+    for (const [w, h] of [
+      [667, 500],
+      [748, 744],
+      [800, 600],
+      [959, 700],
+    ]) {
+      expect(sizeClassOf(w, h), `${w} x ${h}`).toBe('compact-height');
+    }
     // Too narrow for the list beside the controls: an iPhone 5 on its side, a phone's keyboard up.
     for (const [w, h] of [
       [568, 320],
@@ -41,7 +51,9 @@ describe('size classes', () => {
 
   it('gives the rest regular width', () => {
     for (const [w, h] of [
-      [700, 500],
+      [960, 500],
+      [700, 700],
+      [795, 820],
       [820, 1180],
       [1180, 820],
       [1440, 900],
@@ -59,5 +71,27 @@ describe('size classes', () => {
     // Not regular: no transmit panel either way.
     expect(uprightOf(393, 852)).toBe(false);
     expect(uprightOf(852, 393)).toBe(false);
+  });
+
+  it('puts the map under Rx frequency where both have room', () => {
+    // iPads on their side and upright, a laptop, a desktop.
+    for (const [w, h] of [
+      [1024, 768],
+      [1133, 744],
+      [1366, 645],
+      [820, 1180],
+      [744, 1133],
+      [981, 1024],
+    ]) {
+      expect(mapUnderOf(w, h), `${w} x ${h}`).toBe(true);
+    }
+    // iPads in two thirds of Split View, a laptop with the browser's bars.
+    for (const [w, h] of [
+      [795, 820],
+      [808, 834],
+      [1366, 625],
+    ]) {
+      expect(mapUnderOf(w, h), `${w} x ${h}`).toBe(false);
+    }
   });
 });

@@ -3,9 +3,10 @@
  *
  * - compact: under 700 pt wide. The phone layout, also iPad Slide Over and Split View up to half
  *   the screen.
- * - compact height: 640 pt wide or more and under 500 pt tall, a phone on its side. Operate puts
- *   the decodes on the left and the waterfall and controls on the right; Log, Spots and Settings
- *   show their list and detail side by side.
+ * - compact height: 640 pt wide or more and under 500 pt tall, a phone on its side, and windows
+ *   under 960 pt wide that are wider than tall. Operate puts the decodes on the left and the
+ *   waterfall and controls on the right; Log, Spots and Settings show their list and detail side
+ *   by side.
  * - regular: everything else, iPad and desktop. Tabs in the top bar, Operate with Band activity,
  *   Rx frequency and the transmit panel, list and detail elsewhere. A window taller than wide (an
  *   iPad upright) keeps Operate's controls in a bar along the bottom.
@@ -22,18 +23,27 @@ export const REGULAR_MIN_WIDTH = 700;
 export const REGULAR_MIN_HEIGHT = 500;
 /** The narrowest phone on its side, pt: an iPhone SE is 667 wide. */
 export const SIDE_MIN_WIDTH = 640;
+/** Two lists beside the transmit panel show their messages whole from this width, pt. */
+export const PANEL_MIN_WIDTH = 960;
 
 export function sizeClassOf(width: number, height: number): SizeClass {
-  if (height < REGULAR_MIN_HEIGHT) return width < SIDE_MIN_WIDTH ? 'compact' : 'compact-height';
+  if (height < REGULAR_MIN_HEIGHT || (width > height && width < PANEL_MIN_WIDTH)) return width < SIDE_MIN_WIDTH ? 'compact' : 'compact-height';
   return width < REGULAR_MIN_WIDTH ? 'compact' : 'regular';
 }
 
 /** Windows shorter than this have no room for the station map under a list, pt. */
 export const MAP_MIN_HEIGHT = 640;
+/** The same for Operate's Rx frequency with the bar along the bottom, pt: an iPad in two thirds of Split View is 820. */
+export const MAP_MIN_HEIGHT_UPRIGHT = 900;
 
 /** Regular width in a window taller than wide: Operate keeps a bottom bar. */
 export function uprightOf(width: number, height: number): boolean {
   return sizeClassOf(width, height) === 'regular' && height > width;
+}
+
+/** Room for the station map under Rx frequency. */
+export function mapUnderOf(width: number, height: number): boolean {
+  return height >= (uprightOf(width, height) ? MAP_MIN_HEIGHT_UPRIGHT : MAP_MIN_HEIGHT);
 }
 
 /**
@@ -52,11 +62,12 @@ function initialPointer(): PointerKind {
 const w = typeof window === 'undefined' ? 393 : window.innerWidth;
 const h = typeof window === 'undefined' ? 852 : window.innerHeight;
 
-export const layout = $state<{ size: SizeClass; upright: boolean; tall: boolean; pointer: PointerKind }>({
+export const layout = $state<{ size: SizeClass; upright: boolean; tall: boolean; mapUnder: boolean; pointer: PointerKind }>({
   size: sizeClassOf(w, h),
   upright: uprightOf(w, h),
   /** MAP_MIN_HEIGHT or taller. */
   tall: h >= MAP_MIN_HEIGHT,
+  mapUnder: mapUnderOf(w, h),
   pointer: initialPointer(),
 });
 
@@ -73,6 +84,7 @@ function apply() {
   if (size !== layout.size) layout.size = size;
   if (upright !== layout.upright) layout.upright = upright;
   if (height >= MAP_MIN_HEIGHT !== layout.tall) layout.tall = height >= MAP_MIN_HEIGHT;
+  if (mapUnderOf(width, height) !== layout.mapUnder) layout.mapUnder = mapUnderOf(width, height);
   const root = document.documentElement;
   root.dataset.size = size;
   if (upright) root.dataset.upright = '';

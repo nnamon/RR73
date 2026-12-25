@@ -13,8 +13,8 @@
    * width: a 336 pt column on the right with the status, the steps, Tx1 to Tx6 (a click sends one
    * next; Edit opens the messages sheet, which leaves •••), the buttons at their own widths and
    * Halt, 304 x 64 pt, the largest control. `bottom`, regular width taller than wide: a bar along
-   * the bottom with Halt 240 x 64 pt on the right. `side`, a phone on its side: the column under
-   * the waterfall, with Halt across it.
+   * the bottom with Halt 240 x 64 pt on the right. `side`, a phone on its side or a small window
+   * wider than tall: the column under the waterfall, with Halt across it.
    */
   import BarButtons, { type BarButton } from './BarButtons.svelte';
   import BarMenu, { type BarMenuItem, type MenuAt } from './BarMenu.svelte';
@@ -112,6 +112,18 @@
   // The floating notices (App.svelte) sit above this bar; 0 while Operate is hidden, and beside
   // a panel or a column, which leave the bottom edge to the list.
   let barH = $state(0);
+  /** The panel has room for one message, pt: --rr-panel-tall (tokens.css) less 5 messages, and less the steps outside a QSO. */
+  const listFits = $derived(barH === 0 || barH >= (stepList.length ? 362 : 328));
+  let msgsEl: HTMLDivElement | undefined = $state();
+  // In a short window the list scrolls, so the message in turn is brought into view.
+  $effect(() => {
+    const row = st.current === null ? undefined : (msgsEl?.children[txNums(st.config.mode).indexOf(st.current)] as HTMLElement | undefined);
+    if (!msgsEl || !row || !barH) return;
+    const top = row.offsetTop - msgsEl.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < msgsEl.scrollTop) msgsEl.scrollTop = top;
+    else if (bottom > msgsEl.scrollTop + msgsEl.clientHeight) msgsEl.scrollTop = bottom - msgsEl.clientHeight;
+  });
   $effect(() => {
     document.documentElement.style.setProperty('--rr-bar-h', `${variant === 'phone' || variant === 'bottom' ? barH : 0}px`);
     return () => document.documentElement.style.removeProperty('--rr-bar-h');
@@ -230,7 +242,7 @@
       <h2 id="tx-messages">Messages</h2>
       <button class="edit" onclick={onmessages}>Edit messages</button>
     </div>
-    <div class="msgs" role="radiogroup" aria-labelledby="tx-messages">
+    <div class="msgs" class:gone={!listFits} role="radiogroup" aria-labelledby="tx-messages" bind:this={msgsEl}>
       {#each txNums(st.config.mode) as n (n)}
         <button
           class="m"
@@ -387,6 +399,17 @@
     font-size: var(--rr-text-foot);
   }
 
+  /* The column is narrow: a note that doesn't fit beside the line wraps out of sight, and the line stays whole. */
+  .side .status {
+    flex-wrap: wrap;
+    height: var(--rr-leading-row);
+    overflow: hidden;
+  }
+
+  .side .msg {
+    max-width: 100%;
+  }
+
   .panel .steps,
   .bottom .steps,
   .side .steps {
@@ -428,7 +451,7 @@
     box-shadow: inset var(--rr-hairline) 0 0 var(--rr-sep-strong);
   }
 
-  /* In a short window the messages give way; the status and the steps keep their height. */
+  /* In a short window the messages give way; the status and the steps under way keep their height. */
   .panel .status {
     flex: none;
     flex-direction: column;
@@ -438,6 +461,12 @@
 
   .panel .steps {
     flex: none;
+  }
+
+  /* With no QSO, the steps' empty row gives its height to the messages first. */
+  .panel .steps[aria-hidden] {
+    flex: 0 9999 var(--rr-steps-tall);
+    min-height: 0;
   }
 
   .panel .msg {
@@ -480,6 +509,10 @@
     overflow: hidden auto;
     border-radius: var(--rr-radius-l);
     background: var(--rr-surface);
+  }
+
+  .gone {
+    display: none;
   }
 
   .m {
