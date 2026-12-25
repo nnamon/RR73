@@ -941,7 +941,7 @@ pub fn refine(
     } else {
         0.0
     };
-    // The frequency error turns the match of each symbol by the same angle from the one before.
+    // The turn per symbol is the frequency error: for a signal that drifts, the error at its middle.
     let error = steady_turning(&turns_by_part(symbols(best.1), tones.len()), tones.len()).turn;
     let start = ((from_block + best.1) as f64 + frac) * d as f64;
     Placement {
