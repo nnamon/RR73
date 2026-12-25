@@ -358,6 +358,7 @@ impl DecodeSession {
         let mut hyps: Vec<Hypothesis> = ap::cq_hypothesis(audio.mode).into_iter().collect();
         if let Some(c) = ctx.ap.as_ref() {
             hyps.extend(ap::hypotheses(audio.mode, c));
+            c.callsigns().for_each(|call| ctx.hashes.insert(&call));
         }
         Self {
             layout,

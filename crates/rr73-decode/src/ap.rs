@@ -26,7 +26,8 @@ use crate::layout::CODEWORD_BITS;
 use crate::ldpc::{LdpcDecoder, LdpcOutcome, LdpcScratch, ParityGraph, SumProduct};
 use crate::validate::{Validated, Validator};
 
-/// What a QSO under way lets the decoder expect.
+/// What a QSO under way lets the decoder expect. Its callsigns count as heard: their hashes resolve,
+/// and messages found by OSD may carry them with `/P`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ApContext {
     /// The operator's callsign, as sent: 9V1NE.
@@ -35,6 +36,16 @@ pub struct ApContext {
     pub dx_call: Option<String>,
     /// The other station's audio frequency (tone 0), in Hz, if known.
     pub dx_hz: Option<f32>,
+}
+
+impl ApContext {
+    /// The callsigns that are ones, for the table of those heard.
+    pub(crate) fn callsigns(&self) -> impl Iterator<Item = Callsign> {
+        [Some(&self.my_call), self.dx_call.as_ref()]
+            .into_iter()
+            .flatten()
+            .filter_map(|c| Callsign::new(c.trim()).ok())
+    }
 }
 
 /// The kind of knowledge an AP decode used, for reports.

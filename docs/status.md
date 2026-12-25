@@ -40,7 +40,7 @@ Held until rig control is tested on the radios: warnings about radio settings (N
 
 In the owner's order of priority, decoding first:
 
-1. **Decoder.** Experiment 0016 cut the misses beside another signal on the 6 public receivers from 1144 to 612. Overlap is still the largest cause among the 1269 left, and 376 of those 612 fail even with every other known signal subtracted. The 265 strong misses that stand alone need frequency drift and fading measured across a transmission. LDPC and OSD take almost half of WebKit's time, most of it the CQ hypothesis.
+1. **Decoder.** Experiment 0016 cut the misses beside another signal on the 6 public receivers from 1144 to 619. Overlap is still the largest cause among the 1278 left, and 375 of those 619 fail even with every other known signal subtracted. The 270 strong misses that stand alone need frequency drift and fading measured across a transmission. LDPC and OSD take almost half of WebKit's time, most of it the CQ hypothesis.
 2. **FT4 recordings.** `tools/kiwi` records FT8 only. FT4 needs its dials and 7.5 s slots in the recorder before the decoder can be measured on real FT4.
 3. **Android and iOS apps** through Tauri: Android self-signed and built in Docker, iOS signed with the owner's free Apple ID every 7 days. No paid accounts or certificates.
 4. **Writing pass on code comments** and on the design, decision and experiment records. The on-screen text, the guide, the README and the changelog were rewritten in 0.28.6.

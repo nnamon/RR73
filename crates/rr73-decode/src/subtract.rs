@@ -23,8 +23,9 @@
 //! spacing, so the optional refinement first searches the start on a 5 ms grid by matching the
 //! known tones against the audio mixed down and decimated to 32 samples per symbol. The products
 //! give what is left: from each symbol to the next their phase turns by an angle that a frequency
-//! error sets, plus one in proportion to the step of the tone that an error of the start sets.
-//! That places the start to about 0.1 ms on a strong signal and 0.6 ms at -21 dB.
+//! error sets, one that a drift of the frequency makes grow along the signal, and one in proportion
+//! to the step of the tone that an error of the start sets. That places the start to about 0.1 ms on
+//! a strong signal and 0.7 ms at -21 dB.
 
 use std::f64::consts::{PI, TAU};
 use std::sync::OnceLock;
@@ -50,6 +51,10 @@ const STRETCH: usize = 6;
 
 /// Partial sums kept side by side, so that a sum over a block vectorises.
 const LANES: usize = 4;
+
+/// Parts of a transmission over which the turns of the phase are added up apart. Over all of it they
+/// cancel from a drift of 0.5 Hz/s in FT8, and signals are decoded with up to 0.8 Hz/s.
+const PARTS: usize = 4;
 
 const ZERO: Complex64 = Complex64::new(0.0, 0.0);
 
@@ -609,8 +614,9 @@ fn take(
     };
     // How far the signal's phase runs ahead of the model's at the edge before block `j`.
     let ahead_at = |j: usize| {
-        let symbols = j as f64 / model.shapes.len() as f64;
-        unit((turning.turn * symbols + turning.lean * model.tone(j)) / TAU)
+        let from_middle = j as f64 / model.shapes.len() as f64 - 0.5 * tones.len() as f64;
+        let turned = (turning.turn + 0.5 * turning.bend * from_middle) * from_middle;
+        unit((turned + turning.lean * model.tone(j)) / TAU)
     };
     sums.clear();
     sums.push((ZERO, 0.0));
@@ -729,11 +735,13 @@ fn dot((yr, yi): (&[f32], &[f32]), (rr, ri): (&[f32], &[f32])) -> Complex64 {
     )
 }
 
-/// How the phase of a signal's match turns from each symbol to the next: by `turn`, plus `lean` for
-/// each step of the tone, in radians.
+/// How the phase of a signal's match turns from each symbol to the next, in radians: by `turn` in the
+/// middle of the transmission, `bend` more with each symbol from there on, and `lean` for each step
+/// of the tone.
 #[derive(Clone, Copy, Debug, Default)]
 struct Turning {
     turn: f64,
+    bend: f64,
     lean: f64,
 }
 
@@ -742,49 +750,99 @@ fn lean_per_sample(layout: &FrameLayout) -> f64 {
     -TAU * f64::from(layout.tone_spacing_hz) / FS
 }
 
+/// `Σ z · conj(y)` over each part of a transmission, with `z` the match of a symbol and `y` that of
+/// the one before, out of `count` symbols.
+fn turns_by_part(matches: impl Iterator<Item = Complex64>, count: usize) -> [Complex64; PARTS] {
+    let mut parts = [ZERO; PARTS];
+    let mut last = ZERO;
+    for (s, z) in matches.enumerate().take(count) {
+        if s > 0 {
+            parts[(s - 1) * PARTS / (count - 1)] += z * last.conj();
+        }
+        last = z;
+    }
+    parts
+}
+
+/// The turning that the [`turns_by_part`] of `count` symbols show, without a lean.
+fn steady_turning(parts: &[Complex64; PARTS], count: usize) -> Turning {
+    let step = parts
+        .windows(2)
+        .map(|p| p[1] * p[0].conj())
+        .sum::<Complex64>()
+        .arg();
+    let back = |k: usize| step * ((PARTS - 1) as f64 / 2.0 - k as f64);
+    let straight: Complex64 = parts
+        .iter()
+        .enumerate()
+        .map(|(k, p)| p * unit(back(k) / TAU))
+        .sum();
+    Turning {
+        turn: straight.arg(),
+        bend: step * PARTS as f64 / (count.max(2) - 1) as f64,
+        lean: 0.0,
+    }
+}
+
 /// How the phase of `matches`, `Σ x · conj(c)` over each symbol of `tones`, turns. No turning where
 /// the matches show none, or a start more than 8 ms off, further than the search leaves it.
 fn turning(layout: &FrameLayout, tones: &[u8], matches: &[Complex64]) -> Turning {
-    let turned: Vec<(Complex64, f64)> = matches
+    let middle = 0.5 * tones.len() as f64;
+    let turned: Vec<(Complex64, [f64; 3])> = matches
         .windows(2)
         .zip(tones.windows(2))
-        .map(|(z, tone)| (z[1] * z[0].conj(), f64::from(tone[1]) - f64::from(tone[0])))
+        .enumerate()
+        .map(|(s, (z, tone))| {
+            let step = f64::from(tone[1]) - f64::from(tone[0]);
+            (z[1] * z[0].conj(), [1.0, (s + 1) as f64 - middle, step])
+        })
         .collect();
-    let rough = Turning {
-        turn: turned.iter().map(|(p, _)| p).sum::<Complex64>().arg(),
-        lean: 0.0,
-    };
+    let rough = steady_turning(&turns_by_part(matches.iter().copied(), tones.len()), tones.len());
     fit_turning(&turned, rough)
         .filter(|t| (t.lean / lean_per_sample(layout)).abs() <= 0.008 * FS)
         .unwrap_or_default()
 }
 
-/// Fits `turned`, what the match of each symbol makes with the one before and the step of the tone
-/// between them: Newton's method on `Σ Re(p · e^{-j(turn + lean · step)})` from the start given.
-/// `None` when it leads to no peak.
-fn fit_turning(turned: &[(Complex64, f64)], mut from: Turning) -> Option<Turning> {
+/// Fits `turned`, what the match of each symbol makes with the one before and how much of `turn`,
+/// `bend` and `lean` it holds: Newton's method on `Σ Re(p · e^{-jφ})`, with `φ` the angle they come
+/// to, from the start given. `None` when it leads to no peak.
+fn fit_turning(turned: &[(Complex64, [f64; 3])], from: Turning) -> Option<Turning> {
+    let mut at = [from.turn, from.bend, from.lean];
     for _ in 0..4 {
         // The sum's slope by each unknown, and its curvature.
-        let (mut by_turn, mut by_lean) = (0.0, 0.0);
-        let (mut turns, mut both, mut leans) = (0.0, 0.0, 0.0);
-        for (p, step) in turned {
-            let left = p * unit(-(from.turn + from.lean * step) / TAU);
-            by_turn += left.im;
-            by_lean += left.im * step;
-            turns += left.re;
-            both += left.re * step;
-            leans += left.re * step * step;
+        let (mut slope, mut curve) = ([0.0; 3], [[0.0; 3]; 3]);
+        for (p, x) in turned {
+            let left = p * unit(-(at[0] * x[0] + at[1] * x[1] + at[2] * x[2]) / TAU);
+            for i in 0..3 {
+                slope[i] += left.im * x[i];
+                for j in 0..3 {
+                    curve[i][j] += left.re * x[i] * x[j];
+                }
+            }
         }
-        let det = turns * leans - both * both;
-        // The curvature of a peak, clear of rounding when every step is the same.
-        let peak = turns > 0.0 && leans > 0.0 && det > 1e-9 * turns * leans;
-        if !peak {
-            return None;
+        // Gaussian elimination. The curvature of a peak has positive pivots, clear of rounding when
+        // every step of the tone is the same.
+        let whole = [curve[0][0], curve[1][1], curve[2][2]];
+        for i in 0..3 {
+            let peak = whole[i] > 0.0 && curve[i][i] > 1e-9 * whole[i];
+            if !peak {
+                return None;
+            }
+            let above = curve[i];
+            for j in i + 1..3 {
+                let share = curve[j][i] / above[i];
+                curve[j] = std::array::from_fn(|k| curve[j][k] - share * above[k]);
+                slope[j] -= share * slope[i];
+            }
         }
-        from.turn += (by_turn * leans - by_lean * both) / det;
-        from.lean += (by_lean * turns - by_turn * both) / det;
+        for i in (0..3).rev() {
+            let known: f64 = (i + 1..3).map(|k| curve[i][k] * slope[k]).sum();
+            slope[i] = (slope[i] - known) / curve[i][i];
+            at[i] += slope[i];
+        }
     }
-    Some(from)
+    let [turn, bend, lean] = at;
+    Some(Turning { turn, bend, lean })
 }
 
 /// Finds the start and frequency of a signal by matching its tones against `audio`: the start to
@@ -859,14 +917,13 @@ pub fn refine(
     for shift in (nominal - span)..=(nominal + span) {
         // Symbols in step with the one before them. A wrong start turns each by its own tone, so
         // the peak is far sharper than that of the energy in the symbols.
-        let (mut sum, mut last) = (ZERO, ZERO);
-        for z in symbols(shift) {
-            sum += z * last.conj();
-            last = z;
-        }
-        scores.push(sum.norm());
-        if sum.norm() > best.0 {
-            best = (sum.norm(), shift);
+        let score = turns_by_part(symbols(shift), tones.len())
+            .iter()
+            .map(|p| p.norm())
+            .sum();
+        scores.push(score);
+        if score > best.0 {
+            best = (score, shift);
         }
     }
     if !best.0.is_finite() || best.0 <= 0.0 {
@@ -885,15 +942,11 @@ pub fn refine(
         0.0
     };
     // The frequency error turns the match of each symbol by the same angle from the one before.
-    let (mut sum, mut last) = (ZERO, ZERO);
-    for z in symbols(best.1) {
-        sum += z * last.conj();
-        last = z;
-    }
+    let error = steady_turning(&turns_by_part(symbols(best.1), tones.len()), tones.len()).turn;
     let start = ((from_block + best.1) as f64 + frac) * d as f64;
     Placement {
         start: start.round() as isize,
-        freq_hz: coarse.freq_hz + sum.arg() / (TAU * n as f64 / FS),
+        freq_hz: coarse.freq_hz + error / (TAU * n as f64 / FS),
     }
 }
 
@@ -1128,10 +1181,22 @@ mod tests {
         let l = layout(Mode::Ft8);
         let tones = tones_for(Mode::Ft8, "CQ K1ABC FN42");
         let mut s = SubtractScratch::default();
-        for (snr_db, within) in [(-5.0, 6.0), (-12.0, 12.0), (-18.0, 18.0), (-21.0, 30.0)] {
+        // SNR in dB, drift in Hz/s and how near the start comes, in samples.
+        for (snr_db, drift, within) in [
+            (-5.0, 0.0, 6.0),
+            (-12.0, 0.0, 12.0),
+            (-18.0, 0.0, 18.0),
+            (-21.0, 0.0, 30.0),
+            (-5.0, 0.2, 6.0),
+            (-5.0, 0.5, 6.0),
+            (-12.0, -0.6, 12.0),
+            (-5.0, 0.8, 12.0),
+        ] {
+            let mut signal = SimSignal::new("CQ K1ABC FN42", 1500.3, 0.23, snr_db);
+            signal.drift_hz_per_s = drift;
             let scene = Scene {
                 mode: Mode::Ft8,
-                signals: vec![SimSignal::new("CQ K1ABC FN42", 1500.3, 0.23, snr_db)],
+                signals: vec![signal],
                 noise: Noise::Awgn,
             };
             for seed in 0..10 {
@@ -1142,16 +1207,55 @@ mod tests {
                         at: refine(l, &tones, &audio, coarse.at, &mut s),
                         ..coarse.clone()
                     };
-                    let name = format!("{snr_db} dB, seed {seed}, from {:?}: {:?}", coarse.at, held.at);
+                    let name = format!(
+                        "{snr_db} dB, {drift} Hz/s, seed {seed}, from {:?}: {:?}",
+                        coarse.at, held.at
+                    );
                     assert!((held.at.start - START).abs() <= 48, "{name}");
                     take(l, &tones, &mut audio.clone(), &mut held, FITTED, &mut s);
                     let left = turning(l, &tones, &s.matches);
                     let start = held.at.start as f64 + left.lean / lean_per_sample(l);
                     let freq_hz = held.at.freq_hz + left.turn * f64::from(l.tone_spacing_hz) / TAU;
+                    let found = left.bend * f64::from(l.tone_spacing_hz).powi(2) / TAU;
                     let name = format!("{name}, {left:?} to {start} and {freq_hz}");
                     assert!((start - START as f64).abs() <= within, "{name}");
                     assert!((freq_hz - 1500.3).abs() <= 0.1, "{name}");
+                    assert!((found - drift).abs() <= 0.05, "{name}: {found} Hz/s");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_drifting_signal_comes_out_as_deep_as_a_steady_one() {
+        use rr73_chansim::{Noise, Scene, SimSignal, render};
+        // Drifts in Hz/s, the last one of each mode near the most that decodes.
+        for (mode, drifts) in [
+            (Mode::Ft8, [0.0, 0.2, -0.5, 0.8]),
+            (Mode::Ft4, [0.0, 0.5, -1.0, 2.0]),
+        ] {
+            let l = layout(mode);
+            let tones = tones_for(mode, "CQ K1ABC FN42");
+            for drift in drifts {
+                let mut signal = SimSignal::new("CQ K1ABC FN42", 1500.3, 0.23, 10.0);
+                signal.drift_hz_per_s = drift;
+                let scene = Scene {
+                    mode,
+                    signals: vec![signal],
+                    noise: Noise::None,
+                };
+                let mut audio = render(&scene, 3).expect("render").0;
+                let before = power(&audio);
+                let mut s = SubtractScratch::default();
+                let start = ((0.23 + f64::from(l.start_offset_s)) * FS).round() as isize;
+                let coarse = at(start + 100, 1500.3 + 0.6).at;
+                let mut held = Held {
+                    at: refine(l, &tones, &audio, coarse, &mut s),
+                    ..Held::default()
+                };
+                take(l, &tones, &mut audio, &mut held, FITTED, &mut s);
+                let left = 10.0 * (power(&audio) / before).log10();
+                assert!(left < -35.0, "{mode:?} at {drift} Hz/s: {left} dB");
             }
         }
     }
@@ -1181,16 +1285,27 @@ mod tests {
     #[test]
     fn the_turning_comes_out_of_the_pairs_or_not_at_all() {
         let steps = [3.0, -5.0, 1.0, 0.0, 7.0, -2.0, -4.0, 2.0];
-        let pairs = |level: f64| steps.map(|step| (level * unit((0.4 - 0.06 * step) / TAU), step));
-        let from = Turning { turn: 0.2, lean: 0.0 };
+        let pairs = |level: f64| -> Vec<(Complex64, [f64; 3])> {
+            (-4..4)
+                .map(f64::from)
+                .zip(steps)
+                .map(|(s, step)| {
+                    let angle = 0.4 + 0.1 * s - 0.06 * step;
+                    (level * unit(angle / TAU), [1.0, s, step])
+                })
+                .collect()
+        };
+        let from = Turning {
+            turn: 0.2,
+            ..Turning::default()
+        };
         let found = fit_turning(&pairs(2.0), from).expect("peak");
-        assert!(
-            (found.turn - 0.4).abs() < 1e-6 && (found.lean + 0.06).abs() < 1e-6,
-            "{found:?}"
-        );
+        let off = [found.turn - 0.4, found.bend - 0.1, found.lean + 0.06];
+        assert!(off.iter().all(|x| x.abs() < 1e-6), "{found:?}");
         // Vectors that point the other way, steps all alike, and none.
         assert!(fit_turning(&pairs(-2.0), found).is_none());
-        assert!(fit_turning(&[(unit(0.1), 3.0); 5], from).is_none());
+        let alike = pairs(2.0).into_iter().map(|(p, [one, s, _])| (p, [one, s, 3.0]));
+        assert!(fit_turning(&alike.collect::<Vec<_>>(), from).is_none());
         assert!(fit_turning(&[], from).is_none());
     }
 

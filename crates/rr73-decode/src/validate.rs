@@ -140,11 +140,12 @@ pub fn plausible(message: &Message, rule: OsdMessages, hashes: &CallsignHashes) 
 
 /// `true` when the flags after the callsigns are ones HF stations send. A random payload sets each
 /// flag half of the time, so `/R`, a rover in a VHF contest, passes only on a callsign already
-/// heard with it, and `/P` on one of the two callsigns (experiment 0016).
+/// heard with it, and `/P` on both callsigns only when one of the two was (experiment 0016).
 fn flags_fit(de: &Callsign, to: Option<&Callsign>, hashes: &CallsignHashes) -> bool {
     let portable = |c: &Callsign| c.as_str().ends_with("/P");
     let fits = |c: &Callsign| !c.as_str().ends_with("/R") || known(c, hashes);
-    fits(de) && to.is_none_or(|c| fits(c) && !(portable(c) && portable(de)))
+    let pair = |c: &Callsign| !(portable(c) && portable(de)) || known(c, hashes) || known(de, hashes);
+    fits(de) && to.is_none_or(|c| fits(c) && pair(c))
 }
 
 /// The place check on a standard message decoded by OSD: a locator lies within `max_km` of an
@@ -323,7 +324,7 @@ mod tests {
     }
 
     #[test]
-    fn the_hf_rule_takes_a_rover_only_once_heard_and_one_portable_station() {
+    fn the_hf_rule_takes_a_rover_or_two_portable_stations_only_once_heard() {
         let mut hashes = CallsignHashes::new();
         let check = |text: &str, rule, hashes: &CallsignHashes| {
             plausible(&Message::parse(text).expect(text), rule, hashes)
@@ -341,6 +342,13 @@ mod tests {
         hashes.learn(&Message::parse("CQ W9XYZ/R EN61").expect("parse"));
         assert!(check("W9XYZ/R K1ABC -12", hf, &hashes));
         assert!(!check("W9XYZ/R K1ABC/R -12", hf, &hashes));
+        // PA9XYZ without /P says nothing about PA9XYZ/P.
+        hashes.learn(&Message::parse("CQ PA9XYZ JO22").expect("parse"));
+        assert!(!check("G4ABC/P PA9XYZ/P JO22", hf, &hashes));
+        hashes.learn(&Message::parse("CQ PA9XYZ/P JO22").expect("parse"));
+        assert!(check("G4ABC/P PA9XYZ/P JO22", hf, &hashes));
+        assert!(check("PA9XYZ/P G4ABC/P R-12", hf, &hashes));
+        assert!(!check("G4ABC/P AB4SS/P -12", hf, &hashes));
     }
 
     #[test]

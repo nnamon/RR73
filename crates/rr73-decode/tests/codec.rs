@@ -507,6 +507,36 @@ fn a_priori_decoding_finds_weak_qso_messages_and_nothing_in_noise() {
     }
 }
 
+/// Both stations of a QSO sign /P: their messages decode as deep as any other pair's.
+#[test]
+fn a_qso_between_two_portable_stations_decodes_as_deep_as_any_other() {
+    let config = DecoderConfig::preset("subtract-3-osd2").expect("preset");
+    let decoded = |my: &str, dx: &str| {
+        (0..16u64)
+            .filter(|&seed| {
+                let text = format!("{my} {dx} R-12");
+                let hz = 1200.0 + 7.3 * seed as f64;
+                let scene = Scene {
+                    mode: Mode::Ft8,
+                    signals: vec![SimSignal::new(&text, hz, 0.1, -21.5)],
+                    noise: Noise::Awgn,
+                };
+                let (audio, _) = rr73_chansim::render(&scene, 700 + seed).expect("render");
+                let mut ctx = DecodeContext::new();
+                ctx.ap = Some(rr73_decode::ApContext {
+                    my_call: my.into(),
+                    dx_call: Some(dx.into()),
+                    dx_hz: Some(hz as f32),
+                });
+                let r = decode(&SlotAudio::new(&audio, Mode::Ft8), &config, &mut ctx);
+                r.decodes.iter().any(|d| d.text == text)
+            })
+            .count()
+    };
+    let (portable, home) = (decoded("9V1NE/P", "AB4SS/P"), decoded("9V1NE", "AB4SS"));
+    assert!(home >= 8 && portable + 2 >= home, "{portable} and {home} of 16");
+}
+
 /// Block soft bits (experiment 0008) decode weak FT8 and FT4 signals that the spectrogram's
 /// single-symbol LLRs miss, mark those decodes with the block length, and decode nothing from
 /// noise with every candidate sent to the decoder.

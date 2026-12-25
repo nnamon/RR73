@@ -533,8 +533,8 @@ pub enum OsdMessages {
     /// As `standard`, and at least one callsign already known from other decodes.
     StandardKnown,
     /// As `standard`, without the forms of VHF contests: `R` before a locator, `/R` on a callsign
-    /// not heard with it yet, and `/P` on both callsigns. Random payloads set each of these flags
-    /// half of the time (experiments 0013 and 0016).
+    /// not heard with it yet, and `/P` on both callsigns with neither heard with it yet. Random
+    /// payloads set each of these flags half of the time (experiments 0013 and 0016).
     StandardHf,
 }
 
@@ -563,7 +563,7 @@ pub struct SubtractParams {
     /// 0016).
     #[serde(default)]
     pub smooth_doublings: usize,
-    /// Refine start and frequency from the decoded tones before subtracting (used by `model`).
+    /// Refine start, frequency and drift from the decoded tones before subtracting (used by `model`).
     pub refine: bool,
     /// How often a decode with a neighbour is estimated again after the subtraction, with its
     /// neighbours removed (experiment 0016).

@@ -25,7 +25,7 @@ struct Case {
     drift_hz_per_s: f64,
 }
 
-const CASES: [Case; 7] = [
+const CASES: [Case; 8] = [
     Case {
         name: "steady -10 dB",
         snr_db: -10.0,
@@ -67,6 +67,12 @@ const CASES: [Case; 7] = [
         snr_db: 10.0,
         fading: None,
         drift_hz_per_s: 0.2,
+    },
+    Case {
+        name: "drift 0.6 Hz/s +10 dB",
+        snr_db: 10.0,
+        fading: None,
+        drift_hz_per_s: 0.6,
     },
 ];
 

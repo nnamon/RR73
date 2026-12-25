@@ -109,7 +109,7 @@ These figures come from `rr73-bench`. SNR is measured in a 2500 Hz bandwidth, an
 | LQ8 SNR50, Watterson fading | −18.7 dB | −18.9 dB |
 | FT8, reference decodes found in 350 slots recorded on 40m | 96% | 98% |
 
-Neither column gave a false decode in 5000 FT8 or 10000 FT4 noise-only slots, and the later stages gave none in 5000 LQ8 noise-only slots. A priori decoding moves the SNR50 of FT8 replies in a QSO from −21.4 to −22.7 dB, also with no false decodes in 5000 noise-only slots. On 1648 recorded FT8 slots from 6 public web SDRs, the app's three passes match 43571 of the 44840 decodes `jt9 -d 3` makes (experiment 0016). The method and data sets are in `docs/bench.md`, decision records 0007 and 0009 and experiments 0008, 0011, 0012, 0013, 0015 and 0016.
+Neither column gave a false decode in 5000 FT8 or 10000 FT4 noise-only slots, and the later stages gave none in 5000 LQ8 noise-only slots. A priori decoding moves the SNR50 of FT8 replies in a QSO from −21.4 to −22.7 dB, also with no false decodes in 5000 noise-only slots. On 1648 recorded FT8 slots from 6 public web SDRs, the app's three passes match 43562 of the 44840 decodes `jt9 -d 3` makes (experiment 0016). The method and data sets are in `docs/bench.md`, decision records 0007 and 0009 and experiments 0008, 0011, 0012, 0013, 0015 and 0016.
 
 ## Requirements
 

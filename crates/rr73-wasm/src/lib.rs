@@ -28,7 +28,6 @@ use std::cell::RefCell;
 
 use rr73_decode::wspr::{WsprConfig, WsprContext, decode_wspr as run_wspr};
 use rr73_decode::{Decode, DecodeContext, DecodeSession, DecoderConfig, SlotAudio, Stage, decode};
-use rr73_ft8::message::Callsign;
 use rr73_ft8::{CallsignHashes, Message, Mode, lq8, message, synth, tones};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -120,11 +119,6 @@ pub fn set_qso_context(my_call: &str, dx_call: &str, dx_hz: f32) {
     });
     CONTEXT.with(|c| {
         let mut ctx = c.borrow_mut();
-        for call in [my_call, dx_call] {
-            if let Ok(call) = Callsign::new(call.trim()) {
-                ctx.hashes.insert(&call);
-            }
-        }
         ctx.lq8.set_active(&[my_call, dx_call]);
         ctx.ap = ap;
     });
