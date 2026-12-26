@@ -383,7 +383,6 @@
   }
 
   .panel .steps,
-  .bottom .steps,
   .side .steps {
     gap: var(--rr-space-1-5);
     height: auto;
@@ -391,7 +390,6 @@
   }
 
   .panel .step,
-  .bottom .step,
   .side .step {
     gap: var(--rr-space-1);
     font-size: var(--rr-text-foot);
@@ -399,7 +397,6 @@
   }
 
   .panel .step i,
-  .bottom .step i,
   .side .step i {
     height: var(--rr-mark-bar);
   }
@@ -555,16 +552,20 @@
     flex: 1;
   }
 
-  /* Regular width, taller than wide: a bar along the bottom. */
+  /* Regular width, taller than wide: a compact bar along the bottom. */
   .bottom {
     display: flex;
     flex-direction: column;
-    gap: var(--rr-space-2);
-    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-left));
+    gap: var(--rr-space-1);
+    padding: var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-left));
   }
 
   .bottom .steps {
     max-width: var(--rr-steps-wide);
+  }
+
+  .bottom .steps[aria-hidden] {
+    display: none;
   }
 
   /* A phone on its side: the column under the waterfall. */

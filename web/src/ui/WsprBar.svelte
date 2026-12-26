@@ -234,8 +234,8 @@
   .bottom {
     display: flex;
     flex-direction: column;
-    gap: var(--rr-space-2);
-    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-left));
+    gap: var(--rr-space-1);
+    padding: var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-left));
   }
 
   .side {

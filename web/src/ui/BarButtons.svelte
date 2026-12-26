@@ -185,23 +185,31 @@
     background: var(--rr-on-fill);
   }
 
-  /* Larger windows: 46 pt faces at body size, Halt on a line of its own or at the end of the row. */
+  /* Larger windows: 46 pt faces in the side panel; compact 44 pt targets in the bottom bar. */
   .ctl:not(.phone) {
     flex-wrap: wrap;
     gap: var(--rr-space-2);
     height: auto;
   }
 
-  .panel .b,
-  .bottom .b {
+  .panel .b {
     height: var(--rr-button);
   }
 
-  .panel .face,
-  .bottom .face {
+  .panel .face {
     height: var(--rr-button);
     padding: 0 var(--rr-space-4);
     font-size: var(--rr-text-body);
+  }
+
+  .bottom .b {
+    height: var(--rr-tap);
+  }
+
+  .bottom .face {
+    height: var(--rr-bar-button);
+    padding: 0 var(--rr-space-3);
+    font-size: var(--rr-text-sub);
   }
 
   .side .face {
@@ -215,10 +223,13 @@
   }
 
   .panel .b.grow,
-  .bottom .b.grow,
-  .panel .b.grow .face,
-  .bottom .b.grow .face {
+  .panel .b.grow .face {
     height: var(--rr-button-halt);
+  }
+
+  .bottom .b.grow,
+  .bottom .b.grow .face {
+    height: var(--rr-tap);
   }
 
   .side .b.grow,
@@ -232,13 +243,14 @@
     margin-left: auto;
   }
 
-  .panel .halt .face,
-  .bottom .halt .face {
+  .panel .halt .face {
     position: relative;
     font-size: var(--rr-text-halt);
   }
 
+  .bottom .halt .face,
   .side .halt .face {
+    position: relative;
     font-size: var(--rr-text-body);
   }
 

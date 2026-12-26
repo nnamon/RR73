@@ -164,9 +164,9 @@
     position: relative;
   }
 
-  /* As TxBar's: the bottom bar 16 pt in from the edges, the column under the waterfall 12 pt. */
+  /* As TxBar's: compact bottom bar 16 pt in from the edges, the column under the waterfall 12 pt. */
   .bottom {
-    padding: var(--rr-space-2) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-3) calc(var(--rr-space-4) + var(--rr-safe-left));
+    padding: var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-right)) var(--rr-space-1) calc(var(--rr-space-4) + var(--rr-safe-left));
   }
 
   .side {

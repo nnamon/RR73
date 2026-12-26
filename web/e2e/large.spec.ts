@@ -253,13 +253,14 @@ test('regular width: tabs, the two panes, the transmit panel and Halt, then upri
   await noSideways(page);
   expect(await smallTargets(page, SCREEN)).toEqual([]);
 
-  // Upright: the bottom bar, with Halt 240 x 64 pt at its end, and two panes of one width.
+  // Upright: compact bottom bar, with Halt 240 x 44 pt at its end, and two panes of one width.
   await page.getByRole('link', { name: 'Operate', exact: true }).click();
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator('html')).toHaveAttribute('data-upright', '');
   await expect(page.locator('section.bar.bottom')).toBeVisible();
+  expect((await box(page, 'section.bar.bottom')).height).toBeLessThanOrEqual(80);
   const up = await box(page, 'section.bar.bottom [data-id=halt]');
-  expect([up.width, up.height]).toEqual([240, 64]);
+  expect([up.width, up.height]).toEqual([240, 44]);
   expect(up.right).toBe(820 - 16);
   const b2 = await box(page, 'section.pane.band');
   const r2 = await box(page, 'section.pane.rx');

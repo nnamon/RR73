@@ -101,7 +101,7 @@ test('regular width: the transmit panel with the QSO, their station and Halt; th
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator('section.bar.bottom')).toBeVisible();
   const up = await box(page, 'section.bar.bottom [data-id=halt]');
-  expect([up.width, up.height]).toEqual([240, 64]);
+  expect([up.width, up.height]).toEqual([240, 44]);
   expect(up.right).toBe(820 - 16);
   const strip = await box(page, '[role=group][aria-label=QSO]');
   const send = await box(page, '[role=toolbar][aria-label=Macros]');
