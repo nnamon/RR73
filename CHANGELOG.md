@@ -2,7 +2,7 @@
 
 User-visible changes to RR73, newest first. Each release is tagged `v<version>` with the same notes. The app shows this file as Version history.
 
-## Unreleased
+## 0.30.2 · 2026-12-26
 
 - Top bars and the status bar inset are now opaque, and `theme-color` follows the active theme, avoiding the iOS Home Screen frosted top overlay.
 - The bottom transmit bar in portrait on iPad is now more compact, collapsing the empty step row when idle and keeping controls to 44 pt height.
