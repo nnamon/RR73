@@ -48,7 +48,8 @@
   import { busy, halt } from './lib/state/station.svelte';
   import { called, startCalled } from './lib/state/called.svelte';
   import { callCq, qso, setHunt, setTxEnabled, startQso } from './lib/state/qso.svelte';
-  import { startNightTimer } from './lib/state/night.svelte';
+  import { night, startNightTimer } from './lib/state/night.svelte';
+  import { applyThemeColour, themeColours } from './lib/app/theme-color';
   import { setBeacon, startWspr, wspr } from './lib/state/wspr.svelte';
   import { plannedDialHz, rig } from './lib/state/radio.svelte';
   import { RADIO_STATUS_REPEAT_MS, sendRadioStatus } from './lib/log/log.svelte';
@@ -78,6 +79,13 @@
     const root = document.documentElement;
     if (settings.theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = settings.theme;
+  });
+
+  const topHasBar = $derived(tab === 'operate' || layout.size === 'regular');
+
+  $effect(() => {
+    const surface = night.on ? 'night' : topHasBar ? 'bar' : 'bg';
+    applyThemeColour(themeColours(settings.theme, surface));
   });
 
   // The font: Automatic uses the system font on Apple devices and Windows (Segoe UI), and Inter elsewhere.
@@ -275,6 +283,7 @@
 
 <!-- Operate is the main screen. Log, Spots and Settings open over it with a back link to it. -->
 <div class="app" class:on-operate={tab === 'operate'}>
+  <div class="safe-top" class:bar={topHasBar} aria-hidden="true"></div>
   {#if layout.size === 'regular'}
     <!-- Regular width: one top bar above every screen, with the tabs. -->
     <div class="top"><StationBar regular {tab} /></div>
@@ -362,13 +371,29 @@
     min-height: 0;
   }
 
-  /* Regular width: the top bar under the status bar, in the bar's material. */
+  /* Opaque top safe-area strip so iOS standalone mode extends a solid colour instead of a frosted blur. */
+  .safe-top {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    height: var(--rr-safe-top);
+    background: var(--rr-bg);
+    pointer-events: none;
+  }
+
+  .safe-top.bar {
+    background: var(--rr-dock-solid);
+  }
+
+  /* Regular width: the top bar under the status bar, in the solid bar colour. */
   .top {
     position: relative;
     z-index: 5;
     flex: none;
     padding-top: var(--rr-safe-top);
-    background: var(--rr-dock);
+    background: var(--rr-dock-solid);
   }
 
   .pane {

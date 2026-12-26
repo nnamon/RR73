@@ -198,8 +198,9 @@
   --rr-surface: light-dark(#FFFFFF, #1C1C1E);
   /* systemBackground: Operate, the decode list and the filters */
   --rr-plain: light-dark(#FFFFFF, #000000);
-  /* Bar material: Operate's top and bottom bars, and a sub-screen's bar once content is under it. */
+  /* Bar material: bottom bars and scrolled panels; dock-solid is opaque for top bars so iOS standalone mode extends a solid colour instead of a frosted blur. */
   --rr-dock: light-dark(rgb(249 249 249 / 80%), rgb(29 29 31 / 80%));
+  --rr-dock-solid: light-dark(#F9F9F9, #1D1D1F);
   --rr-material-blur: blur(20px) saturate(180%);
   /* systemFill: buttons */
   --rr-fill: light-dark(rgb(120 120 128 / 20%), rgb(120 120 128 / 36%));
@@ -470,6 +471,7 @@
   --rr-plain: #FFF;
   /* Opaque bars: nothing shows through them. */
   --rr-dock: #F9F9F9;
+  --rr-dock-solid: #F9F9F9;
   --rr-fill: rgb(120 120 128 / 30%);
   --rr-fill-bg: rgb(120 120 128 / 26%);
   --rr-fill3: rgb(118 118 128 / 20%);

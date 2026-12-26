@@ -45,7 +45,7 @@
 <style>
   .bar {
     position: sticky;
-    top: 0;
+    top: var(--rr-safe-top);
     z-index: 3;
     display: flex;
     align-items: center;
@@ -55,10 +55,8 @@
   }
 
   .bar.scrolled {
-    background: var(--rr-dock);
+    background: var(--rr-dock-solid);
     box-shadow: 0 var(--rr-hairline) 0 var(--rr-sep);
-    -webkit-backdrop-filter: var(--rr-material-blur);
-    backdrop-filter: var(--rr-material-blur);
   }
 
   .back {

@@ -116,10 +116,11 @@ const SURFACE = ['rr-surface'];
 const PLAIN = ['rr-plain'];
 const SHEET = ['rr-sheet'];
 const CARD = ['rr-sheet-card'];
-/** Operate's bars: the bar material over the screen. */
+/** Operate's bars: the bar material over the screen, and the opaque top bar. */
 const DOCK = ['rr-dock', 'rr-plain'];
+const DOCK_SOLID = ['rr-dock-solid'];
 /** Every ground text in the label colours can sit on. */
-const GROUNDS = [BG, SURFACE, PLAIN, SHEET, CARD, DOCK];
+const GROUNDS = [BG, SURFACE, PLAIN, SHEET, CARD, DOCK, DOCK_SOLID];
 
 interface Pair {
   text: string;

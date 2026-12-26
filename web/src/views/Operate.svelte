@@ -125,8 +125,8 @@
     overscroll-behavior: contain;
     padding-top: var(--rr-safe-top);
 
-    /* The status bar's inset takes the top bar's material. */
-    background: linear-gradient(var(--rr-dock), var(--rr-dock)) top / 100% var(--rr-safe-top) no-repeat, var(--rr-plain);
+    /* The status bar's inset matches the opaque top bar. */
+    background: linear-gradient(var(--rr-dock-solid), var(--rr-dock-solid)) top / 100% var(--rr-safe-top) no-repeat, var(--rr-plain);
   }
 
   /* The phone: one column, the pane's parts in the frame's own flow. */

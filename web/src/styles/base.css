@@ -151,9 +151,9 @@ a {
   padding: var(--rr-safe-top) calc(var(--rr-safe-right)) var(--rr-space-8) calc(var(--rr-safe-left));
 }
 
-/* Content scrolled into view stops under the pinned 44 pt bar (BackLink). */
+/* Content scrolled into view stops under the status bar and the pinned 44 pt bar (BackLink). */
 .screen * {
-  scroll-margin-top: var(--rr-tap);
+  scroll-margin-top: calc(var(--rr-safe-top) + var(--rr-tap));
 }
 
 /*

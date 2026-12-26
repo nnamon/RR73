@@ -130,6 +130,7 @@
   }
 
   .split > :global(*) {
+    --rr-safe-top: 0px;
     --rr-safe-right: 0px;
     --rr-safe-left: 0px;
   }
